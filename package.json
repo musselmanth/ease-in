@@ -1,0 +1,35 @@
+{
+  "name": "ease-in",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A gym plan that starts small and grows with the workouts you actually do",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run build && npm run db:local && concurrently -k -n api,web \"wrangler dev --port 8787\" vite",
+    "build": "vite build",
+    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run build && npm test",
+    "format": "prettier --write .",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "icons": "sh scripts/icons.sh"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261227.1",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
