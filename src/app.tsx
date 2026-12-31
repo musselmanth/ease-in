@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 type Status = 'checking' | 'ok' | 'down';
 const LABEL: Record<Status, string> = {
   checking: 'Checking the server',
-  ok: 'Server and database are working',
+  ok: 'Server and storage are working',
   down: "Can't reach the server",
 };
 

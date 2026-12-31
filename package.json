@@ -8,14 +8,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "npm run build && npm run db:local && concurrently -k -n api,web \"wrangler dev --port 8787\" vite",
+    "dev": "npm run build && concurrently -k -n api,web \"wrangler dev --port 8787\" vite",
     "build": "vite build",
-    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "preview": "npm run build && wrangler dev --port 8787",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run build && npm test",
     "format": "prettier --write .",
-    "db:local": "wrangler d1 migrations apply DB --local",
     "icons": "sh scripts/icons.sh"
   },
   "dependencies": {

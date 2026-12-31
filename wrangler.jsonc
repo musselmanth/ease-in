@@ -11,13 +11,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "ease-in",
-      // Placeholder for local use. scripts/ensure-d1.mjs fills in the real ID during deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations",
-    },
-  ],
+  "durable_objects": {
+    // One per person: their profile, workout log and (later) reminder alarm.
+    "bindings": [{ "name": "ACCOUNTS", "class_name": "Account" }],
+  },
+  // SQLite-backed Durable Objects, available on the Workers free plan
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }],
 }

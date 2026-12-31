@@ -16,19 +16,19 @@ A gym plan for people who don't like feeling lost at the gym. Open it, see today
 
 ## Stack
 
-| Piece    | Choice                            | Why                                                                                                            |
-| -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| UI       | Preact + TypeScript               | The same components and hooks as React in a few kB. Setup, calendar and live workout screens need a framework. |
-| Build    | Vite                              | Fast, and already used in Parcels                                                                              |
-| Server   | One Cloudflare Worker             | Serves the app, the sync API and the reminder schedule                                                         |
-| Database | Cloudflare D1 (SQLite)            | Sync data and notification subscriptions                                                                       |
-| Offline  | Small hand-written service worker | About 40 lines, no library                                                                                     |
-| Tests    | Vitest                            | API tests run in the real Workers runtime                                                                      |
-| Deploy   | GitHub Actions                    | Every push to `main` is checked, then deployed                                                                 |
+| Piece   | Choice                            | Why                                                                                                            |
+| ------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| UI      | Preact + TypeScript               | The same components and hooks as React in a few kB. Setup, calendar and live workout screens need a framework. |
+| Build   | Vite                              | Fast, and already used in Parcels                                                                              |
+| Server  | One Cloudflare Worker             | Serves the app and the sync API                                                                                |
+| Storage | Durable Objects, one per person   | As in Radgammon. Each holds one person's log and sets its own reminder alarm. Needs no database setup          |
+| Offline | Small hand-written service worker | About 40 lines, no library                                                                                     |
+| Tests   | Vitest                            | API tests run in the real Workers runtime                                                                      |
+| Deploy  | Cloudflare, connected to GitHub   | As in Radgammon. Every push to `main` is built, tested and deployed                                            |
 
 Rules: no component library, no CSS framework, system fonts, animations loaded only when opened, and under 60 kB of compressed JavaScript.
 
-It should fit Cloudflare's free plan: 100,000 requests a day, 10 ms of CPU per request and 5 scheduled triggers per account (this uses one).
+It should fit Cloudflare's free plan: 100,000 requests a day and 10 ms of CPU per request.
 
 ## The key design decision
 
@@ -129,7 +129,7 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 
 ## Reminders
 
-- A schedule runs every 15 minutes and sends to people whose local reminder time has arrived. The default is 5:00 AM, only on workout days.
+- Each person's storage sets its own alarm for their next workout morning. The default is 5:00 AM local time.
 - The message says what's on: "Workout A today: 6 exercises, about 35 minutes."
 - An optional heads-up the night before, since 5 AM is late to find out.
 - iPhone needs iOS 16.4 or later, the app on the Home Screen, and a tap on "Turn on reminders".
@@ -137,7 +137,7 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 
 ## Milestones
 
-- [x] **0. Foundation.** Repo, app shell, Worker, database, install support, offline, tests, automatic deploy.
+- [x] **0. Foundation.** Repo, app shell, Worker, storage, install support, offline, tests, automatic deploy.
 - [ ] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and video links for every exercise.
 - [ ] **2. Visuals.** Animations and embedded videos. Two exercises first to agree on the style, then the rest.
 - [ ] **3. Sync.** Codes, automatic sync, delete my data.

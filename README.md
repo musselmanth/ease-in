@@ -13,17 +13,15 @@ npm run check    # types, build and tests
 npm run preview  # production build with offline support, on http://localhost:8787
 ```
 
-- `src/` is the app, `worker/` is the API, and `migrations/` is the database.
+- `src/` is the app and `worker/` is the API and storage.
 - `npm run icons` rebuilds the PNG icons from the SVGs.
 
 ## Deploy
 
-Pushing to `main` runs the checks and deploys to Cloudflare. The first deploy creates the database.
+Cloudflare builds and deploys every push to `main`. One-time setup, in the Cloudflare dashboard under **Workers & Pages**: create an application, import this repository, and set:
 
-One-time setup:
+- **Project name:** `ease-in`
+- **Build command:** `npm run check`
+- **Deploy command:** `npx wrangler deploy`
 
-1. In Cloudflare, go to **My Profile > API Tokens > Create Token** and use the **Edit Cloudflare Workers** template. Add the permission **Account > D1 > Edit**, and limit it to your account.
-2. In this repo, go to **Settings > Secrets and variables > Actions** and add:
-   - `CLOUDFLARE_API_TOKEN`: the token
-   - `CLOUDFLARE_ACCOUNT_ID`: shown on the Workers & Pages overview
-3. Go to **Actions > Check and deploy > Run workflow**.
+No secrets or database setup needed. GitHub Actions also runs the checks on pushes and pull requests.

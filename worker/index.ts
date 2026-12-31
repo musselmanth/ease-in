@@ -1,5 +1,9 @@
+import type { Account } from './account';
+
+export { Account } from './account';
+
 export interface Env {
-  DB: D1Database;
+  ACCOUNTS: DurableObjectNamespace<Account>;
   ASSETS: Fetcher;
 }
 
@@ -12,10 +16,9 @@ export default {
 
     if (pathname === '/api/health' && request.method === 'GET') {
       try {
-        await env.DB.prepare('SELECT id FROM accounts LIMIT 1').all();
-        return json({ ok: true });
+        return json({ ok: await env.ACCOUNTS.getByName('health-check').ping() });
       } catch (error) {
-        console.error('Database check failed', error);
+        console.error('Storage check failed', error);
         return json({ ok: false }, 503);
       }
     }
