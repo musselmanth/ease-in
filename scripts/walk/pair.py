@@ -5,7 +5,7 @@ with sync_playwright() as p:
     for i in range(60):
         if g.get_by_text('Finish workout').count(): break
         n=g.locator('.exercise-title h1').inner_text(); f=g.get_by_role('button',name='Finish set',exact=False)
-        if f.count(): trail.append(n.split()[0]+f.inner_text()[-1]); f.click()
+        if f.count(): trail.append(n.split()[0]+f.inner_text()[11]); f.click()
         else: g.locator('.feel button').nth(1).click(); trail.append('feel')
         g.wait_for_timeout(60)
         if i==0: shot(g,'b',False)

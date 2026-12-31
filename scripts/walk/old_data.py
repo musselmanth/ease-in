@@ -6,6 +6,6 @@ ses={"day":"2027-01-03","workout":"B","step":1,"items":[{"options":["goblet-squa
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-proxy-server']); g=ctx(b); g.goto(U); g.evaluate("([l,s])=>{localStorage.setItem('ease-in-log-v1',JSON.stringify(l));localStorage.setItem('ease-in-session-v1',JSON.stringify(s))}",[log,ses]); day(g,'2027-01-03')
     print(g.inner_text('h1')); g.get_by_role('link',name='Continue workout').click(); btn(g,'Use something else') if g.get_by_role('button',name='Use something else').count() else None
-    btn(g,'Finish set 2'); g.locator('.feel button').nth(1).click(); btn(g,'Finish workout'); g.wait_for_selector('.summary'); print(g.inner_text('h1'))
+    btn(g,'Finish set 2',False); g.locator('.feel button').nth(1).click(); btn(g,'Finish workout'); g.wait_for_selector('.summary'); print(g.inner_text('h1'))
     for r in ('','calendar','progress','settings','routine'): g.goto(U+'#/'+r); g.wait_for_timeout(150)
     print(errs)

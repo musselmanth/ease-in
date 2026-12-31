@@ -138,8 +138,8 @@ export function SummaryScreen() {
       )}
       {next && (
         <p class="muted">
-          Next is {workoutName(next.workout!)}, {inText(next.day, today)}. Rest until then is part of the
-          plan.
+          Next is {workoutName(next.workout!)}, {inText(next.day, today)}.
+          {next.day > addDays(event.day, 1) && ' Rest until then is part of the plan.'}
         </p>
       )}
 

@@ -56,6 +56,9 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 3** (Dec 31): a 65-year-old with very large text. Every screen now fits at twice the usual text size, and the badge shelf leads with the closest badge.
 - **Round 4** (Dec 31): someone who likes telling a friend. A finished workout can be shared as a picture made on the phone.
 
+- **Round 5** (Dec 31): someone with no fixed days. Reminders come every other day instead of daily.
+- **Round 6** (Dec 31): a nervous first-timer, seven taps from opening the app to the first set. New exercises now show the animation at the top.
+
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.

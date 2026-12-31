@@ -26,7 +26,17 @@ import { latest, record, setSession, useApp, type Session, type SessionItem } fr
 import { Burst } from './celebrate';
 import { ExerciseList } from './exercise-list';
 import { bestText } from './summary';
-import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
+import {
+  Animation,
+  Choice,
+  formatAim,
+  formatWeight,
+  GearIcon,
+  HowTo,
+  Sheet,
+  Stepper,
+  whyText,
+} from './parts';
 import { useSwipe } from './gestures';
 import { signal, unlockSound, useWakeLock } from './signals';
 
@@ -320,6 +330,7 @@ function ExerciseStep(props: {
   const weighted = load.kind === 'weight';
   const finished = item.sets.length >= item.plannedSets;
   const kind = item.kind ?? 'main';
+  const isNew = target.why === 'first';
   const units = unitsOf(state.profile);
   const { cheer, setCheer } = props;
   const last = state.done.findLast((e) => !e.light && e.results.some((r) => r.exercise === item.exercise));
@@ -371,6 +382,8 @@ function ExerciseStep(props: {
         </div>
       </div>
 
+      {/* The first time, seeing it matters more than anything else on the screen. */}
+      {isNew && <Animation exercise={exercise} />}
       {props.partner >= 0 && (
         <p class="paired">
           Back and forth with <b>{EXERCISES[session.items[props.partner]!.exercise]!.name.toLowerCase()}</b>
@@ -474,9 +487,9 @@ function ExerciseStep(props: {
 
       <Note exercise={item.exercise} />
 
-      <details open={target.why === 'first'}>
+      <details open={isNew}>
         <summary>How to do it</summary>
-        <HowTo exercise={exercise} />
+        <HowTo exercise={exercise} words={isNew} />
       </details>
 
       <div class="dock">
@@ -521,6 +534,7 @@ function ExerciseStep(props: {
           <div class="actions">
             <button class="button" onClick={finishSet}>
               Finish set {item.sets.length + 1}
+              <small>{formatAim(exercise, item.reps)}</small>
             </button>
           </div>
         )}

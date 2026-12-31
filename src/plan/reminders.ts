@@ -103,7 +103,11 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
     return list;
   }
 
-  const due = now.status === 'planned' && now.type !== 'rest';
+  // With no set days, a workout waits until it's done. Every other day is enough to hear about it.
+  const flexible = !!state.profile.perWeek;
+  const lifted = state.done.at(-1)?.day ?? state.profiles.at(-1)!.day;
+  const waiting = flexible && now.type === 'lift' && daysBetween(lifted, day) % 2 === 1;
+  const due = now.status === 'planned' && now.type !== 'rest' && !waiting;
   const tomorrow = moveOptions(state, day, now).includes(addDays(day, 1));
   const actions: Reminder['actions'] =
     due && now.type === 'lift'
@@ -115,9 +119,11 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
       kind: 'day',
       time: prefs.day.time,
       title:
-        state.done.length || now.type !== 'lift'
+        now.type !== 'lift'
           ? `${name(now, state)} today`
-          : 'Your first workout is today',
+          : !state.done.length
+            ? 'Your first workout is today'
+            : `${name(now, state)} ${flexible ? 'is ready when you are' : 'today'}`,
       body: preview(now, state),
       url: '#/',
       actions,
@@ -147,7 +153,7 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
             : 'Your plan picks up again. Start easy.',
         url: '#/calendar',
       });
-    else if (next.status === 'planned' && next.type !== 'rest')
+    else if (next.status === 'planned' && next.type !== 'rest' && !(flexible && next.type === 'lift'))
       list.push({
         kind: 'before',
         time: prefs.before.time,

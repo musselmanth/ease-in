@@ -134,12 +134,17 @@ function Video({ exercise }: { exercise: Exercise }) {
   );
 }
 
-export function HowTo({ exercise }: { exercise: Exercise }) {
+export const Animation = ({ exercise }: { exercise: Exercise }) => (
+  <Suspense fallback={<div class="figure loading" />}>
+    <Figure key={exercise.id} id={exercise.id} muscles={exercise.muscles} />
+  </Suspense>
+);
+
+/** How to find it and do it. `words` leaves out the animation, for where it's already showing. */
+export function HowTo({ exercise, words }: { exercise: Exercise; words?: boolean }) {
   return (
     <div class="how-to">
-      <Suspense fallback={<div class="figure loading" />}>
-        <Figure id={exercise.id} muscles={exercise.muscles} />
-      </Suspense>
+      {!words && <Animation exercise={exercise} />}
       <h3>Find it</h3>
       <p>{exercise.find}</p>
       <h3>Do it</h3>

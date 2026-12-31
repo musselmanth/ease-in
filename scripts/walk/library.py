@@ -8,7 +8,7 @@ with sync_playwright() as p:
         while g.get_by_role('button',name='Finish set',exact=False).count(): g.get_by_role('button',name='Finish set',exact=False).click()
         g.locator('.feel button').nth(1).click()
     btn(g,'Add another exercise'); g.get_by_placeholder('Search by').fill('swing'); shot(g,'e',False); btn(g,'Kettlebell swing',False); g.wait_for_timeout(200); shot(g,'f',False)
-    btn(g,'Finish set 1'); btn(g,'Skip exercise'); btn(g,'Finish workout'); g.wait_for_timeout(1500); shot(g,'g',False)
+    btn(g,'Finish set 1',False); btn(g,'Skip exercise'); btn(g,'Finish workout'); g.wait_for_timeout(1500); shot(g,'g',False)
     day(g,'2027-01-03','calendar'); shot(g,'h',False)
     day(g,'2027-01-03','workouts'); btn(g,'Seven-minute',False); btn(g,'Start'); g.wait_for_timeout(500); btn(g,'Skip ahead'); g.wait_for_timeout(500); shot(g,'i',False)
     btn(g,'Leave'); btn(g,'Stop without saving'); 

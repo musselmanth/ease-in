@@ -31,6 +31,20 @@ describe('reminders', () => {
     expect(kinds(state(done('2027-01-05')), '2027-01-05')).toEqual([]);
     expect(kinds(state(), '2027-01-05')).toEqual(['day', 'later']);
   });
+  it("don't nag people with no set days", () => {
+    const open = {
+      ...begin,
+      profile: { ...begin.profile, perWeek: 3, week: week.map(() => 'rest') },
+    } as NewEvent;
+    const s = readLog([open, done('2027-01-03')].map((e, i) => ({ ...e, id: String(i), at: i }) as LogEvent));
+    const days = ['04', '05', '06', '07', '08', '09'].map(
+      (d) => kinds(s, `2027-01-${d}`, DEFAULT_PREFS).length,
+    );
+    expect(days).toEqual([0, 1, 0, 1, 0, 1]);
+    expect(remindersFor(s, DEFAULT_PREFS, '2027-01-05', '2027-01-05')[0]!.title).toMatch(
+      /ready when you are$/,
+    );
+  });
   it('cover yoga too', () => {
     const s = state(done('2027-01-03'), done('2027-01-05'), done('2027-01-07'));
     expect(remindersFor(s, DEFAULT_PREFS, '2027-01-09', '2027-01-09')[0]!.title).toBe('Yoga today');
