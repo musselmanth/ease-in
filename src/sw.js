@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key);
+      for (const key of await caches.keys()) if (key !== VERSION && key !== 'now') await caches.delete(key);
       await self.clients.claim();
     })(),
   );
@@ -51,7 +51,22 @@ self.addEventListener('push', (event) => {
   } catch {
     // Browsers require something to be shown for every message.
   }
-  event.waitUntil(show(message));
+  event.waitUntil(
+    (async () => {
+      const working = await (await (await caches.open('now')).match('/now'))?.text();
+      const about = ['day', 'later', 'heart', 'before'].includes(message.kind);
+      if (!about || !message.day || working !== message.day) return show(message);
+      // They're already working out, so there's nothing to remind them of. If the app is in view, stay quiet.
+      if ((await windows()).some((client) => client.visibilityState === 'visible')) return;
+      return show({
+        ...message,
+        title: 'Your workout is still open',
+        body: 'Tap to pick up where you left off.',
+        url: '#/workout',
+        actions: [],
+      });
+    })(),
+  );
 });
 
 const post = (path, body) =>

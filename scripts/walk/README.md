@@ -37,4 +37,5 @@ python3 scripts/walk/first_week.py
 | `skipper.py`        | Someone who skips more than they go                             |
 | `five_years.py`     | Speed with five years of workouts on a slow phone               |
 | `home_dumbbells.py` | Months at home with dumbbells up to 25 lb                       |
+| `quiet.py`          | A nudge that arrives before, during and after a workout         |
 | `phone.py`          | Shared helpers                                                  |

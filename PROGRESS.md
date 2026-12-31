@@ -91,6 +91,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 32** (Dec 31): someone who wants to see a real person do it. Compared all 68 drawings with their steps, then added 27 short trainer videos from PureGym, matched by title and channel, with the button right under the drawing.
 - **Round 33** (Dec 31): someone training at home with a few dumbbells. They can say their heaviest one, and the plan adds reps instead of asking for weights they don't have. The workout screen loads separately, just after Today.
 - **Round 34** (Dec 31): videos for curls and planks, 33 in all.
+- **Round 35** (Dec 31): a nudge arriving mid-workout. The app leaves a note for the service worker while a workout is open, so nothing interrupts it or offers to move it.
 
 ### 3D figures (being tried)
 

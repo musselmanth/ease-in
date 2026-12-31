@@ -294,7 +294,17 @@ export function restore(text: string): boolean {
   }
 }
 
+/** Notes the day of a workout in progress where the service worker can see it, so no reminder interrupts it. */
+function tellWorker(day?: Day) {
+  if (typeof caches === 'undefined') return;
+  caches
+    .open('now')
+    .then<unknown>((cache) => (day ? cache.put('/now', new Response(day)) : cache.delete('/now')))
+    .catch(() => {});
+}
+
 export function setSession(session: Session | null) {
+  tellWorker(session?.day);
   update({ saved: save(SESSION_KEY, session), session });
 }
 
