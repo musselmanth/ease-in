@@ -8,7 +8,7 @@ const TOPICS = {
     title: 'The library',
     text: [
       'You never have to come here. Your plan picks your workouts and puts them on Today.',
-      "The library is for when you want something different: a quick core workout on a rest day, a circuit when you're short on time, or a workout of your own.",
+      "The library is for when you want something different. Do a quick core workout on a rest day, a circuit when you're short on time, or a workout of your own.",
       "Anything you do here counts toward your progress, but it doesn't change your plan. Your next planned workout is still the same one.",
     ],
   },
@@ -46,6 +46,7 @@ const TOPICS = {
     text: [
       'A set is one round of an exercise, like 10 leg presses in a row. This shows how many hard sets each muscle gets this week.',
       'A muscle that only helps counts as half. Your triceps help in a chest press, for example.',
+      'Your glutes are your butt. Hamstrings are the backs of your thighs. Biceps and triceps are the fronts and backs of your upper arms. Core is your whole middle.',
       "You don't have to manage this. Your plan spreads the work out for you. Around 10 is plenty.",
     ],
   },

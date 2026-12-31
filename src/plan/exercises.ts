@@ -50,7 +50,7 @@ const list: Exercise[] = [
       'If it has safety handles, turn them out to release the plate.',
       'Lower slowly until your knees are bent to about a right angle, then push back up.',
     ],
-    feel: 'The front of your thighs and your glutes.',
+    feel: 'The front of your thighs and your butt.',
     avoid: "Don't lock your knees hard at the top, or go so deep that your hips curl off the seat.",
   },
   {
@@ -66,7 +66,7 @@ const list: Exercise[] = [
       'Sit down between your knees, keeping your chest up, as low as is comfortable.',
       'Push the floor away to stand.',
     ],
-    feel: 'Your thighs and glutes, with your stomach working to keep you upright.',
+    feel: 'Your thighs and butt, with your stomach working to keep you upright.',
     avoid: "Don't let your knees cave in or your heels lift.",
   },
   {
@@ -83,7 +83,7 @@ const list: Exercise[] = [
       'Step back down slowly with the same leg working.',
       'Finish all reps on one side, then switch.',
     ],
-    feel: 'The thigh and glute of the leg on the box.',
+    feel: 'The thigh and butt of the leg on the box.',
     avoid: "Don't bounce off your back foot. Use a lower box if you wobble.",
   },
   {
@@ -197,7 +197,7 @@ const list: Exercise[] = [
       'Slide the dumbbells down close to your legs, back flat, until you feel a stretch behind your thighs.',
       'Push your hips forward to stand.',
     ],
-    feel: 'A stretch in the backs of your thighs, then your glutes as you stand.',
+    feel: 'A stretch in the backs of your thighs, then your butt as you stand.',
     avoid: "Don't round your back or turn it into a squat. Stop at about mid-shin.",
   },
   {
@@ -229,7 +229,7 @@ const list: Exercise[] = [
       'Lift your hips until your body is straight from shoulders to knees.',
       'Squeeze for a second, then lower slowly.',
     ],
-    feel: 'Your glutes.',
+    feel: 'Your butt.',
     avoid: "Don't arch your lower back to get higher.",
   },
   {
@@ -289,10 +289,10 @@ const list: Exercise[] = [
     steps: [
       'Rest on your forearms with elbows under your shoulders.',
       'Step your feet back so your body is one straight line.',
-      'Squeeze your stomach and glutes, and keep breathing.',
+      'Squeeze your stomach and butt, and keep breathing.',
     ],
     feel: 'Your whole stomach.',
-    avoid: "Don't let your hips sag or pike up. Drop to your knees when form goes.",
+    avoid: "Don't let your hips sag or stick up. If you can't stay straight, drop to your knees.",
   },
   {
     id: 'knee-plank',
@@ -304,7 +304,7 @@ const list: Exercise[] = [
     steps: [
       'Rest on your forearms and knees, elbows under your shoulders.',
       'Move your knees back until you are straight from head to knees.',
-      'Squeeze your stomach and glutes, and keep breathing.',
+      'Squeeze your stomach and butt, and keep breathing.',
     ],
     feel: 'Your whole stomach.',
     avoid: "Don't leave your hips up in the air.",
@@ -315,7 +315,7 @@ const list: Exercise[] = [
     gear: 'stack',
     muscles: 'Back and biceps',
     load: pin(0.35),
-    find: 'A tall cable station with a long bar overhead and a seat with thigh pads. Set the pads snug on your thighs.',
+    find: 'A tall cable station with a long bar overhead and a seat with thigh pads. Set the pads so they rest firmly on your thighs.',
     steps: [
       'Stand to grab the bar a bit wider than your shoulders, then sit with your thighs under the pads.',
       'Lean back very slightly, chest up.',
@@ -382,7 +382,7 @@ const list: Exercise[] = [
     find: 'One dumbbell and a mat for your knee.',
     steps: [
       'Kneel on one knee and hold the dumbbell at your shoulder on that same side.',
-      'Squeeze your stomach and the glute of your kneeling leg.',
+      'Squeeze your stomach and the butt muscle of your kneeling leg.',
       'Press straight up.',
       'Lower slowly. Finish all reps, then switch sides.',
     ],
@@ -517,7 +517,7 @@ const list: Exercise[] = [
       'Straighten your arms.',
     ],
     feel: 'The backs of your arms.',
-    avoid: "Don't let your elbows flare wide or your back arch.",
+    avoid: "Don't let your elbows drift out wide or your back arch.",
   },
   {
     id: 'db-curl',
@@ -564,7 +564,7 @@ const list: Exercise[] = [
       'Go as low as is comfortable with your heels flat.',
       'Push the floor away to stand.',
     ],
-    feel: 'Your thighs and glutes.',
+    feel: 'Your thighs and butt.',
     avoid: "Don't let your knees cave in or your heels lift.",
   },
   {
@@ -580,7 +580,7 @@ const list: Exercise[] = [
       'Push through your front heel to come back up.',
       'Finish all reps, then switch legs.',
     ],
-    feel: 'The thigh and glute of your front leg.',
+    feel: 'The thigh and butt of your front leg.',
     avoid: "Don't stand with your feet in one line, which makes you wobble.",
   },
   {
@@ -597,7 +597,7 @@ const list: Exercise[] = [
       'Push through your front heel to come back up.',
       'Finish all reps, then switch legs.',
     ],
-    feel: 'The thigh and glute of your front leg.',
+    feel: 'The thigh and butt of your front leg.',
     avoid: "Don't push off your back foot. Do it without weights first if you wobble.",
   },
   {
@@ -629,7 +629,7 @@ const list: Exercise[] = [
       'Stand on one leg with that knee slightly bent.',
       'Push your hips back and let your other leg float behind you.',
       'Lower the dumbbells toward your shin, back flat.',
-      'Squeeze your glute to stand tall. Finish all reps, then switch legs.',
+      'Squeeze your butt to stand tall. Finish all reps, then switch legs.',
     ],
     feel: 'The back of the thigh you are standing on.',
     avoid: "Don't let your hips twist open. Keep your back toes on the floor if you wobble.",
@@ -644,10 +644,10 @@ const list: Exercise[] = [
     steps: [
       'Hook your ankles in, cross your arms on your chest and start in a straight line.',
       'Bend at the hips and lower with a flat back.',
-      'Squeeze your glutes to come back up.',
+      'Squeeze your butt to come back up.',
       'Stop when your body is straight.',
     ],
-    feel: 'Your glutes and the backs of your thighs, more than your lower back.',
+    feel: 'Your butt and the backs of your thighs, more than your lower back.',
     avoid: "Don't arch past straight at the top.",
   },
   {
@@ -663,7 +663,7 @@ const list: Exercise[] = [
       'Squeeze for a second, keeping your hips level.',
       'Lower slowly. Finish all reps, then switch legs.',
     ],
-    feel: 'The glute of the leg on the floor.',
+    feel: 'The butt muscle of the leg on the floor.',
     avoid: "Don't let one hip drop.",
   },
   {
@@ -680,7 +680,7 @@ const list: Exercise[] = [
       'Rise as high as you can.',
       'Pause, then lower slowly.',
     ],
-    feel: 'Your calves.',
+    feel: 'Your calves, the backs of your lower legs.',
     avoid: "Don't bounce at the bottom.",
   },
   {
@@ -697,7 +697,7 @@ const list: Exercise[] = [
       'Rise as high as you can.',
       'Pause, then lower slowly.',
     ],
-    feel: 'Your calves.',
+    feel: 'Your calves, the backs of your lower legs.',
     avoid: "Don't bend your knees to help.",
   },
   {
@@ -796,7 +796,7 @@ const list: Exercise[] = [
       'Push the floor away.',
     ],
     feel: 'The backs of your arms.',
-    avoid: "Don't let your elbows flare out.",
+    avoid: "Don't let your elbows drift out.",
   },
   {
     id: 'pike-push-up',
@@ -878,7 +878,7 @@ const list: Exercise[] = [
       'Lower slowly.',
     ],
     feel: 'Between your shoulder blades.',
-    avoid: "Don't crank your neck up. Keep looking at the floor.",
+    avoid: "Don't bend your neck up. Keep looking at the floor.",
   },
   {
     id: 'hammer-curl',
@@ -910,7 +910,7 @@ const list: Exercise[] = [
       'Sit down and back until your thighs are about level with the floor, or as low as you can with a flat back.',
       'Push the floor away to stand. When you finish, walk forward until the bar touches the rack, then lower it onto the hooks.',
     ],
-    feel: 'Your thighs and glutes, with your whole middle working.',
+    feel: 'Your thighs and butt, with your whole middle working.',
     avoid: "Don't skip the safety bars. If you get stuck, sit down slowly until they take the weight.",
   },
   {
@@ -927,7 +927,7 @@ const list: Exercise[] = [
       'Lower it to the middle of your chest with your elbows about halfway out from your sides.',
       'Press back up over your shoulders.',
     ],
-    feel: 'Your chest, the fronts of your shoulders and your triceps.',
+    feel: 'Your chest, the fronts of your shoulders and the backs of your upper arms.',
     avoid: "Don't bench alone without safety bars. If there aren't any, use dumbbells or the machine.",
   },
   {
@@ -944,8 +944,8 @@ const list: Exercise[] = [
       'Push the floor away and stand up, keeping the bar against your legs.',
       'Push your hips back to lower it, then bend your knees once it passes them.',
     ],
-    feel: 'The backs of your legs, your glutes and your whole back.',
-    avoid: "Don't let your back round or yank the bar. If your back rounds, take some weight off.",
+    feel: 'The backs of your legs, your butt and your whole back.',
+    avoid: "Don't let your back round, and don't jerk the bar. If your back rounds, take some weight off.",
   },
   {
     id: 'barbell-rdl',
@@ -960,7 +960,7 @@ const list: Exercise[] = [
       'Stop when you feel a stretch behind your thighs, usually just below the knees.',
       'Drive your hips forward to stand.',
     ],
-    feel: 'A stretch in your hamstrings, then your glutes.',
+    feel: 'A stretch in the backs of your thighs, then your butt.',
     avoid: "Don't bend your knees more to get lower. The movement comes from your hips.",
   },
   {
@@ -989,11 +989,11 @@ const list: Exercise[] = [
     find: 'A barbell on rack hooks at the height of your collarbone. An empty bar is plenty to start with.',
     steps: [
       'Grip just outside your shoulders and hold the bar at your collarbone.',
-      'Squeeze your glutes and stomach, and lean your head back slightly.',
+      'Squeeze your butt and stomach, and lean your head back slightly.',
       'Press straight up, then move your head through so the bar ends over your ears.',
       'Lower it to your collarbone slowly.',
     ],
-    feel: 'Your shoulders and triceps.',
+    feel: 'Your shoulders and the backs of your upper arms.',
     avoid: "Don't lean back to push it up. If you can't finish a rep, lower it to your collarbone and stop.",
   },
   {
@@ -1009,7 +1009,7 @@ const list: Exercise[] = [
       'Drive your hips up until your body is level from shoulders to knees. Squeeze for a second.',
       'Lower slowly.',
     ],
-    feel: 'Your glutes, strongly.',
+    feel: 'Your butt, strongly.',
     avoid: "Don't arch your lower back at the top. Keep your chin tucked and ribs down.",
   },
   {
@@ -1025,7 +1025,7 @@ const list: Exercise[] = [
       'Bring your chin over the bar.',
       'Lower all the way until your arms are straight.',
     ],
-    feel: 'The sides of your back and your biceps.',
+    feel: 'The sides of your back and the fronts of your upper arms.',
     avoid: "Don't kick or swing to get up.",
   },
   {
@@ -1042,7 +1042,7 @@ const list: Exercise[] = [
       'Snap your hips forward so it floats up to chest height.',
       'Let it fall, and go straight into the next one.',
     ],
-    feel: 'Your glutes and hamstrings, and your heart rate going up.',
+    feel: 'Your butt and the backs of your thighs, and your heart rate going up.',
     avoid: "Don't squat it or lift it with your arms. Your hips do the work.",
   },
   {

@@ -87,6 +87,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 28** (Dec 31): someone who skips more than they go. After two weeks of making less than half, Today offers to change the days, early in the week only.
 - **Round 29** (Dec 31): someone with five years of workouts. Progress froze for 3.5 seconds on a slow phone, and now takes 0.3. Badges and streaks are counted in one pass.
 - **Round 30** (Dec 31): someone with an hour to train. Calves got 2 sets a week and glutes 14, so hour-long workouts now fit a third small exercise before extra leg sets.
+- **Round 31** (Dec 31): someone whose first language isn't English. Checked every word shown for rare ones. Instructions now say butt, backs of your thighs and so on, and the muscle names are explained.
 
 ### 3D figures (being tried)
 

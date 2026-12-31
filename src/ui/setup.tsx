@@ -16,7 +16,7 @@ import {
 
 const HEALTH = [
   'A doctor has told me I have a heart condition or high blood pressure',
-  'I get chest pain, or feel faint or dizzy when I exert myself',
+  "I get chest pain, or feel faint or dizzy when I'm active",
   'I have an injury or joint problem that exercise could make worse',
   'I am pregnant, recently had surgery, or was told to limit exercise',
 ];

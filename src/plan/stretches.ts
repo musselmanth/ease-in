@@ -20,7 +20,7 @@ export const STRETCHES: Stretch[] = [
     id: 'hip-flexor',
     name: 'Kneeling hip stretch',
     where: 'Fronts of your hips',
-    how: 'Kneel on one knee, squeeze that glute, and shift forward until you feel the front of your hip.',
+    how: 'Kneel on one knee, squeeze that side of your butt, and shift forward until you feel the front of your hip.',
     perSide: true,
   },
   {
