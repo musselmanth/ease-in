@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
-import { isPerSide, videoSearch, type Exercise, type Gear } from '../plan/exercises';
+import { lazy, Suspense } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
 import { MIN_REPS, type Target } from '../plan/progress';
 
 /** A picture of the equipment to look for. The yellow part is what you hold or set. */
@@ -14,12 +15,6 @@ export function GearIcon({ gear }: { gear: Gear }) {
             <rect key={y} class="metal" x="10" y={y} width="20" height="4" rx="1" />
           ))}
           <rect class="grip" x="26" y="22.5" width="11" height="3" rx="1.5" />
-        </>
-      )}
-      {gear === 'sled' && (
-        <>
-          <path class="metal" d="M5 35 33 12l2 2.5L7 37.5zM4 21l6-3 7 13-5 3z" />
-          <rect class="grip" x="24" y="3" width="4.5" height="19" rx="1.5" transform="rotate(-39 26 12)" />
         </>
       )}
       {gear === 'dumbbell' && <Dumbbell y={14} />}
@@ -68,9 +63,52 @@ export function whyText({ exercise, why, lastWeight, aim }: Target): string {
   return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';
 }
 
+// Loaded only when an exercise is opened. The service worker keeps it for offline use.
+const Figure = lazy(() => import('../figures/figure'));
+const ANIMATED = ['leg-press', 'db-rdl'];
+
+function Video({ exercise }: { exercise: Exercise }) {
+  const [playing, setPlaying] = useState(false);
+  const video = VIDEOS[exercise.id];
+  if (!video)
+    return (
+      <a class="button quiet" href={videoSearch(exercise)} target="_blank" rel="noopener">
+        Find a video on YouTube
+      </a>
+    );
+  // Nothing loads from YouTube until it's asked for.
+  if (!playing)
+    return (
+      <button type="button" class="button quiet" onClick={() => setPlaying(true)}>
+        Watch a real one
+        <small>YouTube video by {video.by}</small>
+      </button>
+    );
+  return (
+    <>
+      <iframe
+        class="video"
+        src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
+        title={`${exercise.name} video by ${video.by}`}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+      />
+      <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener">
+        Open in YouTube
+      </a>
+    </>
+  );
+}
+
 export function HowTo({ exercise }: { exercise: Exercise }) {
   return (
     <div class="how-to">
+      {ANIMATED.includes(exercise.id) && (
+        <Suspense fallback={<div class="figure loading" />}>
+          <Figure id={exercise.id} muscles={exercise.muscles} />
+        </Suspense>
+      )}
       <h3>Find it</h3>
       <p>{exercise.find}</p>
       <h3>Do it</h3>
@@ -83,9 +121,7 @@ export function HowTo({ exercise }: { exercise: Exercise }) {
       <p>{exercise.feel}</p>
       <h3>Watch out</h3>
       <p>{exercise.avoid}</p>
-      <a class="button quiet" href={videoSearch(exercise)} target="_blank" rel="noopener">
-        Find a video on YouTube
-      </a>
+      <Video key={exercise.id} exercise={exercise} />
     </div>
   );
 }

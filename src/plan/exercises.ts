@@ -1,4 +1,4 @@
-export type Gear = 'stack' | 'sled' | 'dumbbell' | 'dumbbells' | 'floor';
+export type Gear = 'stack' | 'dumbbell' | 'dumbbells' | 'floor';
 
 type Load =
   /** `start` is a fraction of body weight for a man under 50 who is new to lifting. */
@@ -33,10 +33,10 @@ const list: Exercise[] = [
   {
     id: 'leg-press',
     name: 'Leg press',
-    gear: 'sled',
+    gear: 'stack',
     muscles: 'Thighs and glutes',
     load: pin(0.45, { step: 10, lower: true }),
-    find: 'A big seat facing a wide foot plate. Some use a pin, others hold round plates on the sides. Set the seat so your knees start bent at about a right angle.',
+    find: 'A big seat facing a wide foot plate, with a weight stack and pin. Move the seat until your knees start at about a right angle. If yours has an angled sled and round plates instead, the empty sled can weigh 75 pounds or more by itself, so start with no plates.',
     steps: [
       'Sit with your back and hips flat against the pad, feet shoulder-width in the middle of the plate.',
       'Push through your whole foot until your legs are nearly straight.',
@@ -562,7 +562,12 @@ export const WORKOUTS: Record<'A' | 'B', { options: string[]; fromPhase?: 3 }[]>
   ],
 };
 
-/** A search, until milestone 2 adds hand-picked videos. */
+/** Hand-picked YouTube demos. Exercises without one get a search link instead. */
+export const VIDEOS: Record<string, { id: string; by: string }> = {
+  'leg-press': { id: 'qCR9bN3G1t4', by: 'PureGym' },
+  'db-rdl': { id: '3USggQXRw_U', by: 'All Strength Training' },
+};
+
 export const videoSearch = (exercise: Exercise) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} proper form for beginners`)}`;
 

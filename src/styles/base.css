@@ -637,3 +637,105 @@ details h3:first-child {
     }
   }
 }
+
+/* Exercise animations. Yellow still marks what you hold, set or push. */
+.figure {
+  --muscle: #d8412f;
+  margin: 0.75rem 0 1.25rem;
+}
+.figure svg {
+  display: block;
+  width: 100%;
+  border-radius: 0.875rem;
+  background: light-dark(#dbe6e1, #27443b);
+}
+.figure figcaption {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.figure figcaption b {
+  font-family: var(--display);
+}
+.figure .key {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.figure .key::before {
+  content: '';
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--muscle);
+}
+.figure .skin {
+  fill: #c48f6e;
+}
+.figure .hair {
+  fill: #3b2a22;
+}
+.figure .eye {
+  fill: #2a1d18;
+}
+.figure .shirt,
+.figure .sock,
+.figure .sole {
+  fill: #f7faf8;
+}
+.figure .sleeve {
+  stroke: #bccbc4;
+  stroke-width: 1.2;
+}
+.figure .shorts {
+  fill: #2c4a63;
+}
+.figure .shoe {
+  fill: #23323f;
+}
+.figure .far {
+  filter: brightness(0.72);
+}
+.figure .muscles {
+  fill: var(--muscle);
+}
+.figure .frame {
+  fill: light-dark(#7d918a, #6f8a81);
+}
+.figure .pad,
+.figure .plate {
+  fill: #2f3f3a;
+}
+.figure .unused {
+  opacity: 0.5;
+}
+.figure .grip {
+  fill: var(--pin);
+}
+.figure .cable {
+  fill: none;
+  stroke: light-dark(#7d918a, #6f8a81);
+  stroke-width: 3;
+}
+.figure .guide {
+  fill: none;
+  stroke: light-dark(#1b6b58, #63c4aa);
+  stroke-width: 3;
+  stroke-dasharray: 7 6;
+}
+.figure.loading {
+  aspect-ratio: 450 / 390;
+}
+.video {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.875rem;
+}
+.how-to a:not(.button) {
+  color: var(--green);
+}

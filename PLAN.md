@@ -115,7 +115,7 @@ The core work builds the muscle. How visible it is depends mostly on body fat, s
 ## Exercise visuals
 
 1. **Built-in animation.** An original looping figure for each exercise that shows start, finish and tempo, and highlights the working muscles. Works offline.
-2. **Real video.** An embedded YouTube demo that loads only when tapped, picked and checked by hand.
+2. **Real video.** An embedded YouTube demo that loads only when tapped. Someone watches each one before it's final.
 3. **Gym confidence notes.** How to find the machine, set the seat, change the weight, what it should feel like, and the common mistake.
 
 Ruled out for now:
@@ -141,7 +141,7 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 
 - [x] **0. Foundation.** Repo, app shell, Worker, storage, install support, offline, tests, automatic deploy.
 - [x] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and a YouTube search link for every exercise. Until milestone 3, data lives only on the device.
-- [ ] **2. Visuals.** Animations and embedded videos. Two exercises first to agree on the style, then the rest.
+- [ ] **2. Visuals.** Animations and embedded videos. Leg press and Romanian deadlift are done, to agree on the style. The other 30 come next.
 - [ ] **3. Sync.** Codes, automatic sync, delete my data.
 - [ ] **4. Reminders.** Notifications, time setting, night-before option.
 - [ ] **5. Polish.** Progress charts, accessibility and iPhone pass, custom domain if wanted.
