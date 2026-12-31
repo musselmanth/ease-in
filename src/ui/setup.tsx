@@ -51,8 +51,8 @@ export function SetupScreen() {
           <>
             <h1>Your week</h1>
             <p>
-              Pick what each day is for. You'll lift twice a week for the first four workouts, then on all
-              your lifting days. You can change this anytime.
+              You'll lift twice a week for the first four workouts to ease in. You can change any of this
+              later.
             </p>
             <WeekFields draft={draft} onChange={setDraft} />
           </>

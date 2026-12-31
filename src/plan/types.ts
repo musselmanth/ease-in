@@ -12,6 +12,8 @@ export interface Profile {
   experience: 'new' | 'some' | 'regular';
   /** What each weekday is for, Sunday first. */
   week: DayType[];
+  /** Set when there are no fixed lifting days: how many times a week to lift. */
+  perWeek?: 2 | 3;
 }
 
 export interface Result {
@@ -39,6 +41,12 @@ export type LogEvent = Base &
     | { type: 'done'; workout: WorkoutId; results: Result[]; cardio: boolean }
     | { type: 'delete'; target: string }
     | { type: 'skip'; skipped: boolean }
+    /** Moves this day's workout to another day. */
+    | { type: 'move'; to: Day }
+    /** A different week, just once, from this day on. `start` is its Sunday, and null undoes it. */
+    | { type: 'week'; start: Day; week: DayType[] | null }
+    /** A break from this day through `until`. Null cancels it. */
+    | { type: 'pause'; until: Day | null }
     | { type: 'activity'; done: boolean }
     | { type: 'equipment'; exercise: string; missing: boolean }
   );

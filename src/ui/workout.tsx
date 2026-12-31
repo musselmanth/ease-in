@@ -7,7 +7,8 @@ import {
   nextTarget,
   slotsFor,
   WARM_UP_MINUTES,
-  workoutTargets,
+  targetsFor,
+  shortSlots,
   type Target,
 } from '../plan/progress';
 import type { Day, Feel, Phase, WorkoutId } from '../plan/types';
@@ -24,10 +25,11 @@ const toItem = (target: Target, options: string[]): SessionItem => ({
   sets: [],
 });
 
-export function startSession(workout: WorkoutId, phase: Phase, state: State, day: Day) {
-  const slots = slotsFor(workout, phase);
-  const items = workoutTargets(workout, phase, state, day).map((t, i) => toItem(t, slots[i]!.options));
-  setSession({ day, workout, step: 0, items });
+export function startSession(workout: WorkoutId, phase: Phase, state: State, day: Day, short = false) {
+  const slots = short ? shortSlots(workout) : slotsFor(workout, phase);
+  const items = targetsFor(slots, state, day).map((t, i) => toItem(t, slots[i]!.options));
+  setSession({ day, workout, step: 0, items, short });
+  location.hash = '#/workout';
 }
 
 /** Saves the finished sets. A workout with no finished sets is dropped instead. */
@@ -97,7 +99,15 @@ export function WorkoutScreen({ session }: { session: Session }) {
           <button class="text" disabled={step === 0} onClick={() => go(step - 1)}>
             Back
           </button>
-          <span>{step === 0 ? 'Warm-up' : item ? `Exercise ${step} of ${items.length}` : 'Cardio'}</span>
+          <span>
+            {step === 0
+              ? 'Warm-up'
+              : item
+                ? `Exercise ${step} of ${items.length}`
+                : session.short
+                  ? 'Done'
+                  : 'Cardio'}
+          </span>
           <button class="text" onClick={() => setLeaving(true)}>
             Leave
           </button>
@@ -131,7 +141,19 @@ export function WorkoutScreen({ session }: { session: Session }) {
           onNext={() => go(step + 1)}
         />
       )}
-      {step === last && (
+      {step === last && session.short && (
+        <>
+          <h1>That's the short version</h1>
+          <p>It counts just like a full workout. Walk around for a minute or two before you leave.</p>
+          <div class="actions">
+            <button class="button" onClick={() => leave(() => saveSession(session, false))}>
+              Finish workout
+            </button>
+          </div>
+          {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
+        </>
+      )}
+      {step === last && !session.short && (
         <>
           <h1>{cardio.minutes} minutes of cardio</h1>
           <p>{cardio.how}</p>

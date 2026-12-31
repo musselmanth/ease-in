@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 import { addDays, formatDay } from '../plan/dates';
-import { PHASE_STARTS, phaseAfter, planDays, type PlanDay } from '../plan/engine';
+import { liftDays, PHASE_STARTS, phaseAfter, planDays, type PlanDay } from '../plan/engine';
 import { cardioFor, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
 import { record, useApp } from '../store';
-import { relativeDay } from './calendar';
+import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
 import { saveSession, startSession } from './workout';
 
@@ -12,8 +12,10 @@ const TITLES = { yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest day' };
 export function TodayScreen() {
   const { state, session, today } = useApp();
   const [open, setOpen] = useState<Target | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [message, setMessage] = useState('');
 
-  const days = planDays(state, today, addDays(today, 21));
+  const days = planDays(state, today, addDays(today, 60));
   const index = days.findIndex((d) => d.day === today);
   const now = days[index]!;
   const nextLift = days.slice(index + 1).find((d) => d.type === 'lift' && d.status === 'planned');
@@ -23,11 +25,7 @@ export function TodayScreen() {
   const isToday = shown?.day === today;
   const lifted = now.type === 'lift' && now.status === 'done';
 
-  const skip = () => record({ type: 'skip', day: today, skipped: true });
-  const start = () => {
-    startSession(shown!.workout!, shown!.phase, state, today);
-    location.hash = '#/workout';
-  };
+  const start = () => startSession(shown!.workout!, shown!.phase, state, today);
 
   return (
     <>
@@ -55,12 +53,31 @@ export function TodayScreen() {
         </section>
       ) : (
         <>
-          <Heading now={now} minutes={cardio ? workoutMinutes(targets, cardio.minutes) : 0} />
-          <NowActions now={now} onSkip={skip} onStart={start} />
+          <Heading
+            now={now}
+            minutes={cardio ? workoutMinutes(targets, cardio.minutes) : 0}
+            flexible={!!state.profile!.perWeek}
+            back={now.pausedFrom && relativeDay(addDays(state.pauses.get(now.pausedFrom)!, 1), today)}
+          />
+          {message && (
+            <p class="moved" role="status">
+              {message}
+            </p>
+          )}
+          <NowActions
+            now={now}
+            today={today}
+            onStart={start}
+            onChange={() => setChanging(true)}
+            onUndo={() => {
+              record({ type: 'skip', day: today, skipped: false });
+              setMessage('');
+            }}
+          />
         </>
       )}
 
-      {shown && cardio && !session && (
+      {shown && cardio && !session && now.status !== 'paused' && (
         <section>
           {!isToday && (
             <>
@@ -86,6 +103,16 @@ export function TodayScreen() {
       )}
       {!session && <PhaseNote />}
 
+      {changing && (
+        <ChangePlans
+          d={now}
+          onClose={() => setChanging(false)}
+          onDone={(text) => {
+            setChanging(false);
+            setMessage(text);
+          }}
+        />
+      )}
       {open && (
         <Sheet title={open.exercise.name} onClose={() => setOpen(null)}>
           <p class="big-weight">{formatWeight(open.exercise, open.weight)}</p>
@@ -99,7 +126,18 @@ export function TodayScreen() {
   );
 }
 
-function Heading({ now, minutes }: { now: PlanDay; minutes: number }) {
+function Heading(props: { now: PlanDay; minutes: number; flexible: boolean; back?: string }) {
+  const { now, minutes, flexible, back } = props;
+  if (now.status === 'paused')
+    return (
+      <>
+        <h1>On a break</h1>
+        <p>
+          Your plan picks up again {back?.replace('Tomorrow', 'tomorrow')}. After a long break, weights start
+          a little lighter.
+        </p>
+      </>
+    );
   if (now.type !== 'lift') {
     const text = {
       rest: 'Nothing to do today. This is when your muscles recover and grow.',
@@ -132,7 +170,7 @@ function Heading({ now, minutes }: { now: PlanDay; minutes: number }) {
   if (now.status === 'skipped')
     return (
       <>
-        <h1>Skipped today</h1>
+        <h1>Not today</h1>
         <p>No problem. Your calendar has been rearranged.</p>
       </>
     );
@@ -140,32 +178,51 @@ function Heading({ now, minutes }: { now: PlanDay; minutes: number }) {
     <>
       <h1>Workout {now.workout}</h1>
       <p>
-        {now.moved ? 'Moved from an earlier day. ' : ''}About {minutes} minutes, starting with a 5 minute
-        warm-up. Tap an exercise to see how it's done.
+        {now.moved ? 'Moved from another day. ' : flexible ? 'Ready whenever you are. ' : ''}About {minutes}{' '}
+        minutes, starting with a 5 minute warm-up. Tap an exercise to see how it's done.
       </p>
     </>
   );
 }
 
-function NowActions({ now, onSkip, onStart }: { now: PlanDay; onSkip: () => void; onStart: () => void }) {
-  if (now.status === 'skipped')
+function NowActions(props: {
+  now: PlanDay;
+  today: string;
+  onStart: () => void;
+  onChange: () => void;
+  onUndo: () => void;
+}) {
+  const { now, today, onStart, onChange, onUndo } = props;
+  const change = (
+    <button class="button quiet" onClick={onChange}>
+      Change plans
+    </button>
+  );
+  if (now.status === 'paused')
     return (
       <div class="actions">
-        <button class="button quiet" onClick={() => record({ type: 'skip', day: now.day, skipped: false })}>
-          Undo skip
+        <button class="button" onClick={() => endBreak(now.pausedFrom!, today)}>
+          I'm back
         </button>
       </div>
     );
-  if (now.type === 'rest' || (now.type === 'lift' && now.status === 'done')) return null;
+  if (now.status === 'skipped')
+    return (
+      <div class="actions">
+        <button class="button quiet" onClick={onUndo}>
+          {now.movedTo ? 'Move it back to today' : 'Undo skip'}
+        </button>
+      </div>
+    );
+  if (now.type === 'lift' && now.status === 'done') return null;
+  if (now.type === 'rest') return <div class="actions">{change}</div>;
   if (now.type === 'lift')
     return (
       <div class="actions">
         <button class="button" onClick={onStart}>
           Start workout
         </button>
-        <button class="button quiet" onClick={onSkip}>
-          Skip today
-        </button>
+        {change}
       </div>
     );
   const done = now.status === 'done';
@@ -177,11 +234,7 @@ function NowActions({ now, onSkip, onStart }: { now: PlanDay; onSkip: () => void
       >
         {done ? 'Undo' : 'Mark done'}
       </button>
-      {!done && (
-        <button class="button quiet" onClick={onSkip}>
-          Skip today
-        </button>
-      )}
+      {!done && change}
     </div>
   );
 }
@@ -208,7 +261,8 @@ function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: T
 }
 
 const SHORT = { lift: '', yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest' };
-export const dayLabel = (d: PlanDay) => (d.type === 'lift' ? `${d.workout}` : SHORT[d.type]);
+export const dayLabel = (d: PlanDay) =>
+  d.status === 'paused' ? 'Break' : d.type === 'lift' ? `${d.workout}` : SHORT[d.type];
 
 function WeekStrip({ days, today }: { days: PlanDay[]; today: string }) {
   return (
@@ -234,12 +288,19 @@ function PhaseNote() {
   if (phase === 3) return <p class="phase muted">{count} workouts finished.</p>;
   const goal = PHASE_STARTS[phase === 1 ? 2 : 3];
   const left = goal - count;
+  const { perWeek, week } = state.profile!;
+  const more = (perWeek ?? liftDays(week, 2).length) > 2;
   return (
     <div class="phase">
       <progress value={count} max={goal} aria-label="Workouts toward the next stage" />
       <p class="muted">
         {left} more {left === 1 ? 'workout' : 'workouts'} until{' '}
-        {phase === 1 ? 'you lift on all your lifting days' : 'arm and shoulder exercises join in'}.
+        {phase === 2
+          ? 'arm and shoulder exercises join in'
+          : more
+            ? 'you go to three days a week'
+            : 'some exercises get a third set'}
+        .
       </p>
     </div>
   );

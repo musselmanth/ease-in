@@ -1,0 +1,228 @@
+import { useState } from 'preact/hooks';
+import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
+import { liftDays, moveOptions, phaseAfter, planDays, weekStart, type PlanDay } from '../plan/engine';
+import { shortSlots, targetsFor, workoutMinutes } from '../plan/progress';
+import type { Day, DayType } from '../plan/types';
+import { latest, record, useApp } from '../store';
+import { Sheet } from './parts';
+import { weekProblem, WeekPicker } from './profile-form';
+import { startSession } from './workout';
+
+export function relativeDay(day: Day, today: Day): string {
+  const n = daysBetween(today, day);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  return formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' });
+}
+/** For the middle of a sentence. */
+const inText = (day: Day, today: Day) =>
+  relativeDay(day, today).replace(/^(Today|Tomorrow|Yesterday)$/, (w) => w.toLowerCase());
+
+/** Ends a break as of today, or cancels one that hasn't started. */
+export const endBreak = (from: Day, today: Day) =>
+  record({ type: 'pause', day: from, until: from < today ? addDays(today, -1) : null });
+
+type View = 'menu' | 'move' | 'week' | 'break';
+const TITLES: Record<View, string> = {
+  menu: 'Change plans',
+  move: 'Move to another day',
+  week: 'This week is different',
+  break: 'Take a break',
+};
+
+/** Everything that can change about one day, in one place. */
+export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (message: string) => void }) {
+  const { d, onDone } = props;
+  const { state, today } = useApp();
+  const [view, setView] = useState<View>('menu');
+  const flexible = !!state.profile!.perWeek;
+  const isToday = d.day === today;
+  const lift = d.type === 'lift';
+
+  const skip = () => {
+    record({ type: 'skip', day: d.day, skipped: true });
+    const next = planDays(latest().state, today, addDays(d.day, 21)).find(
+      (x) => x.day > d.day && x.type === 'lift' && x.status === 'planned',
+    );
+    onDone(lift && next ? `Workout ${d.workout} moved to ${inText(next.day, today)}.` : '');
+  };
+  const start = () => startSession(d.workout!, d.phase, state, today, true);
+
+  return (
+    <Sheet title={TITLES[view]} onClose={props.onClose}>
+      {view === 'menu' && (
+        <ul class="menu">
+          {lift && isToday && (
+            <Item
+              label="I'm short on time"
+              hint={`4 exercises, about ${workoutMinutes(targetsFor(shortSlots(d.workout!), state, today), 0)} minutes`}
+              onClick={start}
+            />
+          )}
+          {lift && (
+            <Item
+              label="Move to another day"
+              hint="Pick from the days that fit"
+              onClick={() => setView('move')}
+            />
+          )}
+          {d.type !== 'rest' && (
+            <Item
+              label={isToday ? 'Skip today' : 'Skip this day'}
+              hint={lift ? 'The plan finds the next good day' : 'Nothing else changes'}
+              onClick={skip}
+            />
+          )}
+          {!flexible && (
+            <Item
+              label={
+                weekStart(d.day) === weekStart(today) ? 'This week is different' : 'That week is different'
+              }
+              hint="Change the days just once"
+              onClick={() => setView('week')}
+            />
+          )}
+          <Item
+            label="Take a break"
+            hint="For travel, illness or anything else"
+            onClick={() => setView('break')}
+          />
+        </ul>
+      )}
+      {view === 'move' && <Move d={d} onDone={onDone} />}
+      {view === 'week' && <Week d={d} onDone={onDone} />}
+      {view === 'break' && <Break from={d.day} onDone={onDone} />}
+    </Sheet>
+  );
+}
+
+const Item = ({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) => (
+  <li>
+    <button type="button" onClick={onClick}>
+      {label}
+      <small>{hint}</small>
+    </button>
+  </li>
+);
+
+function Move({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) {
+  const { state, today } = useApp();
+  const options = moveOptions(state, today, d);
+  if (!options.length)
+    return (
+      <p>
+        No other day fits right now, because lifting days need a day between them. You can skip it instead.
+      </p>
+    );
+  return (
+    <>
+      <p>These days keep a rest day between workouts.</p>
+      <ul class="menu">
+        {options.map((to) => (
+          <li key={to}>
+            <button
+              type="button"
+              onClick={() => {
+                record({ type: 'move', day: d.day, to });
+                onDone(`Workout ${d.workout} moved to ${inText(to, today)}.`);
+              }}
+            >
+              {relativeDay(to, today)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Week({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) {
+  const { state, today } = useApp();
+  const start = weekStart(d.day);
+  const from = start > today ? start : today;
+  const special = state.weeks.get(start);
+  const [week, setWeek] = useState<DayType[]>(() => {
+    if (special) return special.week;
+    // Start from what's really planned, which early on is fewer lifting days than the usual week lists.
+    const usual = state.profile!.week;
+    const lifting = liftDays(usual, phaseAfter(state.done.length));
+    return usual.map((type, i) => (type === 'lift' && !lifting.includes(i) ? 'rest' : type));
+  });
+  const [problem, setProblem] = useState<string | null>(null);
+  const save = () => {
+    const issue = week.includes('lift') ? weekProblem({ week }) : null;
+    if (issue) return setProblem(issue);
+    record({ type: 'week', day: from, start, week });
+    onDone('Changed for this week only. After that, your usual week is back.');
+  };
+  return (
+    <>
+      <p>Week of {formatDay(start, { month: 'long', day: 'numeric' })}. Your usual week stays the same.</p>
+      <WeekPicker
+        week={week}
+        first={weekday(from)}
+        onChange={(next) => {
+          setWeek(next);
+          setProblem(null);
+        }}
+      />
+      {problem && (
+        <p class="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <div class="actions">
+        <button class="button" onClick={save}>
+          Save this week
+        </button>
+        {special && (
+          <button
+            class="button quiet"
+            onClick={() => {
+              record({ type: 'week', day: from, start, week: null });
+              onDone('Back to your usual week.');
+            }}
+          >
+            Use my usual week
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Break({ from, onDone }: { from: Day; onDone: (message: string) => void }) {
+  const { today } = useApp();
+  const [back, setBack] = useState(addDays(from, 7));
+  const valid = back > from;
+  return (
+    <>
+      <p>
+        Starting {inText(from, today)}, your plan waits for you. You won't lose your place, and if you're away
+        more than 10 days, weights start a little lighter.
+      </p>
+      <label class="field">
+        First day back
+        <input
+          type="date"
+          value={back}
+          min={addDays(from, 1)}
+          onInput={(e) => setBack(e.currentTarget.value)}
+        />
+      </label>
+      <div class="actions">
+        <button
+          class="button"
+          disabled={!valid}
+          onClick={() => {
+            record({ type: 'pause', day: from, until: addDays(back, -1) });
+            onDone(from === today ? '' : `Break set. You're back ${inText(back, today)}.`);
+          }}
+        >
+          Start break
+        </button>
+      </div>
+    </>
+  );
+}

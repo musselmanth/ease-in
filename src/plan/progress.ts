@@ -120,9 +120,15 @@ export function chooseExercises(slots: Slot[], missing: Set<string>): string[] {
 }
 
 export function workoutTargets(workout: WorkoutId, phase: Phase, state: State, day: Day): Target[] {
-  const slots = slotsFor(workout, phase);
+  return targetsFor(slotsFor(workout, phase), state, day);
+}
+
+export function targetsFor(slots: Slot[], state: State, day: Day): Target[] {
   return chooseExercises(slots, state.missing).map((id, i) => nextTarget(id, slots[i]!.sets, state, day));
 }
+
+/** For days with little time: the four main lifts, two sets each. */
+export const shortSlots = (workout: WorkoutId): Slot[] => slotsFor(workout, 1).slice(0, 4);
 
 export const WARM_UP_MINUTES = 5;
 

@@ -24,7 +24,8 @@ export function aboutProblem(draft: Draft): string | null {
   return null;
 }
 
-export function weekProblem(draft: Draft): string | null {
+export function weekProblem(draft: Pick<Draft, 'week' | 'perWeek'>): string | null {
+  if (draft.perWeek) return null;
   const days = liftDays(draft.week, 2);
   if (!days.length) return 'Pick at least one lifting day.';
   if (days.some((day) => days.includes((day + 1) % 7)))
@@ -97,27 +98,81 @@ const TYPES: { value: DayType; label: string }[] = [
   { value: 'cardio', label: 'Cardio' },
   { value: 'rest', label: 'Rest' },
 ];
+const OTHER_TYPES: typeof TYPES = [
+  { value: 'rest', label: 'Open' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'cardio', label: 'Cardio' },
+];
 
-export function WeekFields({ draft, onChange }: Props) {
+/** A choice for each weekday. `first` leaves out days that have passed. */
+export function WeekPicker(props: {
+  week: DayType[];
+  onChange: (week: DayType[]) => void;
+  flexible?: boolean;
+  first?: number;
+}) {
+  const { week, onChange, flexible, first = 0 } = props;
   return (
     <div class="week-fields">
-      {WEEKDAYS.map((name, i) => (
-        <label key={name} class={draft.week[i]}>
-          {name}
-          <select
-            value={draft.week[i]}
-            onChange={(e) =>
-              onChange({ ...draft, week: draft.week.with(i, e.currentTarget.value as DayType) })
-            }
-          >
-            {TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ))}
+      {WEEKDAYS.map((name, i) => {
+        if (i < first) return null;
+        const value = flexible && week[i] === 'lift' ? 'rest' : week[i];
+        return (
+          <label key={name} class={value}>
+            {name}
+            <select value={value} onChange={(e) => onChange(week.with(i, e.currentTarget.value as DayType))}>
+              {(flexible ? OTHER_TYPES : TYPES).map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
     </div>
+  );
+}
+
+export function WeekFields({ draft, onChange }: Props) {
+  const { week, perWeek } = draft;
+  const picker = (
+    <WeekPicker week={week} flexible={!!perWeek} onChange={(next) => onChange({ ...draft, week: next })} />
+  );
+  return (
+    <>
+      <Choice
+        legend="When do you lift?"
+        value={perWeek ? 'open' : 'fixed'}
+        onChange={(value) => onChange({ ...draft, perWeek: value === 'open' ? 3 : undefined })}
+        options={[
+          { value: 'fixed', label: 'On set days' },
+          {
+            value: 'open',
+            label: 'It changes every week',
+            hint: 'Your next workout is ready whenever you are',
+          },
+        ]}
+      />
+      {perWeek ? (
+        <>
+          <Choice
+            legend="How many times a week?"
+            value={String(perWeek)}
+            onChange={(value) => onChange({ ...draft, perWeek: Number(value) as 2 | 3 })}
+            options={[
+              { value: '2', label: 'Twice' },
+              { value: '3', label: 'Three times' },
+            ]}
+          />
+          <details>
+            <summary>Yoga or cardio on set days</summary>
+            {picker}
+          </details>
+        </>
+      ) : (
+        picker
+      )}
+    </>
   );
 }

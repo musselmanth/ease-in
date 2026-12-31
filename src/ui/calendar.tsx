@@ -1,28 +1,24 @@
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
-import { planDays, type PlanDay } from '../plan/engine';
+import { planDays, type PlanDay, type State } from '../plan/engine';
+import { workoutTargets } from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
 import type { Day } from '../plan/types';
 import { record, useApp } from '../store';
+import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { formatWeight } from './parts';
-
-export function relativeDay(day: Day, today: Day): string {
-  const n = daysBetween(today, day);
-  if (n === 0) return 'Today';
-  if (n === 1) return 'Tomorrow';
-  if (n === -1) return 'Yesterday';
-  return formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' });
-}
 
 const CELL = { yoga: 'Yoga', cardio: 'Cardio', rest: '' };
 const NAME = { yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest day' };
-const title = (d: PlanDay) => (d.type === 'lift' ? `Workout ${d.workout}` : NAME[d.type]);
+const title = (d: PlanDay) =>
+  d.status === 'paused' ? 'On a break' : d.type === 'lift' ? `Workout ${d.workout}` : NAME[d.type];
 
 export function CalendarScreen() {
   const { state, today } = useApp();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState<Day>(today);
   const [message, setMessage] = useState('');
+  const [changing, setChanging] = useState(false);
 
   const first = `${month}-01`;
   const lead = weekday(first);
@@ -36,17 +32,6 @@ export function CalendarScreen() {
     setMonth(to);
     setSelected(today.startsWith(to) ? today : `${to}-01`);
     setMessage('');
-  };
-
-  const skip = (d: PlanDay, skipped: boolean) => {
-    record({ type: 'skip', day: d.day, skipped });
-    if (d.type !== 'lift' || !skipped) return setMessage('');
-    // The store has already updated, but this render hasn't, so work out the new plan here.
-    const skips = new Set(state.skips).add(d.day);
-    const moved = planDays({ ...state, skips }, today, addDays(d.day, 21)).find(
-      (x) => x.day > d.day && x.type === 'lift' && x.status === 'planned',
-    );
-    setMessage(moved ? `Workout ${d.workout} moved to ${relativeDay(moved.day, today)}.` : '');
   };
 
   const current = byDay.get(selected);
@@ -85,7 +70,7 @@ export function CalendarScreen() {
               }}
             >
               <span>{i + 1}</span>
-              <b>{d && (d.type === 'lift' ? d.workout : CELL[d.type])}</b>
+              <b>{d && (d.status === 'paused' ? 'Break' : d.type === 'lift' ? d.workout : CELL[d.type])}</b>
             </button>
           );
         })}
@@ -94,25 +79,37 @@ export function CalendarScreen() {
       <section class="day-detail" aria-live="polite">
         <h2>{relativeDay(selected, today)}</h2>
         {current ? (
-          <DayDetail d={current} today={today} onSkip={skip} />
+          <DayDetail
+            d={current}
+            today={today}
+            onChange={() => setChanging(true)}
+            onUndo={() => {
+              record({ type: 'skip', day: current.day, skipped: false });
+              setMessage('');
+            }}
+          />
         ) : (
           <p class="muted">Before your plan started.</p>
         )}
         {message && <p class="moved">{message}</p>}
       </section>
+      {changing && current && (
+        <ChangePlans
+          d={current}
+          onClose={() => setChanging(false)}
+          onDone={(text) => {
+            setChanging(false);
+            setMessage(text);
+          }}
+        />
+      )}
     </>
   );
 }
 
-function DayDetail({
-  d,
-  today,
-  onSkip,
-}: {
-  d: PlanDay;
-  today: Day;
-  onSkip: (d: PlanDay, skipped: boolean) => void;
-}) {
+function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo: () => void }) {
+  const { d, today, onChange, onUndo } = props;
+  const { state } = useApp();
   if (d.event)
     return (
       <>
@@ -146,20 +143,41 @@ function DayDetail({
         </button>
       </>
     );
-  if (d.type === 'rest') return <p>Rest day.</p>;
-  if (d.status === 'done') return <p>{title(d)}, done.</p>;
+  if (d.status === 'paused')
+    return (
+      <>
+        <p>On a break.</p>
+        {state.pauses.get(d.pausedFrom!)! >= today && (
+          <button class="button quiet" onClick={() => endBreak(d.pausedFrom!, today)}>
+            {d.pausedFrom! > today ? 'Cancel this break' : 'End this break'}
+          </button>
+        )}
+      </>
+    );
   if (d.day < today)
     return (
-      <p>
-        {title(d)}, {d.status === 'missed' ? 'not logged' : 'skipped'}.
-      </p>
+      <>
+        <p>
+          {title(d)}
+          {d.type === 'rest'
+            ? ''
+            : { done: ', done', missed: ', not logged', skipped: ', skipped', planned: '' }[d.status]}
+          .
+        </p>
+        <button class="button quiet" onClick={() => logPast(d, state)}>
+          I did Workout {d.next} this day
+        </button>
+      </>
     );
+  if (d.status === 'done') return <p>{title(d)}, done.</p>;
   if (d.status === 'skipped')
     return (
       <>
-        <p>{title(d)}, skipped.</p>
-        <button class="button quiet" onClick={() => onSkip(d, false)}>
-          Undo skip
+        <p>
+          {title(d)}, {d.movedTo ? `moved to ${relativeDay(d.movedTo, today)}` : 'skipped'}.
+        </p>
+        <button class="button quiet" onClick={onUndo}>
+          {d.movedTo ? 'Move it back' : 'Undo skip'}
         </button>
       </>
     );
@@ -167,11 +185,24 @@ function DayDetail({
     <>
       <p>
         {title(d)}
-        {d.moved && ', moved from an earlier day'}.
+        {d.moved && ', moved from another day'}.
       </p>
-      <button class="button quiet" onClick={() => onSkip(d, true)}>
-        Skip this day
+      <button class="button quiet" onClick={onChange}>
+        Change plans
       </button>
     </>
   );
+}
+
+/** Logs a workout that was done but not tracked, as if it went exactly to plan. */
+function logPast(d: PlanDay, state: State) {
+  const results = workoutTargets(d.next, d.phase, state, d.day).map((t) => ({
+    exercise: t.exercise.id,
+    weight: t.weight,
+    aim: t.aim,
+    plannedSets: t.sets,
+    sets: Array<number>(t.sets).fill(t.aim),
+    feel: 'good' as const,
+  }));
+  record({ type: 'done', day: d.day, workout: d.next, results, cardio: false });
 }

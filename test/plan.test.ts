@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekday } from '../src/plan/dates';
-import { liftDays, planDays, readLog } from '../src/plan/engine';
+import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
 import { EXERCISES, WORKOUTS } from '../src/plan/exercises';
 import { chooseExercises, nextTarget, slotsFor, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
@@ -105,17 +105,105 @@ describe('calendar', () => {
       const skips = Array.from({ length: 60 }, (_, i) => addDays(START, i))
         .filter(() => random() < 0.3)
         .map(skip);
-      const days = planDays(
-        readLog(log(begin({ ...profile, week: w }), ...skips)),
-        START,
-        addDays(START, 60),
-      );
+      const perWeek = seed % 4 === 0 ? (3 as const) : undefined;
+      const moves = Array.from({ length: 4 }, () => {
+        const from = Math.floor(random() * 50);
+        const to = addDays(START, from + 1 + Math.floor(random() * 6));
+        return { type: 'move' as const, day: addDays(START, from), to };
+      });
+      const pinned = new Set(moves.map((move) => move.to));
+      const pause: NewEvent = { type: 'pause', day: addDays(START, 20), until: addDays(START, 26) };
+      const events = log(begin({ ...profile, week: w, perWeek }), ...skips, ...moves, pause);
+      const days = planDays(readLog(events), START, addDays(START, 60));
       const planned = days.map((d) => d.type === 'lift' && d.status === 'planned');
       planned.forEach((on, i) => expect(on && planned[i + 1]).toBeFalsy());
-      days.forEach((d) => w[weekday(d.day)] === 'yoga' && expect(d.type).toBe('yoga'));
+      days.forEach((d) => {
+        if (w[weekday(d.day)] === 'yoga' && d.status !== 'paused' && !pinned.has(d.day))
+          expect(d.type).toBe('yoga');
+      });
       const order = days.filter((_, i) => planned[i]).map((d) => d.workout);
       order.forEach((id, i) => expect(id).toBe(i % 2 ? 'B' : 'A'));
     }
+  });
+});
+
+describe('changing plans', () => {
+  const at = (events: LogEvent[], today: string, day: string) =>
+    planDays(readLog(events), today, day).at(-1)!;
+
+  it('moves a workout, then carries on as usual', () => {
+    const events = log(...phase2(), { type: 'move', day: '2027-01-12', to: '2027-01-13' });
+    expect(lifts(events, '2027-01-12', '2027-01-19')).toEqual([
+      '2027-01-13 A',
+      '2027-01-17 B',
+      '2027-01-19 A',
+    ]);
+    expect(at(events, '2027-01-12', '2027-01-12')).toMatchObject({
+      status: 'skipped',
+      movedTo: '2027-01-13',
+    });
+  });
+
+  it('only offers days that keep the order and a rest day', () => {
+    const state = readLog(log(...phase2()));
+    const thursday = planDays(state, '2027-01-11', '2027-01-14').at(-1)!;
+    // Not Monday through Wednesday, because Sunday and Tuesday are lifting days. Saturday can take yoga's place.
+    expect(moveOptions(state, '2027-01-11', thursday)).toEqual(['2027-01-15', '2027-01-16', '2027-01-17']);
+  });
+
+  it('can move a workout twice, and back again', () => {
+    const twice = [
+      ...phase2(),
+      { type: 'move', day: '2027-01-12', to: '2027-01-13' },
+      { type: 'move', day: '2027-01-13', to: '2027-01-12' },
+    ] as NewEvent[];
+    expect(lifts(log(...twice), '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 A', '2027-01-14 B']);
+  });
+
+  it('changes one week without touching the next', () => {
+    const only: DayType[] = ['rest', 'rest', 'rest', 'lift', 'rest', 'lift', 'rest'];
+    const events = log(...phase2(), { type: 'week', day: '2027-01-11', start: '2027-01-10', week: only });
+    expect(lifts(events, '2027-01-11', '2027-01-19')).toEqual([
+      '2027-01-13 A',
+      '2027-01-15 B',
+      '2027-01-17 A',
+      '2027-01-19 B',
+    ]);
+    events.push(...log({ type: 'week', day: '2027-01-11', start: '2027-01-10', week: null }));
+    expect(lifts(events, '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 A', '2027-01-14 B']);
+  });
+
+  it('waits during a break without counting anything as missed', () => {
+    const events = log(...phase2(), { type: 'pause', day: '2027-01-12', until: '2027-01-20' });
+    expect(lifts(events, '2027-01-12', '2027-01-24')).toEqual(['2027-01-21 A', '2027-01-24 B']);
+    expect(
+      planDays(readLog(events), '2027-01-25', '2027-01-20').some(
+        (d) => d.type === 'lift' && d.status === 'missed',
+      ),
+    ).toBe(false);
+    // Back early.
+    events.push(...log({ type: 'pause', day: '2027-01-12', until: '2027-01-14' }));
+    expect(lifts(events, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 A']);
+  });
+
+  it('with no fixed days, keeps a workout ready until the weekly goal is met', () => {
+    const open = begin({ ...profile, perWeek: 3 });
+    const events = log(open, ...phase2().slice(1));
+    expect(at(events, '2027-01-12', '2027-01-12')).toMatchObject({
+      type: 'lift',
+      status: 'planned',
+      workout: 'A',
+    });
+    // Not going isn't a miss. It's still ready the next day.
+    expect(at(events, '2027-01-13', '2027-01-13')).toMatchObject({
+      type: 'lift',
+      status: 'planned',
+      workout: 'A',
+    });
+    expect(at(events, '2027-01-13', '2027-01-12')).toMatchObject({ type: 'rest' });
+    const full = [...events, ...log(done('2027-01-12', 'A'), done('2027-01-14', 'B'))];
+    expect(at(full, '2027-01-16', '2027-01-16').type).toBe('yoga');
+    expect(lifts(full, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 A']);
   });
 });
 

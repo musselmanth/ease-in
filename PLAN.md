@@ -98,7 +98,19 @@ Reps go up first, then weight:
 4. Drop below 8 reps two workouts in a row, and the weight drops about 10%.
 5. Away for more than 10 days, it drops about 10%. After 3 weeks, about 20%.
 
-### Skipping a day
+### When plans change
+
+One **Change plans** button on any day, so none of this clutters setup:
+
+- **Short on time:** 4 main exercises, 2 sets each, about 25 minutes. It counts as a full workout.
+- **Move to another day:** only offers days that keep the order and a rest day.
+- **Skip:** the plan finds the next good day (rules below).
+- **This week is different:** change the days for one week only.
+- **Take a break:** pick the first day back. Nothing counts as missed.
+
+People whose weeks are never the same can choose "It changes every week" and how often to lift. There are no fixed days then: the next workout is ready on any open day until the week's goal is met. A past workout that wasn't tracked can be added from the calendar.
+
+Rules for skipped workouts:
 
 - The missed workout moves to the next free day, and no workout is lost from the sequence.
 - Lifting days always have at least one day between them.

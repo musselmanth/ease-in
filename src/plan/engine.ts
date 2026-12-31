@@ -6,6 +6,9 @@ export interface State {
   profiles: { day: Day; profile: Profile }[];
   done: DoneEvent[];
   skips: Set<Day>;
+  moves: Map<Day, Day>;
+  weeks: Map<Day, { from: Day; week: DayType[] }>;
+  pauses: Map<Day, Day>;
   activities: Set<Day>;
   missing: Set<string>;
 }
@@ -21,6 +24,9 @@ export function readLog(log: LogEvent[]): State {
     profiles: [],
     done: [],
     skips: new Set(),
+    moves: new Map(),
+    weeks: new Map(),
+    pauses: new Map(),
     activities: new Set(),
     missing: new Set(),
   };
@@ -30,8 +36,21 @@ export function readLog(log: LogEvent[]): State {
       state.profile = e.profile;
       state.profiles.push({ day: e.day, profile: e.profile });
     } else if (e.type === 'done') state.done.push(e);
-    else if (e.type === 'skip') toggle(state.skips, e.day, e.skipped);
-    else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
+    else if (e.type === 'skip') {
+      toggle(state.skips, e.day, e.skipped);
+      state.moves.delete(e.day);
+    } else if (e.type === 'move') {
+      state.skips.add(e.day);
+      state.moves.set(e.day, e.to);
+      state.skips.delete(e.to);
+      state.moves.delete(e.to);
+    } else if (e.type === 'week') {
+      if (e.week) state.weeks.set(e.start, { from: e.day, week: e.week });
+      else state.weeks.delete(e.start);
+    } else if (e.type === 'pause') {
+      if (e.until) state.pauses.set(e.day, e.until);
+      else state.pauses.delete(e.day);
+    } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
     else if (e.type === 'equipment') toggle(state.missing, e.exercise, e.missing);
   }
   state.done.sort((a, b) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1));
@@ -60,16 +79,24 @@ export interface PlanDay {
   day: Day;
   type: DayType;
   workout?: WorkoutId;
-  status: 'planned' | 'done' | 'skipped' | 'missed';
+  status: 'planned' | 'done' | 'skipped' | 'missed' | 'paused';
   phase: Phase;
-  /** True when a skipped or missed workout moved here. */
+  /** The next workout in the sequence as of this day. */
+  next: WorkoutId;
+  /** True when a workout landed here because of a skip, a miss or a move. */
   moved: boolean;
+  /** Where this day's workout was moved to. */
+  movedTo?: Day;
+  /** The first day of the break this day is part of. */
+  pausedFrom?: Day;
   /** Set when a workout was done. */
   event?: DoneEvent;
 }
 
 /** Days after a skipped workout during which it can move to a day that isn't a usual lifting day. */
 const CATCH_UP_DAYS = 2;
+
+export const weekStart = (day: Day) => addDays(day, -weekday(day));
 
 /**
  * Walks day by day from the start, replaying what happened and then projecting forward. Skipping or
@@ -81,42 +108,75 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
   const doneByDay = new Map<Day, DoneEvent[]>();
   for (const e of state.done) doneByDay.set(e.day, [...(doneByDay.get(e.day) ?? []), e]);
   const first = state.done[0] && state.done[0].day < start ? state.done[0].day : start;
+  const pinned = new Set(state.moves.values());
 
   const days: PlanDay[] = [];
   let count = 0;
   let last: Day | undefined;
   let next: WorkoutId = 'A';
   let owed = 0;
+  let thisWeek = weekStart(first);
+  let liftedThisWeek = 0;
   const finish = (day: Day, workout: WorkoutId) => {
     count++;
+    liftedThisWeek++;
     last = day;
     next = workout === 'A' ? 'B' : 'A';
     owed = 0;
   };
 
   for (let day = first; day <= until; day = addDays(day, 1)) {
-    // Past days keep the week that applied then, so changing it doesn't rewrite history.
-    const profile = (state.profiles.findLast((p) => p.day <= day) ?? state.profiles[0]!).profile;
+    if (weekStart(day) !== thisWeek) {
+      thisWeek = weekStart(day);
+      liftedThisWeek = 0;
+    }
     const phase = phaseAfter(count);
-    const usual = profile.week[weekday(day)] ?? 'rest';
+    const base = { day, phase, next, moved: false };
 
     const done = doneByDay.get(day);
     if (done) {
       for (const event of done) finish(day, event.workout);
       const event = done.at(-1)!;
-      days.push({ day, type: 'lift', workout: event.workout, status: 'done', phase, moved: false, event });
+      days.push({ ...base, type: 'lift', workout: event.workout, status: 'done', event });
       continue;
     }
 
+    const pausedFrom = [...state.pauses].find(([from, to]) => from <= day && day <= to)?.[0];
+    if (pausedFrom) {
+      owed = 0;
+      days.push({ ...base, type: 'rest', status: 'paused', pausedFrom });
+      continue;
+    }
+
+    // Past days keep the week that applied then, so changing it doesn't rewrite history.
+    const { week: usualWeek, perWeek } = (state.profiles.findLast((p) => p.day <= day) ?? state.profiles[0]!)
+      .profile;
+    const special = state.weeks.get(thisWeek);
+    const isSpecial = special !== undefined && special.from <= day;
+    const usual = (isSpecial ? special.week : usualWeek)[weekday(day)] ?? 'rest';
+    const open = usual === 'rest' || usual === 'lift';
+
     const past = day < today;
-    const isLiftDay = liftDays(profile.week, phase).includes(weekday(day));
+    const pin = pinned.has(day);
+    // With no fixed days, a workout is ready on any open day until the week's goal is met.
+    const isLiftDay = perWeek
+      ? open && liftedThisWeek < Math.min(perWeek, phase === 1 ? 2 : 3)
+      : isSpecial
+        ? usual === 'lift'
+        : liftDays(usualWeek, phase).includes(weekday(day));
     const rested = !last || daysBetween(last, day) >= 2;
-    if ((isLiftDay || (owed > 0 && usual !== 'yoga')) && rested) {
-      const skipped = state.skips.has(day);
+    const skipped = state.skips.has(day);
+    if (
+      (pin || isLiftDay || (owed > 0 && usual !== 'yoga')) &&
+      rested &&
+      !(perWeek && past && !skipped && !pin)
+    ) {
       const status = skipped ? 'skipped' : past ? 'missed' : 'planned';
-      days.push({ day, type: 'lift', workout: next, status, phase, moved: !isLiftDay });
+      const movedTo = skipped ? state.moves.get(day) : undefined;
+      days.push({ ...base, type: 'lift', workout: next, status, moved: pin || !isLiftDay, movedTo });
       if (status === 'planned') finish(day, next);
-      else owed = isLiftDay ? CATCH_UP_DAYS : owed - 1;
+      else if (movedTo || perWeek) owed = 0;
+      else owed = isLiftDay || pin ? CATCH_UP_DAYS : owed - 1;
       continue;
     }
 
@@ -126,12 +186,31 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
         ? 'planned'
         : state.activities.has(day)
           ? 'done'
-          : state.skips.has(day)
+          : skipped
             ? 'skipped'
             : past
               ? 'missed'
               : 'planned';
-    days.push({ day, type, status, phase, moved: false });
+    days.push({ ...base, type, status });
   }
   return days;
+}
+
+/** The days a planned workout could move to without breaking the order or the rest days. */
+export function moveOptions(state: State, today: Day, from: PlanDay): Day[] {
+  const options: Day[] = [];
+  for (let i = 0; i <= 9; i++) {
+    const to = addDays(today, i);
+    if (to === from.day) continue;
+    const skips = new Set(state.skips).add(from.day);
+    skips.delete(to);
+    const moves = new Map(state.moves).set(from.day, to);
+    moves.delete(to);
+    const [start, end] = to < from.day ? [to, from.day] : [from.day, to];
+    const plan = planDays({ ...state, skips, moves }, today, end);
+    const lifts = plan.filter((d) => d.day >= start && d.type === 'lift' && d.status === 'planned');
+    // It has to land on that day, with no other workout taking its place in between.
+    if (lifts.length === 1 && lifts[0]!.day === to && lifts[0]!.workout === from.workout) options.push(to);
+  }
+  return options;
 }

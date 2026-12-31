@@ -13,6 +13,8 @@ export interface Session {
   /** 0 is the warm-up, then one step per exercise, then cardio. */
   step: number;
   items: SessionItem[];
+  /** The short version, with no cardio at the end. */
+  short?: boolean;
   /** When the rest timer ends, in ms. */
   restUntil?: number;
 }
@@ -73,10 +75,12 @@ function update(change: Partial<Snapshot>) {
 }
 
 export function record(...events: NewEvent[]) {
-  const at = Date.now();
   // Re-read first, in case the app is open in another tab too.
+  const before = load<LogEvent[]>(LOG_KEY, snapshot.log);
+  // Always later than everything logged so far, even if two taps share a millisecond or the clock moves back.
+  const at = Math.max(Date.now(), ...before.map((event) => event.at + 1));
   const log = [
-    ...load<LogEvent[]>(LOG_KEY, snapshot.log),
+    ...before,
     ...events.map((event, i) => ({ ...event, id: crypto.randomUUID(), at: at + i }) as LogEvent),
   ];
   update({ saved: save(LOG_KEY, log), log, state: readLog(log) });
@@ -103,6 +107,9 @@ window.addEventListener('storage', (event) => {
   const log = load<LogEvent[]>(LOG_KEY, []);
   update({ log, state: readLog(log), session: load(SESSION_KEY, null) });
 });
+
+/** The latest state, for reading back right after `record`. */
+export const latest = () => snapshot;
 
 export const useApp = () =>
   useSyncExternalStore(

@@ -763,3 +763,26 @@ details h3:first-child {
   margin-top: 2.5rem;
   font-size: 0.875rem;
 }
+
+/* Change plans */
+.menu {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.menu button {
+  width: 100%;
+  padding: 0.875rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+.menu li:last-child button {
+  border-bottom: 0;
+}
+.strip .paused b,
+.grid .paused b {
+  color: var(--muted);
+}
