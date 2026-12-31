@@ -76,6 +76,10 @@ export function SettingsScreen() {
       >
         Erase everything
       </button>
+      <p class="muted version">
+        Version from{' '}
+        {new Date(__BUILT_AT__).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+      </p>
     </>
   );
 }

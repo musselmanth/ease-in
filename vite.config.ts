@@ -41,6 +41,7 @@ function serviceWorker(): Plugin {
 }
 
 export default defineConfig({
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [serviceWorker()],
   // `npm run dev` runs the Worker beside Vite on 8787.
   server: { proxy: { '/api': 'http://localhost:8787' } },

@@ -758,3 +758,8 @@ details h3:first-child {
 .figure .distant {
   opacity: 0.5;
 }
+
+.version {
+  margin-top: 2.5rem;
+  font-size: 0.875rem;
+}

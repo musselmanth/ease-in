@@ -4,7 +4,11 @@ const VERSION = '__VERSION__';
 const FILES = __FILES__;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)));
+  // Take over right away instead of waiting for every window to close. main.tsx then reloads the page.
+  self.skipWaiting();
+  // Skip the browser's own cache, so a new version never picks up old files.
+  const fresh = FILES.map((file) => new Request(file, { cache: 'reload' }));
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(fresh)));
 });
 
 self.addEventListener('activate', (event) => {
