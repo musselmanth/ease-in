@@ -3,7 +3,7 @@ import { addDays, weekday } from '../src/plan/dates';
 import { coachNote } from '../src/plan/coach';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
 import { mendLog } from '../src/plan/mend';
-import { nextTarget, placeOn, workoutTargets } from '../src/plan/progress';
+import { asPlanned, nextTarget, placeOn, previewWorkout, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
 
 const week: DayType[] = ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'];
@@ -555,5 +555,34 @@ describe('a damaged copy', () => {
     const mended = mendLog(broken) as any[];
     expect(mended.map((e) => e.id)).toEqual([profileEvent.id, 'c']);
     expect(mended[1].results).toEqual([result]);
+  });
+});
+
+describe('looking ahead', () => {
+  const numbers = (targets: { exercise: { id: string }; sets: number; weight: number; aim: number }[]) =>
+    targets.map((t) => [t.exercise.id, t.sets, t.weight, t.aim]);
+
+  it('shows every coming workout just as it turns out when all goes to plan', () => {
+    const events = phase2();
+    const today = '2027-01-12';
+    const until = '2027-03-31';
+    const state = readLog(log(...events));
+    const plan = planDays(state, today, until);
+    const coming = plan.filter((d) => d.type === 'lift' && d.status === 'planned');
+    expect(coming.length).toBeGreaterThan(30);
+    coming.forEach((d, i) => {
+      const preview = previewWorkout(plan, d.day, state)!;
+      const real = workoutTargets(d.workout!, d.phase, readLog(log(...events)), d.day);
+      expect(numbers(preview.targets), d.day).toEqual(numbers(real));
+      expect(preview.guess).toBe(i > 0);
+      events.push(done(d.day, d.workout as 'A', asPlanned(real)));
+    });
+  });
+
+  it('has nothing to show for rest days and workouts already done', () => {
+    const state = readLog(log(...phase2()));
+    const plan = planDays(state, '2027-01-10', '2027-01-20');
+    expect(previewWorkout(plan, '2027-01-11', state)).toBeNull();
+    expect(previewWorkout(plan, '2027-01-10', state)).toBeNull();
   });
 });

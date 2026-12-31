@@ -86,7 +86,10 @@ function Screens() {
   if (route === 'timer' && timer) return <TimerScreen timer={timer} />;
   if (route === 'exercises') return <ExercisesScreen />;
   if (route.startsWith('build')) return <BuildScreen key={route} id={route.split('/')[1]} />;
-  if (route === 'routine') return <RoutineScreen />;
+  if (route.split('/')[0] === 'routine') {
+    const [, workout, day] = route.split('/');
+    return <RoutineScreen key={route} opened={workout} day={day} />;
+  }
   if (route === 'summary')
     return (
       <>

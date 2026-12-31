@@ -203,15 +203,7 @@ export function TodayScreen() {
         />
       )}
       {changing && <ChangePlans d={now} onClose={() => setChanging(false)} onDone={finish} />}
-      {open && (
-        <Sheet title={open.exercise.name} onClose={() => setOpen(null)}>
-          <p class="big-weight">{formatWeight(open.exercise, open.weight)}</p>
-          <p>
-            {open.sets} sets of {formatAim(open.exercise, open.aim)}. {whyText(open)}
-          </p>
-          <HowTo exercise={open.exercise} />
-        </Sheet>
-      )}
+      {open && <TargetSheet target={open} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -403,6 +395,21 @@ function HeartRow({ onAdd }: { onAdd: () => void }) {
       </button>
       <progress value={Math.min(done, goal)} max={goal} aria-label="Heart minutes this week" />
     </section>
+  );
+}
+
+/** One planned exercise up close. A guess has no reason to give for its numbers yet. */
+export function TargetSheet(props: { target: Target; guess?: boolean; onClose: () => void }) {
+  const { target, guess, onClose } = props;
+  return (
+    <Sheet title={target.exercise.name} onClose={onClose}>
+      <p class="big-weight">{formatWeight(target.exercise, target.weight)}</p>
+      <p>
+        {target.sets} sets of {formatAim(target.exercise, target.aim)}.{' '}
+        {guess ? 'This may change before then.' : whyText(target)}
+      </p>
+      <HowTo exercise={target.exercise} />
+    </Sheet>
   );
 }
 

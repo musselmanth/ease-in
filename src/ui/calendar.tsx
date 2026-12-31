@@ -1,9 +1,18 @@
 import { workoutName } from '../plan/styles';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import { activityName, EFFORTS } from '../plan/activities';
 import { planDays, type PlanDay, type State } from '../plan/engine';
-import { placeOf, placeOn, unitsOf, workoutTargets } from '../plan/progress';
+import {
+  asPlanned,
+  placeOf,
+  placeOn,
+  previewWorkout,
+  unitsOf,
+  workoutMinutes,
+  workoutTargets,
+  type Target,
+} from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
 import { lightest, stepOf } from '../plan/units';
 import type { Day, DoneEvent, Profile, Result } from '../plan/types';
@@ -13,7 +22,7 @@ import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { useSwipe } from './gestures';
 import { feelOptions, feelQuestion, formatWeight, Segments, Sheet, Stepper } from './parts';
 import { PLACE_LABEL } from './profile-form';
-import { dayLabel } from './today';
+import { dayLabel, TargetList, TargetSheet } from './today';
 
 const title = (d: PlanDay, profile: Profile) =>
   d.status === 'paused'
@@ -34,6 +43,12 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
   const [changing, setChanging] = useState(false);
   const [came, setCame] = useState<1 | -1 | 0>(0);
   const [logging, setLogging] = useState(false);
+
+  // Coming from a day on Today, that day matters more than the month above it.
+  const detail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (opened) requestAnimationFrame(() => detail.current?.scrollIntoView());
+  }, []);
 
   const first = `${month}-01`;
   const lead = weekday(first);
@@ -121,11 +136,12 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
         </div>
       </div>
 
-      <section class="day-detail" aria-live="polite">
+      <section class="day-detail" aria-live="polite" ref={detail}>
         <h2>{relativeDay(selected, today)}</h2>
         {current ? (
           <DayDetail
             d={current}
+            plan={plan}
             today={today}
             onChange={() => setChanging(true)}
             onUndo={() => {
@@ -332,8 +348,14 @@ function FixWorkout({ event }: { event: DoneEvent }) {
   );
 }
 
-function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo: () => void }) {
-  const { d, today, onChange, onUndo } = props;
+function DayDetail(props: {
+  d: PlanDay;
+  plan: PlanDay[];
+  today: Day;
+  onChange: () => void;
+  onUndo: () => void;
+}) {
+  const { d, plan, today, onChange, onUndo } = props;
 
   const { state } = useApp();
   const profile = state.profile!;
@@ -415,29 +437,57 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
         </button>
       </>
     );
+  const lift = d.type === 'lift';
   return (
     <>
-      <p>
-        {title(d, profile)}
-        {d.moved && ', moved from another day'}.
-        {d.type === 'lift' && place !== placeOf(profile) && ` ${PLACE_LABEL[place]} that day.`}
+      <div class="day-head">
+        <p>
+          {lift ? (
+            <a class="name" href={`#/routine/${d.workout}/${d.day}`}>
+              {title(d, profile)}
+            </a>
+          ) : (
+            title(d, profile)
+          )}
+          {d.moved && ', moved from another day'}.
+          {lift && place !== placeOf(profile) && ` ${PLACE_LABEL[place]} that day.`}
+        </p>
+        <button class={lift ? 'text' : 'button quiet'} onClick={onChange}>
+          Change plans
+        </button>
+      </div>
+      {lift && <Preview key={d.day} plan={plan} d={d} />}
+    </>
+  );
+}
+
+/** The exercises in a workout that's still to come. */
+function Preview({ plan, d }: { plan: PlanDay[]; d: PlanDay }) {
+  const { state } = useApp();
+  const [open, setOpen] = useState<Target | null>(null);
+  const preview = previewWorkout(plan, d.day, state);
+  if (!preview) return null;
+  const { targets, cardio, guess } = preview;
+  return (
+    <>
+      <p class="muted">
+        About {workoutMinutes(targets, cardio.minutes)} minutes.{' '}
+        {guess
+          ? 'Weights and reps are a guess until you do the workouts before it.'
+          : "Tap an exercise to see how it's done."}
       </p>
-      <button class="button quiet" onClick={onChange}>
-        Change plans
-      </button>
+      <TargetList targets={targets} onOpen={setOpen} />
+      {cardio.minutes > 0 && <p class="muted">Then {cardio.minutes} minutes of cardio.</p>}
+      <a class="button quiet" href={`#/routine/${d.workout}/${d.day}`}>
+        Change what's in {workoutName(d.workout!)}
+      </a>
+      {open && <TargetSheet target={open} guess={guess} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
 /** Logs a workout that was done but not tracked, as if it went exactly to plan. */
 function logPast(d: PlanDay, state: State) {
-  const results = workoutTargets(d.next, d.phase, state, d.day).map((t) => ({
-    exercise: t.exercise.id,
-    weight: t.weight,
-    aim: t.aim,
-    plannedSets: t.sets,
-    sets: Array<number>(t.sets).fill(t.aim),
-    feel: 'good' as const,
-  }));
+  const results = asPlanned(workoutTargets(d.next, d.phase, state, d.day));
   record({ type: 'done', day: d.day, workout: d.next, results, cardio: false });
 }

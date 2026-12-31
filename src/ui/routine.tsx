@@ -1,19 +1,24 @@
 import { useState } from 'preact/hooks';
-import { phaseAfter, planCount, stageCount } from '../plan/engine';
+import { addDays } from '../plan/dates';
+import { phaseAfter, planCount, planDays, stageCount } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { fits } from '../plan/program';
 import { LEAVE_OUT, placeOf, slotsFor, workoutTargets } from '../plan/progress';
 import { rotationFor, workoutName } from '../plan/styles';
-import type { WorkoutId } from '../plan/types';
+import type { Day, WorkoutId } from '../plan/types';
 import { record, useApp } from '../store';
 import { formatAim, formatWeight, GearIcon, HowTo, Segments, Sheet, whyText } from './parts';
 
-/** Every workout in the plan, and the place to change any exercise in it. */
-export function RoutineScreen() {
+/**
+ * Every workout in the plan, and the place to change any exercise in it. Opened from a day in the calendar,
+ * it shows the workouts as they'll be by then, because later ones have more in them.
+ */
+export function RoutineScreen({ opened, day }: { opened?: string; day?: Day }) {
   const { state, today } = useApp();
-  const phase = phaseAfter(stageCount(state, planCount(state)));
+  const ahead = day && day > today && day < addDays(today, 400) ? planDays(state, today, day).at(-1) : null;
+  const phase = ahead?.phase ?? phaseAfter(stageCount(state, planCount(state)));
   const workouts = rotationFor(state.profile!, phase);
-  const [workout, setWorkout] = useState<WorkoutId>(workouts[0]!);
+  const [workout, setWorkout] = useState<WorkoutId>(workouts.find((id) => id === opened) ?? workouts[0]!);
   const [open, setOpen] = useState<string | null>(null);
 
   const targets = workoutTargets(workout, phase, state, today);
@@ -26,8 +31,8 @@ export function RoutineScreen() {
 
   return (
     <main class="routine">
-      <a class="back" href="#/settings">
-        Back to settings
+      <a class="back" href={day ? `#/calendar/${day}` : '#/settings'}>
+        {day ? 'Back to the calendar' : 'Back to settings'}
       </a>
       <h1>Your workouts</h1>
       <Segments
@@ -65,6 +70,12 @@ export function RoutineScreen() {
             ))}
           </ul>
         </>
+      )}
+      {!state.profile!.steady && (
+        <p class="muted">
+          The main exercises stay, so you can see yourself get stronger. Some of the smaller ones change every
+          month or two.
+        </p>
       )}
       {phase === 1 && (
         <p class="muted">The rest of your workouts join in after the first four, once you know the basics.</p>

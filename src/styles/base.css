@@ -624,6 +624,22 @@ details h3:first-child {
 .day-detail h2 {
   margin-top: 1.25rem;
 }
+.day-head:has(> .text) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.day-detail {
+  scroll-margin-top: 1rem;
+}
+.day-head .name {
+  color: var(--green);
+  font-weight: 600;
+}
+.day-head > .text {
+  flex: none;
+}
 .moved {
   margin-top: 1rem;
 }

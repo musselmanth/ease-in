@@ -1,6 +1,6 @@
 import { finisher } from './cardio';
 import { daysBetween } from './dates';
-import { phaseAfter, planCount, stageCount, type State } from './engine';
+import { phaseAfter, planCount, stageCount, type PlanDay, type State } from './engine';
 import { EXERCISES, type Exercise } from './exercises';
 import {
   blockAfter,
@@ -12,7 +12,7 @@ import {
   type PlannedSlot,
   type SlotKind,
 } from './program';
-import type { Day, DoneEvent, Phase, Place, Profile, Units, WorkoutId } from './types';
+import type { Day, DoneEvent, Phase, Place, Profile, Result, Units, WorkoutId } from './types';
 import { fromPounds, lightest, stepOf } from './units';
 
 export interface Target {
@@ -305,6 +305,43 @@ export function workoutTargets(
   const slots = slotsFor(workout, phase, profile, version);
   const targets = targetsFor(slots, state, day, version === 'light');
   return easingIn(state.done, day) ? targets.map((t) => ({ ...t, sets: Math.min(2, t.sets) })) : targets;
+}
+
+/** What a workout looks like as results, if every set goes exactly to plan. */
+export const asPlanned = (targets: Target[]): Result[] =>
+  targets.map((t) => ({
+    exercise: t.exercise.id,
+    weight: t.weight,
+    aim: t.aim,
+    plannedSets: t.sets,
+    sets: Array<number>(t.sets).fill(t.aim),
+    feel: 'good',
+  }));
+
+/**
+ * A workout still to come. The ones before it haven't happened yet, so this supposes they all go to plan.
+ * `guess` is true when there are any, because the numbers will follow how those really go.
+ */
+export function previewWorkout(plan: PlanDay[], day: Day, state: State) {
+  const ahead = plan.filter((d) => d.type === 'lift' && d.status === 'planned' && d.day <= day);
+  const last = ahead.pop();
+  if (last?.day !== day) return null;
+  const done = [...state.done];
+  for (const d of ahead)
+    done.push({
+      type: 'done',
+      id: `preview-${d.day}`,
+      at: 0,
+      day: d.day,
+      workout: d.workout!,
+      results: asPlanned(workoutTargets(d.workout!, d.phase, { ...state, done }, d.day)),
+      cardio: false,
+    });
+  return {
+    targets: workoutTargets(last.workout!, last.phase, { ...state, done }, day),
+    cardio: cardioFor(last.workout!, last.phase, placeOn(state, day)),
+    guess: ahead.length > 0,
+  };
 }
 
 /** Picks an exercise for each slot and works out its numbers. */
