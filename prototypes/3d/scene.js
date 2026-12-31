@@ -48,8 +48,8 @@ export class Body{
   ik(a,b,end,target,pole,bindPole){const A=this.at(a),L1=this.len(a,b),L2=this.len(b,end),d=target.clone().sub(A);let D=Math.min(d.length(),(L1+L2)*.998);d.normalize();const along=(L1*L1-L2*L2+D*D)/(2*D),h=Math.sqrt(Math.max(0,L1*L1-along*along)),p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();
     const M=A.clone().addScaledVector(d,along).addScaledVector(p,h),E=A.clone().addScaledVector(d,D),B=this.bind,u0=B[b].clone().sub(B[a]),l0=B[end].clone().sub(B[b]),s0=B[end].clone().sub(B[a]),h0=bindPole.clone().cross(s0).normalize(),h1=p.clone().cross(d).normalize();
     this.set(a,turn(u0,h0,M.clone().sub(A),h1));this.set(b,turn(l0,h0,E.clone().sub(M),h1));return E}
-  leg(s,ankle,yaw,pitch=0,out=0){const sg=s=='l'?1:-1,B=this.bind,f0=B['ball_'+s].clone().sub(B['foot_'+s]).setY(0).normalize();const f=v(Math.sin(yaw*Math.PI/180)*sg,0,Math.cos(yaw*Math.PI/180)),k=v(Math.sin((yaw+out)*Math.PI/180)*sg,0,Math.cos((yaw+out)*Math.PI/180));
-    this.ik('thigh_'+s,'calf_'+s,'foot_'+s,ankle,k,f0);this.set('foot_'+s,q(v(f.z,0,-f.x),pitch).multiply(turn(Y,f0,Y,f)));this.set('ball_'+s,turn(Y,f0,Y,f))}
+  leg(s,ankle,yaw,pitch=0,out=0,front=null){const sg=s=='l'?1:-1,B=this.bind,f0=B['ball_'+s].clone().sub(B['foot_'+s]).setY(0).normalize();const f=v(Math.sin(yaw*Math.PI/180)*sg,0,Math.cos(yaw*Math.PI/180)),k=v(Math.sin((yaw+out)*Math.PI/180)*sg,0,Math.cos((yaw+out)*Math.PI/180));
+    this.ik('thigh_'+s,'calf_'+s,'foot_'+s,ankle,front??k,f0);this.set('foot_'+s,q(v(f.z,0,-f.x),pitch).multiply(turn(Y,f0,Y,f)));this.set('ball_'+s,turn(Y,f0,Y,f))}
   arm(s,wrist,pole,fingers,palm,curl=1,lift=null){const sg=s=='l'?1:-1,B=this.bind,S='upperarm_'+s,E='lowerarm_'+s,H='hand_'+s;
     // The shoulder blade helps once the arm goes above about 30 degrees.
     const chest=this.rot('spine_03'),up=wrist.clone().sub(this.at(S)).normalize().dot(v(0,1,0).applyQuaternion(chest)),e=lift??(clamp((up+.55)/1.5)*26);
@@ -68,13 +68,37 @@ export class Body{
 }
 const MUS=B=>{const t=B.thigh_l,k=B.calf_l,s=B.upperarm_l,e=B.lowerarm_l,L=(a,b,x,dx,dy,dz)=>a.clone().lerp(b,x).add(v(dx,dy,dz));return{
   quads:[[L(t,k,.12,.0,0,.07),L(t,k,.88,0,0,.055),.085,1]],glutes:[[v(.085,t.y+.05,-.11),v(.10,t.y-.06,-.10),.105,-1]],hamstrings:[[L(t,k,.22,0,0,-.07),L(t,k,.92,0,0,-.05),.08,-1]],
-  shoulders:[[L(s,e,-.05,.02,.03,.02),L(s,e,.42,.03,.0,.0),.075,.0]],triceps:[[L(s,e,.2,0,0,-.05),L(s,e,.85,0,0,-.04),.055,-1]],lowerBack:[[v(.035,1.0,-.1),v(.04,1.2,-.11),.05,-1]]}};
+  shoulders:[[L(s,e,-.05,.02,.03,.02),L(s,e,.42,.03,.0,.0),.075,.0]],triceps:[[L(s,e,.2,0,0,-.05),L(s,e,.85,0,0,-.04),.055,-1]],chest:[[v(.035,s.y-.085,.10),v(.14,s.y-.045,.06),.105,1]],lowerBack:[[v(.035,1.0,-.1),v(.04,1.2,-.11),.05,-1]]}};
 
 const metal=()=>new MeshStandardMaterial({color:0x35443f,roughness:.5,metalness:.25});
 export function dumbbell(r=.058,w=.05,g=.13){const d=new Group(),grip=new Mesh(new CylinderGeometry(.015,.015,g+.02,16),new MeshStandardMaterial({color:0xF5B82E,roughness:.5}));grip.rotation.z=Math.PI/2;d.add(grip);for(const s of[-1,1]){const h=new Mesh(new CylinderGeometry(r,r,w,8),metal());h.rotation.z=Math.PI/2;h.rotation.x=Math.PI/8;h.position.x=s*(g/2+w/2);d.add(h)}d.traverse(o=>{o.castShadow=true});return d}
 
 /* Each move is a function from depth (0 to 1) to a pose. Times are seconds: lower, pause, lift, pause. */
 export const MOVES={
+  machine:{name:'Chest press machine',muscles:['chest','triceps'],tempo:[2,.3,1.3,.4],mid:.74,far:4.4,
+    props:b=>{const g=new Group(),pad=new MeshStandardMaterial({color:0x26352f,roughness:.75}),steel=new MeshStandardMaterial({color:0x8fa39a,roughness:.45,metalness:.3}),pin=new MeshStandardMaterial({color:0xF5B82E,roughness:.5});
+      const box=(w,h,d,x,y,z,m,rx=0,to=g)=>{const o=new Mesh(new BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=o.receiveShadow=true;to.add(o);return o};
+      const k=b.k;box(.36,.07,.40,0,.435*k,.03,pad);box(.30,.70,.07,0,.86*k,-.172*k,pad,-.10);box(.07,.40,.07,0,.2,.0,steel);box(.07,.06,.95,0,.03,-.22,steel);box(.60,.06,.07,0,.03,.2,steel);box(.62,.05,.07,0,.03,-.68,steel);
+      for(const x of[-.17,.17])box(.05,1.72,.05,x,.88,-.68,steel);box(.40,.05,.08,0,1.74,-.68,steel);
+      // The stack: plates above the pin ride up with the handles.
+      const low=new Group(),up=new Group();g.add(low,up);for(let i=0;i<9;i++)box(.27,.052,.12,0,.10+i*.060,-.68,i<4?steel:pad,0,i<4?low:up);box(.10,.018,.03,0,.318,-.605,pin,0,up);box(.02,1.1,.02,0,1.15,-.68,steel,0,up);
+      const arms=[1,-1].map(s=>{const a=new Group();a.position.set(s*.40,1.62*k,-.40);box(.045,1,.045,0,-.5,0,steel,0,a);g.add(a);return a}),grips=[1,-1].map(()=>{const o=new Mesh(new CylinderGeometry(.016,.016,.15,16),pin);o.castShadow=true;g.add(o);return o});box(.86,.05,.05,0,1.62*k,-.40,steel);box(.05,.05,.30,0,1.62*k,-.54,steel);
+      return[g,{arms,grips,up}]},
+    pose(b,t,[g,m]){const B=b.bind,u=1-t,seat=.47*b.k,off=B.thigh_l.clone().sub(B.pelvis),lean=-6;
+      b.begin(v(0,seat+.095*b.k,-.075));b.trunk(lean,[0,0,-1],1,3);
+      for(const s of['l','r']){const q1=s=='l'?1:-1;b.leg(s,v(q1*.17*b.k,B.foot_l.y,.36*b.k),10,0,2)}
+      const sh=b.at('spine_03').y+(B.upperarm_l.y-B.spine_03.y)-.10*b.k,S=B.upperarm_l,L=b.len('upperarm_l','lowerarm_l')+b.len('lowerarm_l','hand_l');
+      ['l','r'].forEach((s,i)=>{const q1=i?-1:1,z0=b.at('upperarm_'+s).z;const w=v(q1*mix(S.x+.13*b.k,S.x+.045,u),sh+.01,z0+mix(.10*b.k,L*.955,smooth(u)*.35+u*.65));
+        b.arm(s,w,v(q1*1,-.62,-.35),v(-q1*.05,.10,1),v(-q1*.12,-1,.1),.95,2);const p=b.palm[s];m.grips[i].position.copy(p);m.grips[i].quaternion.setFromUnitVectors(Y,v(1,0,-q1*.12).normalize());
+        const a=m.arms[i],end=p.clone().add(v(q1*.085,0,0)),d=end.clone().sub(a.position);a.quaternion.setFromUnitVectors(v(0,-1,0),d.clone().normalize());a.scale.set(1,d.length(),1)});
+      m.up.position.y=.30*u+.0}},
+  pushup:{name:'Push-up',muscles:['chest','triceps'],tempo:[1.9,.2,1.1,.5],mid:.36,far:5.1,cz:-.16,props:()=>[],
+    pose(b,t){const B=b.bind,off=B.thigh_l.clone().sub(B.pelvis),L=b.len('upperarm_l','lowerarm_l')+b.len('lowerarm_l','hand_l'),leg=b.len('thigh_l','calf_l')+b.len('calf_l','foot_l');
+      // One straight line from ankles to shoulders, turning about the toes.
+      const reach=B.upperarm_l.y-B.thigh_l.y+leg*.998,ank=v(0,.115*b.k,-.86*b.k),high=mix(L*.985+.045,.205*b.k,t),a=Math.asin((high-ank.y)/reach),p=90-a*180/Math.PI,up=v(0,Math.sin(a),Math.cos(a)),front=v(0,-Math.cos(a),Math.sin(a));
+      const hip=ank.clone().addScaledVector(up,leg*.998),r=v(0,off.y,off.z).applyQuaternion(q(X,p));b.begin(v(0,hip.y-r.y,hip.z-r.z));b.trunk(p,[0,0,0],-4,-8);
+      for(const s of['l','r']){const g=s=='l'?1:-1;b.leg(s,v(g*.10*b.k,ank.y,ank.z),2,62,0,front);const w=v(g*.265*b.k,.045,ank.z+Math.cos(Math.asin((L*.985+.045-ank.y)/reach))*reach-.03);
+        b.arm(s,w,v(g*.75,.25,-1),v(g*.08,0,1),v(0,-1,0),.06,0)}}},
   squat:{name:'Goblet squat',muscles:['quads','glutes'],tempo:[2,.35,1.3,.7],props:b=>{const d=dumbbell(.075,.06,.13);d.rotation.z=Math.PI/2;return[d]},
     pose(b,t,[db]){const B=b.bind,sh=b.len('calf_l','foot_l'),th=b.len('thigh_l','calf_l'),yaw=24,ax=.19*b.k,ay=B.foot_l.y,az=-.03;
       // Hips go back a touch before the knees, and the two finish together.
@@ -111,8 +135,8 @@ export async function start(canvas,opt){
   const floor=new Mesh(new CircleGeometry(1.05,64),new MeshStandardMaterial({color:0xcfdcd4,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
   const body=new Body(info,buf,faces,look);body.k=info.height/1.744;sc.add(body.mesh);
   const st={yaw:opt.yaw??-55,tilt:opt.tilt??8,time:0,move:null,props:[],auto:true};
-  const api={state:st,setMove(k){st.props.forEach(p=>sc.remove(p));st.move=MOVES[k];st.props=st.move.props(body);st.props.forEach(p=>sc.add(p));st.time=0},
+  const api={state:st,setMove(k){st.props.forEach(p=>p.isObject3D&&sc.remove(p));st.move=MOVES[k];st.props=st.move.props(body);st.props.forEach(p=>p.isObject3D&&sc.add(p));st.time=0},
     size(w,h,dpr=1){r.setPixelRatio(dpr);r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
-    draw(t,glow){st.move.pose(body,t,st.props);body.end();body.muscles(st.move.muscles,glow);const a=st.yaw*Math.PI/180,e=st.tilt*Math.PI/180,D=opt.dist??(st.move.far??4.6),c=v(0,opt.mid??(st.move.mid??.84)*body.k,0);cam.position.set(c.x+D*Math.sin(-a)*Math.cos(e),c.y+D*Math.sin(e),c.z+D*Math.cos(a)*Math.cos(e));cam.lookAt(c);r.render(sc,cam)},
+    draw(t,glow){st.move.pose(body,t,st.props);body.end();body.muscles(st.move.muscles,glow);const a=st.yaw*Math.PI/180,e=st.tilt*Math.PI/180,D=opt.dist??(st.move.far??4.6),c=v(0,opt.mid??(st.move.mid??.84)*body.k,(st.move.cz??0)*body.k);cam.position.set(c.x+D*Math.sin(-a)*Math.cos(e),c.y+D*Math.sin(e),c.z+D*Math.cos(a)*Math.cos(e));cam.lookAt(c);r.render(sc,cam)},
     tick(dt){st.time+=dt;const d=depth(st.move,st.time);this.draw(d.t,d.work);return d}};
   return api}
