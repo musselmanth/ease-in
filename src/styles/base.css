@@ -1972,3 +1972,9 @@ h1 {
   font-size: 0.875rem;
   line-height: 1.2;
 }
+
+summary h2 {
+  display: inline;
+  margin: 0;
+  font-size: 1.25rem;
+}

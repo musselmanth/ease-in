@@ -59,6 +59,8 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 5** (Dec 31): someone with no fixed days. Reminders come every other day instead of daily.
 - **Round 6** (Dec 31): a nervous first-timer, seven taps from opening the app to the first set. New exercises now show the animation at the top.
 
+- **Round 7** (Dec 31): someone using a screen reader. An accessibility check of 25 screens in both themes found two small things, now fixed. Finishing a set is announced out loud.
+
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.

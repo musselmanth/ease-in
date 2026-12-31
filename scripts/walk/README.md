@@ -9,17 +9,18 @@ npm run build && npx wrangler dev --port 8799 --persist-to /tmp/walk
 python3 scripts/walk/first_week.py
 ```
 
-| Script          | What it does                                                    |
-| --------------- | --------------------------------------------------------------- |
-| `first_week.py` | Setup, three workouts, a personal best, badges, kilograms       |
-| `touch.py`      | Training somewhere else, typing numbers, swiping months         |
-| `library.py`    | Ready-made and custom workouts, circuits, adding an exercise    |
-| `pair.py`       | Going back and forth, and fixing a finished workout             |
-| `offline.py`    | Every screen with no signal, 320 px wide, dark                  |
-| `old_data.py`   | A log and workout saved by an early version                     |
-| `share.py`      | The picture of a finished workout                               |
-| `beginner.py`   | From the first tap to the first set, in the dark theme          |
-| `large_text.py` | Every screen at twice the usual text size                       |
-| `devices.py`    | Saving, signing in, merging, scanning a code and deleting       |
-| `reminders.py`  | Reminder settings, showing a push, and moving a workout from it |
-| `phone.py`      | Shared helpers                                                  |
+| Script             | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `first_week.py`    | Setup, three workouts, a personal best, badges, kilograms       |
+| `touch.py`         | Training somewhere else, typing numbers, swiping months         |
+| `library.py`       | Ready-made and custom workouts, circuits, adding an exercise    |
+| `pair.py`          | Going back and forth, and fixing a finished workout             |
+| `offline.py`       | Every screen with no signal, 320 px wide, dark                  |
+| `old_data.py`      | A log and workout saved by an early version                     |
+| `share.py`         | The picture of a finished workout                               |
+| `beginner.py`      | From the first tap to the first set, in the dark theme          |
+| `accessibility.py` | An automatic accessibility check of every screen in both themes |
+| `large_text.py`    | Every screen at twice the usual text size                       |
+| `devices.py`       | Saving, signing in, merging, scanning a code and deleting       |
+| `reminders.py`     | Reminder settings, showing a push, and moving a workout from it |
+| `phone.py`         | Shared helpers                                                  |

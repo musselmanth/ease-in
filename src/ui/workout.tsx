@@ -488,10 +488,20 @@ function ExerciseStep(props: {
       <Note exercise={item.exercise} />
 
       <details open={isNew}>
-        <summary>How to do it</summary>
+        <summary>
+          <h2>How to do it</h2>
+        </summary>
         <HowTo exercise={exercise} words={isNew} />
       </details>
 
+      <p class="hidden" role="status">
+        {item.sets.length > 0 &&
+          `Set ${item.sets.length} done. ${
+            finished
+              ? 'That was the last one. How did it feel?'
+              : `Rest, then set ${item.sets.length + 1}: ${formatAim(exercise, item.reps)}.`
+          }`}
+      </p>
       <div class="dock">
         {cheer?.best && (
           <p class="best" role="status">
@@ -707,7 +717,7 @@ function RestTimer(props: {
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </b>
       </span>
-      <button class="text" onClick={onMore} aria-label="15 more seconds">
+      <button class="text" onClick={onMore} aria-label="+15 s more rest">
         +15 s
       </button>
       <button class="text" onClick={onSkip}>
