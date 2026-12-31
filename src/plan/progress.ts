@@ -1,6 +1,17 @@
+import { finisher } from './cardio';
 import { daysBetween } from './dates';
 import type { State } from './engine';
-import { EXERCISES, WORKOUTS, type Exercise } from './exercises';
+import { EXERCISES, type Exercise } from './exercises';
+import {
+  blockAfter,
+  FACTS,
+  fits,
+  planSlots,
+  setMinutes,
+  WARM_UP_MINUTES,
+  type PlannedSlot,
+  type SlotKind,
+} from './program';
 import type { Day, Phase, Profile, WorkoutId } from './types';
 
 export interface Target {
@@ -9,14 +20,17 @@ export interface Target {
   weight: number;
   /** Reps (or seconds) to aim for in each set. */
   aim: number;
-  why: 'first' | 'up' | 'same' | 'down' | 'break';
+  why: 'first' | 'up' | 'same' | 'down' | 'break' | 'light';
   /** What was used last time, if this exercise has been done before. */
   lastWeight?: number;
+  /** Which slot it fills, and everything else that could. */
+  slot: string;
+  kind: SlotKind;
+  options: string[];
 }
 
-export const MIN_REPS = 8;
-export const MAX_REPS = 12;
-const START_REPS = 10;
+export const DEFAULT_REPS: [number, number] = [8, 12];
+export const repRange = (exercise: Exercise) => exercise.reps ?? DEFAULT_REPS;
 
 const EXPERIENCE = { new: 1, some: 1.25, regular: 1.5 };
 
@@ -35,19 +49,25 @@ function startingWeight(exercise: Exercise, profile: Profile) {
 const round = (weight: number, step: number) => Math.max(step, Math.round(weight / step) * step);
 const roundDown = (weight: number, step: number) => Math.max(step, Math.floor(weight / step) * step);
 
+type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'>;
+
 /** What to do for one exercise, from its own history. */
-export function nextTarget(id: string, sets: number, state: State, day: Day): Target {
+export function nextTarget(id: string, state: State, day: Day): Numbers {
   const exercise = EXERCISES[id]!;
   const { load } = exercise;
   const weighted = load.kind === 'weight';
+  const [lowReps, highReps] = repRange(exercise);
+  const startReps = lowReps + 2;
   let weight = startingWeight(exercise, state.profile!);
-  let aim = weighted ? START_REPS : load.start;
+  let aim = weighted ? startReps : load.start;
   let why: Target['why'] = 'first';
   let lastWeight: number | undefined;
   let misses = 0;
 
   for (const event of state.done) {
     if (event.day > day) break;
+    // A lighter day is for recovery, so it doesn't change what comes next.
+    if (event.light) continue;
     const result = event.results.find((r) => r.exercise === id);
     if (!result?.sets.length) continue;
     const lowest = Math.min(...result.sets);
@@ -59,28 +79,28 @@ export function nextTarget(id: string, sets: number, state: State, day: Day): Ta
 
     if (!weighted) {
       if (complete && lowest >= aim && aim < load.max) {
-        aim = Math.min(load.max, aim + load.step);
+        aim = Math.min(load.max, aim + load.step * (result.feel === 'easy' ? 2 : 1));
         why = 'up';
       }
       continue;
     }
-    if (lowest < MIN_REPS) {
+    if (lowest < lowReps) {
       if (++misses >= 2) {
         weight = roundDown(weight * 0.9, load.step);
-        aim = START_REPS;
+        aim = startReps;
         misses = 0;
         why = 'down';
       }
       continue;
     }
     misses = 0;
-    const steps = (lowest >= MAX_REPS ? 1 : 0) + (result.feel === 'easy' && lowest >= aim ? 1 : 0);
+    const steps = (lowest >= highReps ? 1 : 0) + (result.feel === 'easy' && lowest >= aim ? 1 : 0);
     if (complete && steps) {
       weight += load.step * steps;
-      aim = START_REPS;
+      aim = startReps;
       why = 'up';
     } else if (complete && lowest >= aim) {
-      aim = Math.min(MAX_REPS, lowest + 1);
+      aim = Math.min(highReps, lowest + 1);
     }
   }
 
@@ -88,68 +108,134 @@ export function nextTarget(id: string, sets: number, state: State, day: Day): Ta
   const away = last ? daysBetween(last.day, day) : 0;
   if (weighted && lastWeight !== undefined && away > 10) {
     weight = roundDown(weight * (away > 21 ? 0.8 : 0.9), load.step);
-    aim = START_REPS;
+    aim = startReps;
     why = 'break';
   }
-  return { exercise, sets, weight, aim, why, lastWeight };
+  return { exercise, weight, aim, why, lastWeight };
 }
 
-export interface Slot {
-  /** The usual exercise first, then its alternatives. */
-  options: string[];
-  sets: number;
+export const placeOf = (profile: Profile) => profile.place ?? 'gym';
+export const minutesOf = (profile: Profile) => profile.minutes ?? 45;
+
+/** True once a bodyweight exercise has been done at its top number without a struggle. */
+function toppedOut(id: string, state: State): boolean {
+  const { load } = EXERCISES[id]!;
+  if (load.kind === 'weight') return false;
+  const last = state.done.findLast((e) => !e.light && e.results.some((r) => r.exercise === id));
+  const result = last?.results.find((r) => r.exercise === id);
+  return (
+    !!result &&
+    result.feel !== 'hard' &&
+    result.sets.length >= result.plannedSets &&
+    Math.min(...result.sets) >= load.max
+  );
 }
 
-export function slotsFor(workout: WorkoutId, phase: Phase): Slot[] {
-  return WORKOUTS[workout]
-    .filter((slot) => phase >= (slot.fromPhase ?? 1))
-    .map((slot, i) => ({
-      options: slot.options,
-      sets: phase === 1 || slot.fromPhase ? 2 : phase === 2 ? (i < 3 ? 3 : 2) : 3,
-    }));
-}
+/** What could fill a slot here, best first. */
+const usable = (options: string[], state: State) => options.filter((id) => fits(id, placeOf(state.profile!)));
 
-/** The exercise for each slot, avoiding equipment the gym doesn't have and never repeating one. */
-export function chooseExercises(slots: Slot[], missing: Set<string>): string[] {
-  const chosen: string[] = [];
-  for (const { options } of slots) {
-    const free = options.filter((id) => !chosen.includes(id));
-    chosen.push(free.find((id) => !missing.has(id)) ?? free[0] ?? options[0]!);
+/**
+ * The exercise for each slot. Favorites win, then what the gym has, and nothing repeats in a workout.
+ * Null means everything that could fill the slot is already in the workout.
+ */
+export function chooseExercises(
+  slots: Pick<PlannedSlot, 'id' | 'options' | 'rotate'>[],
+  state: State,
+): (string | null)[] {
+  const block = state.profile!.steady ? 0 : blockAfter(state.done.length);
+  const chosen: (string | null)[] = [];
+  for (const slot of slots) {
+    const free = usable(slot.options, state).filter((id) => !chosen.includes(id));
+    const here = free.filter((id) => !state.missing.has(id));
+    const favorite = state.prefers.get(slot.id);
+    const rotating = here.slice(0, slot.rotate ?? 1);
+    let pick =
+      (favorite && here.includes(favorite) ? favorite : rotating[block % Math.max(1, rotating.length)]) ??
+      free[0];
+    if (!pick) {
+      chosen.push(null);
+      continue;
+    }
+    // Once a bodyweight exercise gets easy, move up to a harder one.
+    const { harder } = FACTS[pick]!;
+    if (pick !== favorite && harder && !chosen.includes(harder) && toppedOut(pick, state)) pick = harder;
+    chosen.push(pick);
   }
   return chosen;
 }
 
-export function workoutTargets(workout: WorkoutId, phase: Phase, state: State, day: Day): Target[] {
-  return targetsFor(slotsFor(workout, phase), state, day);
+const hasOtherCardio = (profile: Profile) =>
+  profile.week.some((d) => d !== 'lift' && d !== 'rest' && d !== 'yoga');
+
+export const cardioFor = (workout: WorkoutId, phase: Phase, profile: Profile) =>
+  finisher({
+    minutes: minutesOf(profile),
+    phase,
+    workout,
+    place: placeOf(profile),
+    onlyCardio: !hasOtherCardio(profile),
+  });
+
+export type Version = 'full' | 'short' | 'light';
+
+export function slotsFor(workout: WorkoutId, phase: Phase, profile: Profile, version: Version = 'full') {
+  const budget =
+    version === 'full'
+      ? minutesOf(profile) - WARM_UP_MINUTES - cardioFor(workout, phase, profile).minutes
+      : 40;
+  const slots = planSlots({
+    workout,
+    phase,
+    place: placeOf(profile),
+    focus: profile.focus ?? 'balanced',
+    budget,
+  });
+  if (version === 'short') return slots.filter((s) => s.kind === 'main').map((s) => ({ ...s, sets: 2 }));
+  if (version === 'light') return slots.slice(0, 6).map((s) => ({ ...s, sets: 2 }));
+  return slots;
 }
 
-export function targetsFor(slots: Slot[], state: State, day: Day): Target[] {
-  return chooseExercises(slots, state.missing).map((id, i) => nextTarget(id, slots[i]!.sets, state, day));
+export function workoutTargets(
+  workout: WorkoutId,
+  phase: Phase,
+  state: State,
+  day: Day,
+  version: Version = 'full',
+): Target[] {
+  const slots = slotsFor(workout, phase, state.profile!, version);
+  return chooseExercises(slots, state).flatMap((id, i) => {
+    if (!id) return [];
+    const slot = slots[i]!;
+    const numbers = nextTarget(id, state, day);
+    if (version === 'light' && numbers.exercise.load.kind === 'weight') {
+      numbers.weight = roundDown(numbers.weight * 0.8, numbers.exercise.load.step);
+      numbers.why = 'light';
+    }
+    return {
+      ...numbers,
+      sets: slot.sets,
+      slot: slot.id,
+      kind: slot.kind,
+      options: usable(slot.options, state),
+    };
+  });
 }
 
-/** For days with little time: the four main lifts, two sets each. */
-export const shortSlots = (workout: WorkoutId): Slot[] => slotsFor(workout, 1).slice(0, 4);
+/** Seconds of rest after a set. */
+export const restSeconds = (kind: SlotKind) => ({ main: 90, small: 75, core: 45 })[kind];
 
-export const WARM_UP_MINUTES = 5;
-
-export function cardioFor(workout: WorkoutId, phase: Phase) {
-  if (phase === 1)
-    return {
-      minutes: 10,
-      how: 'Easy pace on a treadmill, bike or elliptical. You should be able to talk in full sentences.',
-    };
-  if (phase === 3 && workout === 'A')
-    return {
-      minutes: 15,
-      how: 'Gentle intervals: 1 minute a bit faster, then 2 minutes easy. Repeat 5 times on any machine.',
-    };
-  return { minutes: 15, how: 'Steady pace on any machine. You should be able to talk, but not sing.' };
+/** An easy first set for the first two big lifts, when they're heavy enough to need one. */
+export function warmUpSet(
+  targets: Pick<Target, 'exercise' | 'weight' | 'kind'>[],
+  index: number,
+): number | null {
+  const { exercise, weight, kind } = targets[index]!;
+  if (index > 1 || kind !== 'main' || exercise.load.kind !== 'weight') return null;
+  const half = roundDown(weight / 2, exercise.load.step);
+  return half < weight ? half : null;
 }
 
 export function workoutMinutes(targets: Target[], cardio: number) {
-  const lifting = targets.reduce(
-    (sum, t) => sum + t.sets * (t.exercise.load.kind === 'weight' ? 2.5 : 1.5),
-    0,
-  );
+  const lifting = targets.reduce((sum, t) => sum + t.sets * setMinutes(t.exercise.id, t.kind), 0);
   return Math.round((WARM_UP_MINUTES + lifting + cardio) / 5) * 5;
 }

@@ -1,9 +1,16 @@
 /** A calendar day in the person's own time zone, as YYYY-MM-DD. */
 export type Day = string;
-export type DayType = 'lift' | 'yoga' | 'cardio' | 'rest';
-export type WorkoutId = 'A' | 'B';
+export type ActivityId =
+  'cardio' | 'walk' | 'run' | 'bike' | 'swim' | 'hike' | 'yoga' | 'pilates' | 'stretch' | 'class' | 'sport';
+export type DayType = 'lift' | 'rest' | ActivityId;
+export type WorkoutId = 'A' | 'B' | 'C';
 export type Feel = 'easy' | 'good' | 'hard';
 export type Phase = 1 | 2 | 3;
+
+export type Place = 'gym' | 'dumbbells' | 'none';
+export type Focus = 'balanced' | 'arms' | 'chest' | 'back' | 'legs' | 'core';
+/** 0 is light, 1 is moderate (can talk, can't sing), 2 is hard (only a few words at a time). */
+export type Effort = 0 | 1 | 2;
 
 export interface Profile {
   sex: 'male' | 'female' | 'unspecified';
@@ -14,6 +21,15 @@ export interface Profile {
   week: DayType[];
   /** Set when there are no fixed lifting days: how many times a week to lift. */
   perWeek?: 2 | 3;
+  /** Where they work out. A full gym if not set. */
+  place?: Place;
+  /** Length of a whole workout, warm-up and cardio included. 45 if not set. */
+  minutes?: 30 | 45 | 60;
+  focus?: Focus;
+  /** Keeps the same exercises instead of rotating the smaller ones. */
+  steady?: boolean;
+  /** What they call their class, such as "Spin" or "Kickboxing". */
+  className?: string;
 }
 
 export interface Result {
@@ -38,7 +54,14 @@ interface Base {
 export type LogEvent = Base &
   (
     | { type: 'profile'; profile: Profile }
-    | { type: 'done'; workout: WorkoutId; results: Result[]; cardio: boolean }
+    | {
+        type: 'done';
+        workout: WorkoutId;
+        results: Result[];
+        cardio: boolean;
+        cardioMinutes?: number;
+        light?: boolean;
+      }
     | { type: 'delete'; target: string }
     | { type: 'skip'; skipped: boolean }
     /** Moves this day's workout to another day. */
@@ -47,10 +70,16 @@ export type LogEvent = Base &
     | { type: 'week'; start: Day; week: DayType[] | null }
     /** A break from this day through `until`. Null cancels it. */
     | { type: 'pause'; until: Day | null }
+    /** From early versions: that day's planned activity was done. */
     | { type: 'activity'; done: boolean }
+    /** Anything other than lifting that was done. */
+    | { type: 'active'; activity: ActivityId; minutes: number; effort: Effort; intervals?: boolean }
+    /** Always use this exercise in a slot. Null goes back to the plan's choice. */
+    | { type: 'prefer'; slot: string; exercise: string | null }
     | { type: 'equipment'; exercise: string; missing: boolean }
   );
 
 export type DoneEvent = Extract<LogEvent, { type: 'done' }>;
+export type ActiveEvent = Extract<LogEvent, { type: 'active' }>;
 /** An event before the store stamps it with an ID and time. */
 export type NewEvent = LogEvent extends infer T ? (T extends LogEvent ? Omit<T, 'id' | 'at'> : never) : never;

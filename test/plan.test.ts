@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekday } from '../src/plan/dates';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
-import { EXERCISES, WORKOUTS } from '../src/plan/exercises';
-import { chooseExercises, nextTarget, slotsFor, workoutTargets } from '../src/plan/progress';
+import { nextTarget, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
 
 const week: DayType[] = ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'];
@@ -12,7 +11,7 @@ const START = '2026-12-30'; // a Wednesday
 let n = 0;
 const log = (...events: NewEvent[]) => events.map((e) => ({ ...e, id: String(++n), at: n }) as LogEvent);
 const begin = (p = profile): NewEvent => ({ type: 'profile', day: START, profile: p });
-const done = (day: string, workout: 'A' | 'B' = 'A', results: any[] = []): NewEvent => ({
+const done = (day: string, workout: 'A' | 'B' | 'C' = 'A', results: any[] = []): NewEvent => ({
   type: 'done',
   day,
   workout,
@@ -42,17 +41,17 @@ describe('calendar', () => {
       '2027-01-03 B',
       '2027-01-07 A',
       '2027-01-10 B',
-      '2027-01-12 A',
-      '2027-01-14 B',
-      '2027-01-17 A',
+      '2027-01-12 C',
+      '2027-01-14 A',
+      '2027-01-17 B',
     ]);
   });
 
   it('moves a skipped workout to the next day, then returns to the usual days with a rest day between', () => {
     expect(lifts(log(...phase2(), skip('2027-01-12')), '2027-01-12', '2027-01-19')).toEqual([
-      '2027-01-13 A',
-      '2027-01-17 B',
-      '2027-01-19 A',
+      '2027-01-13 C',
+      '2027-01-17 A',
+      '2027-01-19 B',
     ]);
   });
 
@@ -122,7 +121,7 @@ describe('calendar', () => {
           expect(d.type).toBe('yoga');
       });
       const order = days.filter((_, i) => planned[i]).map((d) => d.workout);
-      order.forEach((id, i) => expect(id).toBe(i % 2 ? 'B' : 'A'));
+      order.forEach((id, i) => expect(id).toBe(i < 4 ? 'AB'[i % 2] : 'CAB'[(i - 4) % 3]));
     }
   });
 });
@@ -134,9 +133,9 @@ describe('changing plans', () => {
   it('moves a workout, then carries on as usual', () => {
     const events = log(...phase2(), { type: 'move', day: '2027-01-12', to: '2027-01-13' });
     expect(lifts(events, '2027-01-12', '2027-01-19')).toEqual([
-      '2027-01-13 A',
-      '2027-01-17 B',
-      '2027-01-19 A',
+      '2027-01-13 C',
+      '2027-01-17 A',
+      '2027-01-19 B',
     ]);
     expect(at(events, '2027-01-12', '2027-01-12')).toMatchObject({
       status: 'skipped',
@@ -157,25 +156,25 @@ describe('changing plans', () => {
       { type: 'move', day: '2027-01-12', to: '2027-01-13' },
       { type: 'move', day: '2027-01-13', to: '2027-01-12' },
     ] as NewEvent[];
-    expect(lifts(log(...twice), '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 A', '2027-01-14 B']);
+    expect(lifts(log(...twice), '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 C', '2027-01-14 A']);
   });
 
   it('changes one week without touching the next', () => {
     const only: DayType[] = ['rest', 'rest', 'rest', 'lift', 'rest', 'lift', 'rest'];
     const events = log(...phase2(), { type: 'week', day: '2027-01-11', start: '2027-01-10', week: only });
     expect(lifts(events, '2027-01-11', '2027-01-19')).toEqual([
-      '2027-01-13 A',
-      '2027-01-15 B',
-      '2027-01-17 A',
-      '2027-01-19 B',
+      '2027-01-13 C',
+      '2027-01-15 A',
+      '2027-01-17 B',
+      '2027-01-19 C',
     ]);
     events.push(...log({ type: 'week', day: '2027-01-11', start: '2027-01-10', week: null }));
-    expect(lifts(events, '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 A', '2027-01-14 B']);
+    expect(lifts(events, '2027-01-11', '2027-01-14')).toEqual(['2027-01-12 C', '2027-01-14 A']);
   });
 
   it('waits during a break without counting anything as missed', () => {
     const events = log(...phase2(), { type: 'pause', day: '2027-01-12', until: '2027-01-20' });
-    expect(lifts(events, '2027-01-12', '2027-01-24')).toEqual(['2027-01-21 A', '2027-01-24 B']);
+    expect(lifts(events, '2027-01-12', '2027-01-24')).toEqual(['2027-01-21 C', '2027-01-24 A']);
     expect(
       planDays(readLog(events), '2027-01-25', '2027-01-20').some(
         (d) => d.type === 'lift' && d.status === 'missed',
@@ -183,7 +182,7 @@ describe('changing plans', () => {
     ).toBe(false);
     // Back early.
     events.push(...log({ type: 'pause', day: '2027-01-12', until: '2027-01-14' }));
-    expect(lifts(events, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 A']);
+    expect(lifts(events, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 C']);
   });
 
   it('with no fixed days, keeps a workout ready until the weekly goal is met', () => {
@@ -192,18 +191,18 @@ describe('changing plans', () => {
     expect(at(events, '2027-01-12', '2027-01-12')).toMatchObject({
       type: 'lift',
       status: 'planned',
-      workout: 'A',
+      workout: 'C',
     });
     // Not going isn't a miss. It's still ready the next day.
     expect(at(events, '2027-01-13', '2027-01-13')).toMatchObject({
       type: 'lift',
       status: 'planned',
-      workout: 'A',
+      workout: 'C',
     });
     expect(at(events, '2027-01-13', '2027-01-12')).toMatchObject({ type: 'rest' });
-    const full = [...events, ...log(done('2027-01-12', 'A'), done('2027-01-14', 'B'))];
+    const full = [...events, ...log(done('2027-01-12', 'C'), done('2027-01-14', 'A'))];
     expect(at(full, '2027-01-16', '2027-01-16').type).toBe('yoga');
-    expect(lifts(full, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 A']);
+    expect(lifts(full, '2027-01-15', '2027-01-17')).toEqual(['2027-01-17 B']);
   });
 });
 
@@ -219,7 +218,6 @@ describe('weights', () => {
   const after = (day: string, ...sessions: any[]) =>
     nextTarget(
       'chest-press',
-      2,
       readLog(log(begin(), ...sessions.map((r, i) => done(addDays('2026-12-31', i * 3), 'A', [r])))),
       day,
     );
@@ -241,7 +239,6 @@ describe('weights', () => {
       'db-shoulder-press': 15,
       'leg-curl': 50,
       'cable-crunch': 30,
-      'pallof-press': 10,
       'lateral-raise': 7.5,
       'dead-bug': 0,
     });
@@ -280,25 +277,8 @@ describe('weights', () => {
       feel: 'good',
     });
     const next = (aim: number) =>
-      nextTarget('plank', 2, readLog(log(begin(), done('2026-12-31', 'A', [plank(aim)]))), '2027-01-01').aim;
+      nextTarget('plank', readLog(log(begin(), done('2026-12-31', 'A', [plank(aim)]))), '2027-01-01').aim;
     expect(next(20)).toBe(25);
     expect(next(60)).toBe(60);
-  });
-});
-
-describe('exercises', () => {
-  it('every slot has real, distinct alternatives', () => {
-    for (const slot of [...WORKOUTS.A, ...WORKOUTS.B]) {
-      expect(slot.options.length).toBeGreaterThan(1);
-      expect(new Set(slot.options).size).toBe(slot.options.length);
-      for (const id of slot.options) expect(EXERCISES[id], id).toBeDefined();
-    }
-  });
-
-  it('swaps out missing equipment without repeating an exercise', () => {
-    const slots = slotsFor('A', 3);
-    const chosen = chooseExercises(slots, new Set(['leg-press', 'cable-row', 'dead-bug']));
-    expect(chosen).toEqual(expect.arrayContaining(['goblet-squat', 'db-row', 'reverse-crunch']));
-    expect(new Set(chosen).size).toBe(slots.length);
   });
 });

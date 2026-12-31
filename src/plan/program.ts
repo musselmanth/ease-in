@@ -1,0 +1,274 @@
+import { EXERCISES, isPerSide } from './exercises';
+import type { Focus, Phase, Place, WorkoutId } from './types';
+
+/** The muscle groups the plan keeps track of, in the order shown. */
+export const MUSCLES = {
+  chest: 'Chest',
+  back: 'Back',
+  shoulders: 'Shoulders',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  thighs: 'Thighs',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  calves: 'Calves',
+  core: 'Core',
+} as const;
+export type MuscleGroup = keyof typeof MUSCLES;
+
+interface Facts {
+  /** The least equipment it needs: a full gym, dumbbells (and maybe a chair), or nothing. */
+  needs: Place;
+  /** Muscles it trains directly, which count as a full set. */
+  main: MuscleGroup[];
+  /** Muscles that help, which count as half a set. */
+  helps?: MuscleGroup[];
+  /** The next step up once this one tops out. */
+  harder?: string;
+}
+
+const f = (needs: Place, main: MuscleGroup[], helps: MuscleGroup[] = [], harder?: string): Facts => ({
+  needs,
+  main,
+  helps,
+  harder,
+});
+
+export const FACTS: Record<string, Facts> = {
+  'leg-press': f('gym', ['thighs', 'glutes']),
+  'goblet-squat': f('dumbbells', ['thighs', 'glutes'], ['core']),
+  squat: f('none', ['thighs', 'glutes'], [], 'split-squat'),
+  'db-split-squat': f('dumbbells', ['thighs', 'glutes'], ['hamstrings']),
+  'split-squat': f('none', ['thighs', 'glutes'], ['hamstrings']),
+  'step-up': f('dumbbells', ['thighs', 'glutes'], ['hamstrings']),
+  'leg-extension': f('gym', ['thighs']),
+  'db-rdl': f('dumbbells', ['hamstrings', 'glutes']),
+  'single-leg-rdl': f('dumbbells', ['hamstrings', 'glutes'], ['core']),
+  'leg-curl': f('gym', ['hamstrings']),
+  'back-extension': f('gym', ['hamstrings', 'glutes'], ['back']),
+  'glute-bridge': f('none', ['glutes', 'hamstrings'], [], 'single-leg-bridge'),
+  'single-leg-bridge': f('none', ['glutes', 'hamstrings'], ['core']),
+  'machine-calf-raise': f('gym', ['calves']),
+  'db-calf-raise': f('dumbbells', ['calves']),
+  'calf-raise': f('none', ['calves']),
+  'chest-press': f('gym', ['chest'], ['triceps', 'shoulders']),
+  'db-bench': f('gym', ['chest'], ['triceps', 'shoulders']),
+  'incline-press': f('gym', ['chest'], ['triceps', 'shoulders']),
+  'floor-press': f('dumbbells', ['chest'], ['triceps', 'shoulders']),
+  'chest-fly': f('gym', ['chest']),
+  'incline-push-up': f('none', ['chest'], ['triceps', 'shoulders'], 'push-up'),
+  'push-up': f('none', ['chest'], ['triceps', 'shoulders', 'core']),
+  'close-push-up': f('none', ['triceps', 'chest'], ['shoulders']),
+  'cable-row': f('gym', ['back'], ['biceps']),
+  'row-machine': f('gym', ['back'], ['biceps']),
+  'db-row': f('dumbbells', ['back'], ['biceps']),
+  'table-row': f('none', ['back'], ['biceps']),
+  'lat-pulldown': f('gym', ['back'], ['biceps']),
+  'straight-arm-pulldown': f('gym', ['back']),
+  'db-shoulder-press': f('dumbbells', ['shoulders'], ['triceps']),
+  'shoulder-press': f('gym', ['shoulders'], ['triceps']),
+  'kneeling-press': f('dumbbells', ['shoulders'], ['triceps', 'core']),
+  'pike-push-up': f('none', ['shoulders'], ['triceps', 'chest']),
+  'lateral-raise': f('dumbbells', ['shoulders']),
+  'cable-lateral-raise': f('gym', ['shoulders']),
+  'face-pull': f('gym', ['shoulders'], ['back']),
+  'reverse-fly': f('dumbbells', ['shoulders'], ['back']),
+  'prone-w': f('none', ['back', 'shoulders']),
+  'triceps-pushdown': f('gym', ['triceps']),
+  'triceps-extension': f('dumbbells', ['triceps']),
+  'db-curl': f('dumbbells', ['biceps']),
+  'cable-curl': f('gym', ['biceps']),
+  'hammer-curl': f('dumbbells', ['biceps']),
+  'dead-bug': f('none', ['core']),
+  'reverse-crunch': f('none', ['core']),
+  'bird-dog': f('none', ['core'], ['glutes']),
+  plank: f('none', ['core']),
+  'knee-plank': f('none', ['core'], [], 'plank'),
+  'side-plank': f('none', ['core']),
+  'cable-crunch': f('gym', ['core']),
+  'ab-machine': f('gym', ['core']),
+  'pallof-press': f('gym', ['core']),
+};
+
+/** main is a big lift, small is a single-muscle exercise, and core is core. */
+export type SlotKind = 'main' | 'small' | 'core';
+
+export interface Slot {
+  /** Never changes, because favorites are saved by it. */
+  id: string;
+  kind: SlotKind;
+  /** Best first. Which ones apply depends on the equipment. */
+  options: string[];
+  /** How many of the leading options to rotate through over the months. */
+  rotate?: number;
+}
+
+const slot = (id: string, kind: SlotKind, options: string, rotate = 1): Slot => ({
+  id,
+  kind,
+  options: options.split(' '),
+  rotate,
+});
+
+/** In order of priority: when time is short, the ones at the end drop off first. */
+const SLOTS: Record<WorkoutId, Slot[]> = {
+  A: [
+    slot('A-legs', 'main', 'leg-press goblet-squat step-up squat split-squat'),
+    slot('A-push', 'main', 'chest-press db-bench floor-press incline-push-up push-up'),
+    slot('A-pull', 'main', 'cable-row db-row row-machine table-row'),
+    slot('A-hinge', 'main', 'db-rdl leg-curl glute-bridge single-leg-bridge'),
+    slot('A-core', 'core', 'dead-bug reverse-crunch bird-dog', 2),
+    slot('A-side', 'small', 'lateral-raise cable-lateral-raise', 2),
+    slot('A-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
+    slot('A-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
+    slot('A-hold', 'core', 'plank knee-plank side-plank'),
+  ],
+  B: [
+    slot('B-legs', 'main', 'goblet-squat leg-press step-up squat split-squat'),
+    slot('B-pull', 'main', 'lat-pulldown straight-arm-pulldown db-row table-row'),
+    slot('B-press', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
+    slot('B-hamstrings', 'main', 'leg-curl db-rdl glute-bridge single-leg-bridge'),
+    slot('B-core', 'core', 'cable-crunch ab-machine reverse-crunch', 2),
+    slot('B-chest', 'small', 'chest-fly push-up incline-push-up'),
+    slot('B-curl', 'small', 'db-curl cable-curl', 2),
+    slot('B-rear', 'small', 'face-pull reverse-fly prone-w', 2),
+    slot('B-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
+    slot('B-twist', 'core', 'pallof-press side-plank bird-dog'),
+  ],
+  C: [
+    slot('C-legs', 'main', 'db-split-squat step-up leg-press split-squat squat'),
+    slot('C-push', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
+    slot('C-pull', 'main', 'db-row row-machine cable-row table-row'),
+    slot('C-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge glute-bridge'),
+    slot('C-core', 'core', 'side-plank pallof-press bird-dog', 2),
+    slot('C-calves', 'small', 'calf-raise db-calf-raise'),
+    slot('C-curl', 'small', 'hammer-curl cable-curl', 2),
+    slot('C-thighs', 'small', 'leg-extension step-up squat'),
+    slot('C-side', 'small', 'cable-lateral-raise lateral-raise pike-push-up', 2),
+    slot('C-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+  ],
+};
+
+const FOCUS: Record<Exclude<Focus, 'balanced'>, { muscles: MuscleGroup[]; extra: Slot[] }> = {
+  arms: {
+    muscles: ['biceps', 'triceps', 'shoulders'],
+    extra: [
+      slot('F-curl', 'small', 'cable-curl hammer-curl db-curl', 2),
+      slot('F-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    ],
+  },
+  chest: {
+    muscles: ['chest'],
+    extra: [slot('F-chest', 'small', 'chest-fly push-up close-push-up incline-push-up')],
+  },
+  back: {
+    muscles: ['back'],
+    extra: [slot('F-back', 'small', 'straight-arm-pulldown reverse-fly prone-w table-row')],
+  },
+  legs: {
+    muscles: ['thighs', 'hamstrings', 'glutes', 'calves'],
+    extra: [slot('F-legs', 'small', 'leg-extension step-up split-squat squat single-leg-bridge calf-raise')],
+  },
+  core: { muscles: ['core'], extra: [slot('F-core', 'core', 'reverse-crunch plank dead-bug side-plank')] },
+};
+
+const LEVEL: Record<Place, number> = { none: 0, dumbbells: 1, gym: 2 };
+export const fits = (id: string, place: Place) => LEVEL[FACTS[id]!.needs] <= LEVEL[place];
+
+/** Minutes for one set, with its rest. */
+export const setMinutes = (id: string, kind: SlotKind) =>
+  (kind === 'main' ? 2.25 : kind === 'small' ? 1.9 : 1.5) + (isPerSide(EXERCISES[id]!) ? 0.4 : 0);
+
+export const WARM_UP_MINUTES = 5;
+
+export interface PlannedSlot extends Slot {
+  sets: number;
+}
+
+/** Picks which slots fit in the time, then adds third sets while there's room. */
+export function planSlots(options: {
+  workout: WorkoutId;
+  phase: Phase;
+  place: Place;
+  focus: Focus;
+  /** Minutes for lifting alone. */
+  budget: number;
+}): PlannedSlot[] {
+  const { workout, phase, place, budget } = options;
+  const focus = options.focus === 'balanced' ? null : FOCUS[options.focus];
+  const usable = (s: Slot) => s.options.some((id) => fits(id, place));
+  const all = SLOTS[workout].filter(usable);
+  const inFocus = (s: Slot) => {
+    const best = s.options.find((id) => fits(id, place))!;
+    return !!focus && FACTS[best]!.main.some((m) => focus.muscles.includes(m));
+  };
+  const cost = (s: Slot) =>
+    setMinutes(
+      s.options.find((id) => fits(id, place))!,
+      s.kind,
+    );
+
+  const mains = all.filter((s) => s.kind === 'main');
+  const core = all.filter((s) => s.kind === 'core');
+
+  const chosen: PlannedSlot[] = [];
+  let used = 0;
+  const room = (minutes: number) => used + minutes <= budget + 0.5;
+  const add = (s: Slot) => {
+    // The four main lifts always stay, even when time is very short.
+    if (s.kind !== 'main' && !room(2 * cost(s))) return;
+    chosen.push({ ...s, sets: 2 });
+    used += 2 * cost(s);
+  };
+  const isSmall = (s: Slot) => s.kind === 'small';
+
+  // Everything gets two sets first, since covering the whole body matters most. Then the big lifts get a
+  // third set, and any time left goes to more small exercises.
+  mains.forEach(add);
+  if (phase === 1) core.forEach(add);
+  else {
+    const small = all.filter(isSmall);
+    const smalls = [
+      ...small.filter(inFocus),
+      ...(focus?.extra.filter(usable) ?? []),
+      ...small.filter((s) => !inFocus(s)),
+    ];
+    add(core[0]!);
+    smalls.slice(0, 2).forEach(add);
+    // Early on, two sets and two smaller exercises are plenty to learn at once.
+    if (phase === 3) {
+      for (const s of [...chosen.filter(inFocus), ...chosen.filter((c) => c.kind === 'main' && !inFocus(c))])
+        if (room(cost(s))) {
+          s.sets = 3;
+          used += cost(s);
+        }
+      smalls.slice(2).forEach(add);
+    }
+    core.slice(1).forEach(add);
+  }
+  // Core goes last, so a tired middle doesn't limit the big lifts.
+  return [...chosen.filter((s) => s.kind !== 'core'), ...chosen.filter((s) => s.kind === 'core')];
+}
+
+/** The first 16 workouts use the first choices. After that, smaller exercises change every 18 workouts. */
+export const BLOCK = 18;
+export const blockAfter = (workouts: number) => (workouts < 16 ? 0 : 1 + Math.floor((workouts - 16) / BLOCK));
+
+/** Every slot by ID, for showing favorites. */
+export const ALL_SLOTS: Slot[] = [
+  ...SLOTS.A,
+  ...SLOTS.B,
+  ...SLOTS.C,
+  ...Object.values(FOCUS).flatMap((x) => x.extra),
+];
+
+/** Weekly sets for each muscle group, counting helpers as half. */
+export function countSets(items: { exercise: string; sets: number }[]): Record<MuscleGroup, number> {
+  const totals = Object.fromEntries(Object.keys(MUSCLES).map((m) => [m, 0])) as Record<MuscleGroup, number>;
+  for (const { exercise, sets } of items) {
+    const facts = FACTS[exercise];
+    for (const m of facts?.main ?? []) totals[m] += sets;
+    for (const m of facts?.helps ?? []) totals[m] += sets / 2;
+  }
+  return totals;
+}

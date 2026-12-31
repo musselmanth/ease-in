@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest';
+import { cardioPlan, cardioSteps, heartGoal, weekHeartMinutes } from '../src/plan/cardio';
+import { readLog, type State } from '../src/plan/engine';
+import { EXERCISES } from '../src/plan/exercises';
+import { ALL_SLOTS, countSets, FACTS, fits } from '../src/plan/program';
+import { cardioFor, slotsFor, workoutMinutes, workoutTargets } from '../src/plan/progress';
+import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
+
+const DAY = '2027-01-01';
+const base: Profile = {
+  sex: 'male',
+  age: 35,
+  weightLb: 200,
+  experience: 'new',
+  week: ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'],
+};
+const START = { 1: 0, 2: 6, 3: 20 };
+
+function stateWith(profile: Partial<Profile>, workouts = 0, ...events: NewEvent[]): State {
+  const all: NewEvent[] = [
+    { type: 'profile', day: '2026-12-01', profile: { ...base, ...profile } },
+    ...Array.from({ length: workouts }, (): NewEvent => ({
+      type: 'done',
+      day: '2026-12-30',
+      workout: 'A',
+      results: [],
+      cardio: false,
+    })),
+    ...events,
+  ];
+  return readLog(all.map((e, i) => ({ ...e, id: String(i), at: i }) as LogEvent));
+}
+const rotation = (phase: Phase): WorkoutId[] => (phase === 1 ? ['A', 'B'] : ['A', 'B', 'C']);
+
+const PLACES = ['gym', 'dumbbells', 'none'] as const;
+const TIMES = [30, 45, 60] as const;
+const FOCUSES = ['balanced', 'arms', 'chest', 'back', 'legs', 'core'] as const;
+
+describe('program', () => {
+  it('has facts for every exercise, and every exercise is used', () => {
+    expect(Object.keys(FACTS).sort()).toEqual(Object.keys(EXERCISES).sort());
+    const used = new Set(ALL_SLOTS.flatMap((s) => s.options));
+    expect(Object.keys(EXERCISES).filter((id) => !used.has(id))).toEqual([]);
+    expect(new Set(ALL_SLOTS.map((s) => s.id)).size).toBe(ALL_SLOTS.length);
+    for (const s of ALL_SLOTS) for (const id of s.options) expect(EXERCISES[id], id).toBeDefined();
+    for (const { harder } of Object.values(FACTS)) if (harder) expect(EXERCISES[harder]).toBeDefined();
+  });
+
+  for (const place of PLACES)
+    for (const minutes of TIMES)
+      for (const focus of FOCUSES)
+        it(`covers the body: ${place}, ${minutes} minutes, ${focus}`, () => {
+          for (const phase of [1, 2, 3] as const) {
+            const state = stateWith({ place, minutes, focus }, START[phase]);
+            const items = rotation(phase).flatMap((w) => {
+              const targets = workoutTargets(w, phase, state, DAY);
+              const ids = targets.map((t) => t.exercise.id);
+              expect(new Set(ids).size, `${w} repeats an exercise`).toBe(ids.length);
+              for (const id of ids) expect(fits(id, place), id).toBe(true);
+              expect(targets.length).toBeGreaterThanOrEqual(5);
+              const total = workoutMinutes(targets, cardioFor(w, phase, state.profile!).minutes);
+              expect(total).toBeLessThanOrEqual(Math.max(minutes, 30));
+              return targets.map((t) => ({ exercise: t.exercise.id, sets: t.sets }));
+            });
+            const sets = countSets(items);
+            // The first four workouts are for learning, with two workouts a week.
+            const least = phase === 1 ? 2 : 4;
+            for (const muscle of [
+              'chest',
+              'back',
+              'shoulders',
+              'thighs',
+              'hamstrings',
+              'glutes',
+              'core',
+            ] as const)
+              expect(sets[muscle], `${muscle} in phase ${phase}`).toBeGreaterThanOrEqual(least);
+            if (phase > 1)
+              for (const muscle of ['biceps', 'triceps'] as const)
+                expect(sets[muscle]).toBeGreaterThanOrEqual(2);
+            if (phase > 1 && minutes > 30 && (focus === 'balanced' || focus === 'legs'))
+              expect(sets.calves).toBeGreaterThanOrEqual(2);
+          }
+        });
+
+  it('gives a focus area more sets than a balanced plan', () => {
+    const muscles = { arms: 'biceps', chest: 'chest', back: 'back', legs: 'thighs', core: 'core' } as const;
+    for (const [focus, muscle] of Object.entries(muscles)) {
+      const count = (f: any) => {
+        const state = stateWith({ focus: f, minutes: 60 }, 20);
+        return countSets(
+          rotation(3).flatMap((w) =>
+            workoutTargets(w, 3, state, DAY).map((t) => ({ exercise: t.exercise.id, sets: t.sets })),
+          ),
+        )[muscle];
+      };
+      expect(count(focus), focus).toBeGreaterThan(count('balanced'));
+    }
+  });
+
+  const names = (state: State, w: WorkoutId, phase: Phase = 3) =>
+    workoutTargets(w, phase, state, DAY).map((t) => t.exercise.id);
+
+  it('keeps the first workouts the same as before', () => {
+    expect(names(stateWith({}), 'A', 1)).toEqual([
+      'leg-press',
+      'chest-press',
+      'cable-row',
+      'db-rdl',
+      'dead-bug',
+      'plank',
+    ]);
+    expect(names(stateWith({}), 'B', 1)).toEqual([
+      'goblet-squat',
+      'lat-pulldown',
+      'db-shoulder-press',
+      'leg-curl',
+      'cable-crunch',
+      'pallof-press',
+    ]);
+  });
+
+  it('rotates smaller exercises over the months but keeps the big lifts', () => {
+    const [before, after] = [names(stateWith({}, 15), 'A'), names(stateWith({}, 16), 'A')];
+    expect(after.slice(0, 4)).toEqual(before.slice(0, 4));
+    expect(after).not.toEqual(before);
+    expect(names(stateWith({ steady: true }, 16), 'A')).toEqual(before);
+  });
+
+  it('uses favorites, and works around missing equipment', () => {
+    const favorite: NewEvent = { type: 'prefer', day: DAY, slot: 'A-push', exercise: 'db-bench' };
+    expect(names(stateWith({}, 0, favorite), 'A', 1)[1]).toBe('db-bench');
+    const missing: NewEvent = { type: 'equipment', day: DAY, exercise: 'db-bench', missing: true };
+    expect(names(stateWith({}, 0, favorite, missing), 'A', 1)[1]).toBe('chest-press');
+  });
+
+  it('moves up to a harder bodyweight exercise once one gets easy', () => {
+    const push = (reps: number): NewEvent => ({
+      type: 'done',
+      day: '2026-12-31',
+      workout: 'A',
+      cardio: false,
+      results: [
+        {
+          exercise: 'incline-push-up',
+          weight: 0,
+          aim: reps,
+          plannedSets: 2,
+          sets: [reps, reps],
+          feel: 'good',
+        },
+      ],
+    });
+    expect(names(stateWith({ place: 'none' }, 0, push(12)), 'A', 1)[1]).toBe('incline-push-up');
+    expect(names(stateWith({ place: 'none' }, 0, push(20)), 'A', 1)[1]).toBe('push-up');
+  });
+
+  it('has shorter and lighter versions', () => {
+    const state = stateWith({}, 20);
+    expect(slotsFor('A', 3, state.profile!, 'short').length).toBe(4);
+    const full = workoutTargets('A', 3, state, DAY)[0]!;
+    const light = workoutTargets('A', 3, state, DAY, 'light')[0]!;
+    expect(light.weight).toBeLessThan(full.weight);
+    // A light day doesn't change the next real one.
+    const results = [
+      { exercise: 'leg-press', weight: 70, aim: 10, plannedSets: 2, sets: [10, 10], feel: 'easy' as const },
+    ];
+    const after = stateWith({}, 0, {
+      type: 'done',
+      day: '2026-12-31',
+      workout: 'A',
+      cardio: false,
+      light: true,
+      results,
+    });
+    expect(workoutTargets('A', 1, after, DAY)[0]).toMatchObject({ weight: 90, why: 'first' });
+  });
+});
+
+describe('cardio', () => {
+  const active = (day: string, minutes: number, effort: 0 | 1 | 2, intervals?: boolean): NewEvent => ({
+    type: 'active',
+    day,
+    activity: 'bike',
+    minutes,
+    effort,
+    intervals,
+  });
+
+  it('counts hard minutes twice, light ones not at all, and workout cardio too', () => {
+    const events: NewEvent[] = [
+      active('2026-12-28', 20, 1),
+      active('2026-12-29', 10, 2),
+      active('2026-12-30', 60, 0),
+      { type: 'done', day: '2026-12-31', workout: 'A', results: [], cardio: true, cardioMinutes: 15 },
+      { type: 'done', day: '2026-12-27', workout: 'A', results: [], cardio: true },
+    ];
+    expect(weekHeartMinutes(stateWith({}, 0, ...events), '2026-12-31')).toBe(20 + 20 + 15 + 10);
+  });
+
+  it('builds the weekly goal up to 150', () => {
+    const state = stateWith({});
+    expect(heartGoal(state, '2026-12-01')).toBe(60);
+    expect(heartGoal(state, '2026-12-08')).toBe(75);
+    expect(heartGoal(state, '2027-06-01')).toBe(150);
+  });
+
+  it('adds one interval session a week after some steady cardio, and makes them longer over time', () => {
+    expect(cardioPlan(stateWith({}, 0, active('2026-12-20', 20, 1)), DAY, 'bike').kind).toBe('steady');
+    expect(cardioPlan(stateWith({}, 6), DAY, 'bike').kind).toBe('steady');
+    const ready = [active('2026-12-20', 20, 1)];
+    expect(cardioPlan(stateWith({}, 6, ...ready), DAY, 'bike')).toMatchObject({
+      kind: 'intervals',
+      interval: { hard: 1 },
+    });
+    expect(cardioPlan(stateWith({}, 6, ...ready), DAY, 'bike', true).kind).toBe('steady');
+    expect(cardioPlan(stateWith({}, 6, ...ready, active('2026-12-29', 26, 2, true)), DAY, 'bike').kind).toBe(
+      'steady',
+    );
+    const many = ['2026-12-01', '2026-12-08', '2026-12-15'].map((d) => active(d, 26, 2, true));
+    expect(cardioPlan(stateWith({}, 6, ...ready, ...many), DAY, 'bike').interval.hard).toBe(2);
+  });
+
+  it('has timers that add up', () => {
+    for (const count of [0, 3, 6, 9]) {
+      const sessions = Array.from({ length: count }, () => active('2026-12-10', 26, 2, true));
+      const plan = cardioPlan(stateWith({}, 6, active('2026-12-20', 20, 1), ...sessions), DAY, 'cardio');
+      expect(plan.kind).toBe('intervals');
+      expect(cardioSteps(plan).reduce((sum, s) => sum + s.seconds, 0)).toBe(plan.minutes * 60);
+    }
+  });
+});

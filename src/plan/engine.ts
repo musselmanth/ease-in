@@ -1,5 +1,6 @@
+import { ACTIVITIES } from './activities';
 import { addDays, daysBetween, weekday } from './dates';
-import type { Day, DayType, DoneEvent, LogEvent, Phase, Profile, WorkoutId } from './types';
+import type { ActiveEvent, Day, DayType, DoneEvent, LogEvent, Phase, Profile, WorkoutId } from './types';
 
 export interface State {
   profile: Profile | null;
@@ -10,6 +11,8 @@ export interface State {
   weeks: Map<Day, { from: Day; week: DayType[] }>;
   pauses: Map<Day, Day>;
   activities: Set<Day>;
+  active: ActiveEvent[];
+  prefers: Map<string, string>;
   missing: Set<string>;
 }
 
@@ -28,6 +31,8 @@ export function readLog(log: LogEvent[]): State {
     weeks: new Map(),
     pauses: new Map(),
     activities: new Set(),
+    active: [],
+    prefers: new Map(),
     missing: new Set(),
   };
   for (const e of events) {
@@ -50,6 +55,10 @@ export function readLog(log: LogEvent[]): State {
     } else if (e.type === 'pause') {
       if (e.until) state.pauses.set(e.day, e.until);
       else state.pauses.delete(e.day);
+    } else if (e.type === 'active') state.active.push(e);
+    else if (e.type === 'prefer') {
+      if (e.exercise) state.prefers.set(e.slot, e.exercise);
+      else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
     else if (e.type === 'equipment') toggle(state.missing, e.exercise, e.missing);
   }
@@ -60,6 +69,10 @@ export function readLog(log: LogEvent[]): State {
 export const PHASE_STARTS = { 2: 4, 3: 16 } as const;
 export const phaseAfter = (workouts: number): Phase =>
   workouts < PHASE_STARTS[2] ? 1 : workouts < PHASE_STARTS[3] ? 2 : 3;
+
+/** The workout after this one. The first four alternate A and B to learn the basics, and then C joins in. */
+export const workoutAfter = (workout: WorkoutId, count: number): WorkoutId =>
+  workout === 'A' ? 'B' : workout === 'B' && count >= PHASE_STARTS[2] ? 'C' : 'A';
 
 /** The weekdays used for lifting. Phase 1 uses two of them, spread as evenly as possible. */
 export function liftDays(week: DayType[], phase: Phase): number[] {
@@ -109,6 +122,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
   for (const e of state.done) doneByDay.set(e.day, [...(doneByDay.get(e.day) ?? []), e]);
   const first = state.done[0] && state.done[0].day < start ? state.done[0].day : start;
   const pinned = new Set(state.moves.values());
+  const activeDays = new Set(state.active.map((e) => e.day));
 
   const days: PlanDay[] = [];
   let count = 0;
@@ -121,7 +135,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
     count++;
     liftedThisWeek++;
     last = day;
-    next = workout === 'A' ? 'B' : 'A';
+    next = workoutAfter(workout, count);
     owed = 0;
   };
 
@@ -155,6 +169,8 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
     const isSpecial = special !== undefined && special.from <= day;
     const usual = (isSpecial ? special.week : usualWeek)[weekday(day)] ?? 'rest';
     const open = usual === 'rest' || usual === 'lift';
+    // A class or yoga happens at its own time, so workouts move around it. Cardio can share a day.
+    const isFixed = usual !== 'rest' && usual !== 'lift' && ACTIVITIES[usual].fixed;
 
     const past = day < today;
     const pin = pinned.has(day);
@@ -166,11 +182,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
         : liftDays(usualWeek, phase).includes(weekday(day));
     const rested = !last || daysBetween(last, day) >= 2;
     const skipped = state.skips.has(day);
-    if (
-      (pin || isLiftDay || (owed > 0 && usual !== 'yoga')) &&
-      rested &&
-      !(perWeek && past && !skipped && !pin)
-    ) {
+    if ((pin || isLiftDay || (owed > 0 && !isFixed)) && rested && !(perWeek && past && !skipped && !pin)) {
       const status = skipped ? 'skipped' : past ? 'missed' : 'planned';
       const movedTo = skipped ? state.moves.get(day) : undefined;
       days.push({ ...base, type: 'lift', workout: next, status, moved: pin || !isLiftDay, movedTo });
@@ -184,7 +196,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
     const status =
       type === 'rest'
         ? 'planned'
-        : state.activities.has(day)
+        : state.activities.has(day) || activeDays.has(day)
           ? 'done'
           : skipped
             ? 'skipped'
