@@ -9,6 +9,7 @@ import type { Profile } from '../plan/types';
 import { record, useApp } from '../store';
 import { ActivityToday, LogActivity, startStretch } from './activity';
 import { ChangePlans, endBreak, inText } from './change-plans';
+import { InstallCard } from './install';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
 import { saveSession, startSession } from './workout';
 
@@ -117,12 +118,13 @@ export function TodayScreen() {
         </section>
       )}
 
+      <InstallCard />
       {now.status !== 'paused' && <HeartRow onAdd={() => setLogging(true)} />}
 
       {!liftToday && shown && cardio && !session && now.status !== 'paused' && (
         <section>
           <h2>
-            Next lift: Workout {shown.workout}, {inText(shown.day, today)}
+            Next: Workout {shown.workout}, {inText(shown.day, today)}
           </h2>
           <p class="muted">About {minutes} minutes. Tap an exercise to see how it's done before you go.</p>
           <TargetList targets={targets} onOpen={setOpen} />

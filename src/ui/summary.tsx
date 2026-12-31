@@ -3,6 +3,7 @@ import { addDays } from '../plan/dates';
 import { planDays } from '../plan/engine';
 import { useApp } from '../store';
 import { startStretch } from './activity';
+import { Mark } from './brand';
 import { inText } from './change-plans';
 
 /** Shown right after a workout: what it changed, and what comes next. */
@@ -25,6 +26,7 @@ export function SummaryScreen() {
   const count = state.done.length;
   return (
     <main class="summary">
+      <Mark class="rising" />
       <h1>{count === 1 ? 'First workout done' : `Workout ${event.workout} done`}</h1>
       <p>
         {count === 1
@@ -41,7 +43,7 @@ export function SummaryScreen() {
           </li>
         ))}
       </ul>
-      <div class="actions">
+      <div class="actions dock">
         <a class="button" href="#/">
           Done
         </a>

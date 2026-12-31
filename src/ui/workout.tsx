@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { phaseAfter, type State } from '../plan/engine';
+import { phaseAfter, stageCount, type State } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { WARM_UP_MINUTES } from '../plan/program';
 import {
@@ -89,7 +89,7 @@ export function WorkoutScreen({ session }: { session: Session }) {
     location.hash = saveSession(session, cardioMinutes) ? '#/summary' : '#/';
     scrollTo(0, 0);
   };
-  const cardio = cardioFor(session.workout, phaseAfter(state.done.length), state.profile!);
+  const cardio = cardioFor(session.workout, phaseAfter(stageCount(state, state.done.length)), state.profile!);
   const noCardio = session.short || session.light || cardio.minutes === 0;
   const anySets = items.some((i) => i.sets.length);
   const first = EXERCISES[items[0]!.exercise]!;
@@ -125,7 +125,9 @@ export function WorkoutScreen({ session }: { session: Session }) {
               ? 'Get on any treadmill, bike or elliptical and go easy. Use the time to look around and spot your first exercise.'
               : 'March in place, climb some stairs or take a brisk walk. Then swing your arms and do a few easy squats.'}
           </p>
-          <div class="actions">
+          <h2>First up: {first.name}</h2>
+          <p>{first.find}</p>
+          <div class="actions dock">
             <button
               class="button"
               onClick={() => {
@@ -136,8 +138,6 @@ export function WorkoutScreen({ session }: { session: Session }) {
               I'm warm
             </button>
           </div>
-          <h2>First up: {first.name}</h2>
-          <p>{first.find}</p>
         </>
       )}
       {item && (
@@ -168,7 +168,8 @@ export function WorkoutScreen({ session }: { session: Session }) {
               <p>Slow down for the last two minutes.</p>
             </>
           )}
-          <div class="actions">
+          {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
+          <div class="actions dock">
             <button class="button" onClick={() => finish(noCardio ? 0 : cardio.minutes)}>
               Finish workout
             </button>
@@ -178,7 +179,6 @@ export function WorkoutScreen({ session }: { session: Session }) {
               </button>
             )}
           </div>
-          {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
         </>
       )}
 
@@ -303,38 +303,6 @@ function ExerciseStep(props: {
         })}
       </ol>
 
-      {session.restUntil && !finished && (
-        <RestTimer
-          until={session.restUntil}
-          onSkip={() => setSession({ ...session, restUntil: undefined })}
-        />
-      )}
-
-      {finished ? (
-        <fieldset class="feel">
-          <legend>{weighted ? 'How many more reps could you have done?' : 'How did that feel?'}</legend>
-          {FEEL.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={item.feel === option.value}
-              onClick={() => {
-                update({ feel: option.value });
-                props.onNext();
-              }}
-            >
-              {option.label}
-              <small>{weighted ? option.hint : FEEL_BODYWEIGHT[option.value]}</small>
-            </button>
-          ))}
-        </fieldset>
-      ) : (
-        <div class="actions">
-          <button class="button" onClick={finishSet}>
-            Finish set {item.sets.length + 1}
-          </button>
-        </div>
-      )}
       <div class="minor">
         {item.sets.length > 0 ? (
           <button
@@ -362,6 +330,41 @@ function ExerciseStep(props: {
         <summary>How to do it</summary>
         <HowTo exercise={exercise} />
       </details>
+
+      <div class="dock">
+        {session.restUntil && !finished && (
+          <RestTimer
+            until={session.restUntil}
+            onSkip={() => setSession({ ...session, restUntil: undefined })}
+          />
+        )}
+
+        {finished ? (
+          <fieldset class="feel">
+            <legend>{weighted ? 'How many more reps could you have done?' : 'How did that feel?'}</legend>
+            {FEEL.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={item.feel === option.value}
+                onClick={() => {
+                  update({ feel: option.value });
+                  props.onNext();
+                }}
+              >
+                {option.label}
+                <small>{weighted ? option.hint : FEEL_BODYWEIGHT[option.value]}</small>
+              </button>
+            ))}
+          </fieldset>
+        ) : (
+          <div class="actions">
+            <button class="button" onClick={finishSet}>
+              Finish set {item.sets.length + 1}
+            </button>
+          </div>
+        )}
+      </div>
 
       {swapping && (
         <SwapSheet

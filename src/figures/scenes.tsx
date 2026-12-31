@@ -1,8 +1,10 @@
 import * as core from './core';
+import * as more from './more-lifts';
 import * as legs from './legs';
 import { legPress, romanianDeadlift } from './press-and-hinge';
 import * as pull from './pull';
 import * as push from './push';
+import * as stretches from './stretches';
 import type { Scene } from './scene';
 
 /** Every exercise's animation, by exercise ID. */
@@ -39,4 +41,33 @@ export const SCENES: Record<string, Scene> = {
   'triceps-extension': push.overheadExtension,
   'db-curl': pull.dumbbellCurl,
   'cable-curl': pull.cableCurl,
+  squat: more.squat,
+  'split-squat': more.splitSquat,
+  'db-split-squat': more.dumbbellSplitSquat,
+  'leg-extension': more.legExtension,
+  'single-leg-rdl': more.oneLegDeadlift,
+  'back-extension': more.backExtension,
+  'single-leg-bridge': more.oneLegBridge,
+  'machine-calf-raise': more.machineCalfRaise,
+  'db-calf-raise': more.dumbbellCalfRaise,
+  'calf-raise': more.oneLegCalfRaise,
+  'incline-press': more.inclinePress,
+  'floor-press': more.floorPress,
+  'chest-fly': more.chestFly,
+  'push-up': more.pushUp,
+  'close-push-up': more.closePushUp,
+  'pike-push-up': more.pikePushUp,
+  'table-row': more.tableRow,
+  'face-pull': more.facePull,
+  'reverse-fly': more.reverseFly,
+  'prone-w': more.proneW,
+  'hammer-curl': more.hammerCurl,
+  'stretch-cat-cow': stretches.catCow,
+  'stretch-hip-flexor': stretches.hipFlexor,
+  'stretch-hamstring': stretches.lyingHamstring,
+  'stretch-figure-four': stretches.figureFour,
+  'stretch-quad': stretches.standingQuad,
+  'stretch-calf': stretches.wallCalf,
+  'stretch-chest': stretches.doorwayChest,
+  'stretch-child': stretches.childsPose,
 };

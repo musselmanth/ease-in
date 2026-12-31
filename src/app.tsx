@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
+import { Icon } from './ui/brand';
 import { CalendarScreen } from './ui/calendar';
 import { ProgressScreen } from './ui/progress';
+import { RoutineScreen } from './ui/routine';
 import { SettingsScreen } from './ui/settings';
 import { SetupScreen } from './ui/setup';
 import { SummaryScreen } from './ui/summary';
 import { TimerScreen } from './ui/timer';
 import { TodayScreen } from './ui/today';
+import { WelcomeScreen } from './ui/welcome';
 import { WorkoutScreen } from './ui/workout';
 
 const TABS = [
-  { route: '', label: 'Today' },
-  { route: 'calendar', label: 'Calendar' },
-  { route: 'progress', label: 'Progress' },
-  { route: 'settings', label: 'Settings' },
-];
+  { route: '', label: 'Today', icon: 'today' },
+  { route: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { route: 'progress', label: 'Progress', icon: 'progress' },
+  { route: 'settings', label: 'Settings', icon: 'settings' },
+] as const;
 
 function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '');
@@ -34,10 +37,16 @@ export function App() {
   const { state, session, timer, saved } = useApp();
   const route = useRoute();
 
-  if (!state.profile) return <SetupScreen />;
+  if (!state.profile)
+    return route === 'setup' ? (
+      <SetupScreen />
+    ) : (
+      <WelcomeScreen onStart={() => (location.hash = '#/setup')} />
+    );
   if (route === 'workout' && session) return <WorkoutScreen session={session} />;
 
   if (route === 'timer' && timer) return <TimerScreen timer={timer} />;
+  if (route === 'routine') return <RoutineScreen />;
   if (route === 'summary') return <SummaryScreen />;
 
   const current = TABS.some((tab) => tab.route === route) ? route : '';
@@ -62,6 +71,7 @@ export function App() {
             href={`#/${tab.route}`}
             aria-current={tab.route === current ? 'page' : undefined}
           >
+            <Icon name={tab.icon} />
             {tab.label}
           </a>
         ))}

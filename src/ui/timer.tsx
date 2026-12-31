@@ -84,7 +84,7 @@ export function TimerScreen({ timer }: { timer: Timer }) {
               ? 'Keep moving gently for a minute or two, and have some water.'
               : 'A few minutes, most days, is what makes the difference with stretching.'}
           </p>
-          <div class="actions">
+          <div class="actions dock">
             <button class="button" onClick={() => leave(true)}>
               Save it
             </button>
@@ -103,7 +103,7 @@ export function TimerScreen({ timer }: { timer: Timer }) {
             </Suspense>
           )}
           <p class="muted">{next ? `Next: ${next.label}` : 'Last one'}</p>
-          <div class="actions">
+          <div class="actions dock">
             <button
               class="button"
               onClick={() => {

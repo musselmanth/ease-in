@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
-import { ALL_SLOTS, fits } from '../plan/program';
+import { fits } from '../plan/program';
 import { minutesOf, placeOf } from '../plan/progress';
 import type { Profile } from '../plan/types';
 import { eraseEverything, record, setSettings, useApp } from '../store';
@@ -22,8 +22,7 @@ import {
   type Draft,
 } from './profile-form';
 
-type Page =
-  'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'favorites' | 'sound';
+type Page = 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound';
 
 const joinDays = (days: string[]) =>
   days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
@@ -59,7 +58,11 @@ export function SettingsScreen() {
             state.missing.size ? `${state.missing.size} missing` : 'Has everything',
             'equipment',
           )}
-        {item('Favorites', state.prefers.size ? String(state.prefers.size) : 'None yet', 'favorites')}
+        <MenuItem
+          label="Your workouts"
+          hint="See and change every exercise"
+          onClick={() => (location.hash = '#/routine')}
+        />
       </ul>
       <h2>You and this phone</h2>
       <ul class="menu">
@@ -83,7 +86,6 @@ export function SettingsScreen() {
       </p>
 
       {page === 'equipment' && <Equipment onClose={close} />}
-      {page === 'favorites' && <Favorites onClose={close} />}
       {page === 'sound' && (
         <Sheet title="Timer sound" onClose={close}>
           <p>
@@ -101,7 +103,7 @@ export function SettingsScreen() {
           />
         </Sheet>
       )}
-      {page && !['equipment', 'favorites', 'sound'].includes(page) && (
+      {page && !['equipment', 'sound'].includes(page) && (
         <Editor key={page} page={page} profile={profile} onClose={close} />
       )}
     </>
@@ -207,37 +209,6 @@ function Equipment({ onClose }: { onClose: () => void }) {
           );
         })}
       </div>
-    </Sheet>
-  );
-}
-
-function Favorites({ onClose }: { onClose: () => void }) {
-  const { state, today } = useApp();
-  const favorites = [...state.prefers].filter(([slot]) => ALL_SLOTS.some((s) => s.id === slot));
-  return (
-    <Sheet title="Favorites" onClose={onClose}>
-      <p>
-        During a workout, tap <b>Use something else</b> and choose <b>From now on</b> to make an exercise a
-        favorite.
-      </p>
-      <ul class="results">
-        {favorites.map(([slot, id]) => (
-          <li key={slot}>
-            <span>
-              {EXERCISES[id]?.name}
-              <small>
-                {slot.startsWith('F') ? 'Extra focus' : `Workout ${slot[0]}`}, instead of{' '}
-                {EXERCISES[
-                  ALL_SLOTS.find((s) => s.id === slot)!.options.find((o) => o !== id)!
-                ]!.name.toLowerCase()}
-              </small>
-            </span>
-            <button class="text" onClick={() => record({ type: 'prefer', day: today, slot, exercise: null })}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
     </Sheet>
   );
 }

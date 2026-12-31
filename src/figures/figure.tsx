@@ -20,20 +20,19 @@ export function frameAt(scene: Scene, seconds: number) {
   return { label: before.label, position: before.to, effort: before.effort };
 }
 
-export default function Figure({
-  id,
-  muscles,
-  stretching,
-}: {
+export default function Figure(props: {
   id: string;
-  muscles: string;
+  muscles?: string;
   stretching?: boolean;
+  /** Only the drawing, without a caption or controls. */
+  bare?: boolean;
 }) {
-  const scene = SCENES[id];
-  return scene ? <Animation scene={scene} muscles={muscles} stretching={stretching} /> : null;
+  const scene = SCENES[props.id];
+  return scene ? <Animation {...props} scene={scene} /> : null;
 }
 
-function Animation({ scene, muscles, stretching }: { scene: Scene; muscles: string; stretching?: boolean }) {
+function Animation(props: { scene: Scene; muscles?: string; stretching?: boolean; bare?: boolean }) {
+  const { scene, muscles = '', stretching, bare } = props;
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [seconds, setSeconds] = useState(0);
 
@@ -56,15 +55,17 @@ function Animation({ scene, muscles, stretching }: { scene: Scene; muscles: stri
       <svg viewBox="0 0 450 335" role="img" aria-label={scene.description}>
         {scene.draw(position, effort)}
       </svg>
-      <figcaption>
-        <b>{label}</b>
-        <button type="button" class="text" onClick={() => setPlaying(!playing)}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <span class="key">
-          {stretching ? 'Stretching' : 'Working'}: {muscles.toLowerCase()}
-        </span>
-      </figcaption>
+      {!bare && (
+        <figcaption>
+          <b>{label}</b>
+          <button type="button" class="text" onClick={() => setPlaying(!playing)}>
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <span class="key">
+            {stretching ? 'Stretching' : 'Working'}: {muscles.toLowerCase()}
+          </span>
+        </figcaption>
+      )}
     </figure>
   );
 }

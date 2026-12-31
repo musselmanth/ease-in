@@ -58,6 +58,8 @@ export interface Timer {
 export interface Settings {
   /** Beep when a rest or timer step ends. */
   sound: boolean;
+  /** They don't want to be asked about the home screen again. */
+  hideInstall?: boolean;
 }
 
 interface Snapshot {

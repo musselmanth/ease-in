@@ -1,6 +1,6 @@
 import { finisher } from './cardio';
 import { daysBetween } from './dates';
-import type { State } from './engine';
+import { stageCount, type State } from './engine';
 import { EXERCISES, type Exercise } from './exercises';
 import {
   blockAfter,
@@ -134,6 +134,9 @@ function toppedOut(id: string, state: State): boolean {
 /** What could fill a slot here, best first. */
 const usable = (options: string[], state: State) => options.filter((id) => fits(id, placeOf(state.profile!)));
 
+/** Saved as a slot's favorite when someone doesn't want that exercise at all. */
+export const LEAVE_OUT = 'none';
+
 /**
  * The exercise for each slot. Favorites win, then what the gym has, and nothing repeats in a workout.
  * Null means everything that could fill the slot is already in the workout.
@@ -142,12 +145,16 @@ export function chooseExercises(
   slots: Pick<PlannedSlot, 'id' | 'options' | 'rotate'>[],
   state: State,
 ): (string | null)[] {
-  const block = state.profile!.steady ? 0 : blockAfter(state.done.length);
+  const block = state.profile!.steady ? 0 : blockAfter(stageCount(state, state.done.length));
   const chosen: (string | null)[] = [];
   for (const slot of slots) {
     const free = usable(slot.options, state).filter((id) => !chosen.includes(id));
     const here = free.filter((id) => !state.missing.has(id));
     const favorite = state.prefers.get(slot.id);
+    if (favorite === LEAVE_OUT) {
+      chosen.push(null);
+      continue;
+    }
     const rotating = here.slice(0, slot.rotate ?? 1);
     let pick =
       (favorite && here.includes(favorite) ? favorite : rotating[block % Math.max(1, rotating.length)]) ??

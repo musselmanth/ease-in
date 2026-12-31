@@ -1,6 +1,6 @@
 import { ACTIVITIES } from './activities';
 import { addDays, daysBetween } from './dates';
-import { phaseAfter, weekStart, type State } from './engine';
+import { phaseAfter, stageCount, weekStart, type State } from './engine';
 import type { ActivityId, Day, Phase, Place, WorkoutId } from './types';
 
 /** Weekly heart minutes: moderate minutes count once and hard minutes count twice. */
@@ -59,7 +59,9 @@ export function cardioPlan(state: State, day: Day, activity: ActivityId, steady 
   const interval =
     INTERVALS[Math.min(INTERVALS.length - 1, Math.floor(sessions.length / SESSIONS_PER_LEVEL))]!;
   const recent = sessions.some((e) => daysBetween(e.day, day) < 6);
-  const ready = phaseAfter(state.done.length) > 1 && state.active.some((e) => e.effort > 0 && !e.intervals);
+  const ready =
+    phaseAfter(stageCount(state, state.done.length)) > 1 &&
+    state.active.some((e) => e.effort > 0 && !e.intervals);
   if (!steady && ACTIVITIES[activity].guided && ready && !recent)
     return {
       kind: 'intervals',

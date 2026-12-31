@@ -67,6 +67,12 @@ export function readLog(log: LogEvent[]): State {
 }
 
 export const PHASE_STARTS = { 2: 4, 3: 16 } as const;
+/** People who already lift skip the learning stage, so their count starts further along. */
+const HEAD_START = { new: 0, some: 4, regular: 16 } as const;
+/** How far along someone is, in workouts. */
+export const stageCount = (state: Pick<State, 'profile'>, workouts: number) =>
+  workouts + HEAD_START[state.profile?.experience ?? 'new'];
+
 export const phaseAfter = (workouts: number): Phase =>
   workouts < PHASE_STARTS[2] ? 1 : workouts < PHASE_STARTS[3] ? 2 : 3;
 
@@ -135,7 +141,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
     count++;
     liftedThisWeek++;
     last = day;
-    next = workoutAfter(workout, count);
+    next = workoutAfter(workout, stageCount(state, count));
     owed = 0;
   };
 
@@ -144,7 +150,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
       thisWeek = weekStart(day);
       liftedThisWeek = 0;
     }
-    const phase = phaseAfter(count);
+    const phase = phaseAfter(stageCount(state, count));
     const base = { day, phase, next, moved: false };
 
     const done = doneByDay.get(day);

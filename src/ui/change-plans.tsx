@@ -1,6 +1,14 @@
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
-import { liftDays, moveOptions, phaseAfter, planDays, weekStart, type PlanDay } from '../plan/engine';
+import {
+  liftDays,
+  moveOptions,
+  phaseAfter,
+  stageCount,
+  planDays,
+  weekStart,
+  type PlanDay,
+} from '../plan/engine';
 import { workoutMinutes, workoutTargets, type Version } from '../plan/progress';
 import type { Day, DayType } from '../plan/types';
 import { latest, record, useApp } from '../store';
@@ -146,7 +154,7 @@ function Week({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) 
     if (special) return special.week;
     // Start from what's really planned, which early on is fewer lifting days than the usual week lists.
     const usual = state.profile!.week;
-    const lifting = liftDays(usual, phaseAfter(state.done.length));
+    const lifting = liftDays(usual, phaseAfter(stageCount(state, state.done.length)));
     return usual.map((type, i) => (type === 'lift' && !lifting.includes(i) ? 'rest' : type));
   });
   const [problem, setProblem] = useState<string | null>(null);

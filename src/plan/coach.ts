@@ -1,6 +1,6 @@
 import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
 import { daysBetween, weekday } from './dates';
-import { PHASE_STARTS, type PlanDay, type State } from './engine';
+import { PHASE_STARTS, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
 import { nextTarget, type Target } from './progress';
 import type { Day, DoneEvent } from './types';
@@ -9,19 +9,27 @@ import { EXERCISES } from './exercises';
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
 export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): string | null {
   const count = state.done.length;
+  const stage = stageCount(state, count);
   const last = state.done.at(-1);
   const lifting = now.type === 'lift' && now.status === 'planned';
 
   if (lifting) {
     if (count === 0)
-      return "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.";
+      return state.profile!.experience === 'regular'
+        ? 'These first weights are guesses. Change them to match what you already lift, and the plan takes it from there.'
+        : "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.";
     if (last && daysBetween(last.day, today) > 10)
       return "Welcome back. Weights start a little lighter today, and they'll climb back quickly.";
-    if (count === PHASE_STARTS[2])
+    if (count > 0 && stage === PHASE_STARTS[2])
       return "You've got the basics down. Workout C starts today, and a couple of smaller exercises join in.";
-    if (count === PHASE_STARTS[3])
-      return 'Sixteen workouts done. From here, you get third sets when there is time, and smaller exercises change now and then.';
-    if (!state.profile!.steady && blockAfter(count) > 1 && (count - PHASE_STARTS[3]) % BLOCK === 0)
+    if (count > 0 && stage === PHASE_STARTS[3])
+      return 'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change now and then.';
+    if (
+      !state.profile!.steady &&
+      count > 0 &&
+      blockAfter(stage) > 1 &&
+      (stage - PHASE_STARTS[3]) % BLOCK === 0
+    )
       return 'Time for something fresh. Some of your smaller exercises change today, and your big lifts stay the same.';
     const recent = state.done.slice(-2);
     const hard = recent.flatMap((e) => e.results).filter((r) => r.feel === 'hard').length;

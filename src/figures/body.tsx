@@ -137,7 +137,8 @@ export type Muscle =
   | 'abs'
   | 'shoulders'
   | 'biceps'
-  | 'triceps';
+  | 'triceps'
+  | 'calves';
 
 const place = ([x, y]: Point, degrees: number) => `translate(${f(x)} ${f(y)}) rotate(${f(degrees)})`;
 
@@ -215,6 +216,7 @@ export function Body(props: {
         {muscles.includes('quads') && <path d={muscle('thigh', hip, knee, 'front', 0.14, 0.97, 0.85)} />}
         {muscles.includes('hamstrings') && <path d={muscle('thigh', hip, knee, 'back', 0.3, 1, 0.85)} />}
         {muscles.includes('glutes') && <path d={muscle('thigh', hip, knee, 'back', -0.08, 0.27, 0.9)} />}
+        {muscles.includes('calves') && <path d={muscle('shin', knee, pose.ankle, 'back', 0.04, 0.72, 0.9)} />}
         {muscles.includes('chest') && (
           <path d={muscle('torso', shoulder, hip, 'front', 0.04, 0.44, 0.85, pose.round)} />
         )}
@@ -306,6 +308,12 @@ export function FrontBody(props: {
         <circle class="eye" cx="-6.5" cy="-41" r="1.7" />
         <circle class="eye" cx="6.5" cy="-41" r="1.7" />
       </g>
+      {muscles.includes('chest') && (
+        <g class="muscles" style={{ opacity: glow(effort) }} transform={place(neck, lean)}>
+          <path d="M-3 18C-12 13-28 14-31 27-32 41-14 45-3 39Z" />
+          <path d="M3 18C12 13 28 14 31 27 32 41 14 45 3 39Z" />
+        </g>
+      )}
       {props.side && (
         <g class="muscles" style={{ opacity: glow(effort) }}>
           <path d={muscle('torsoFront', neck, hip, 'front', 0.35, 0.95, 0.6)} />

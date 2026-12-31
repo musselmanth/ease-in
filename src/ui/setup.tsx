@@ -54,8 +54,8 @@ export function SetupScreen() {
       <form onSubmit={submit} noValidate>
         {step === 0 && (
           <>
-            <h1>Know what you're doing before you walk in</h1>
-            <p>Four quick steps, and you'll have a plan that starts light and builds with every workout.</p>
+            <h1>First, a little about you</h1>
+            <p>This sets your starting weights. You can change anything later.</p>
             <AboutFields {...fields} />
           </>
         )}
@@ -71,7 +71,11 @@ export function SetupScreen() {
           <>
             <h1>Your week</h1>
             <WeekFields {...fields} />
-            <p class="muted">You'll start with two lifting days a week, and add more after four workouts.</p>
+            {draft.experience === 'new' && (
+              <p class="muted">
+                You'll lift twice a week for the first four workouts, so your body can get used to it.
+              </p>
+            )}
           </>
         )}
         {step === LAST && (
@@ -112,13 +116,15 @@ export function SetupScreen() {
             {problem}
           </p>
         )}
-        <div class="actions">
+        <div class="actions dock">
           <button class="button">{step === LAST ? 'Make my plan' : 'Continue'}</button>
-          {step > 0 && (
-            <button type="button" class="button quiet" onClick={() => go(step - 1)}>
-              Back
-            </button>
-          )}
+          <button
+            type="button"
+            class="button quiet"
+            onClick={() => (step > 0 ? go(step - 1) : (location.hash = '#/'))}
+          >
+            Back
+          </button>
         </div>
       </form>
     </main>

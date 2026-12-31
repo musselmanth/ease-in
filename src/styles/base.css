@@ -8,6 +8,7 @@
   --line: light-dark(#cddad4, #2d453e);
   --green: light-dark(#1b6b58, #63c4aa);
   --on-green: light-dark(#ffffff, #0c1d18);
+  --deep: #0f4c3d;
   --pin: #f5b82e;
   --on-pin: #2b2005;
   --bad: light-dark(#a53c27, #f29a83);
@@ -83,9 +84,24 @@ select {
   font: inherit;
   color: inherit;
 }
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
 button {
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
+}
+.button:active,
+.menu button:active,
+.targets button:active,
+.stepper button:active,
+.feel button:active {
+  opacity: 0.7;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 :focus-visible {
   outline: 3px solid var(--pin);
@@ -213,6 +229,7 @@ legend {
 /* Tabs */
 .tabs {
   position: fixed;
+  z-index: 1;
   inset: auto 0 0;
   display: flex;
   justify-content: center;
@@ -221,19 +238,36 @@ legend {
   background: var(--raised);
 }
 .tabs a {
+  display: flex;
   flex: 0 1 9rem;
-  padding: 1rem 0.25rem;
-  border-top: 4px solid transparent;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.25rem 0.625rem;
   color: var(--muted);
-  font-family: var(--display);
-  font-size: 1rem;
-  font-weight: 700;
-  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
   text-decoration: none;
 }
+.tabs .icon {
+  width: 3.5rem;
+  height: 2rem;
+  padding: 0.25rem 1rem;
+  border-radius: 1rem;
+}
 .tabs a[aria-current] {
-  border-color: var(--pin);
   color: var(--text);
+}
+.tabs a[aria-current] .icon {
+  background: var(--pin);
+  color: var(--on-pin);
+}
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Today */
@@ -911,6 +945,11 @@ details h3:first-child {
   min-width: 0;
 }
 
+.week-fields + .field {
+  display: block;
+  margin: 1.25rem 0;
+}
+
 /* Guided timer */
 .countdown {
   margin: 0.5rem 0;
@@ -1016,4 +1055,178 @@ details h3:first-child {
 .summary .up span:last-child {
   color: var(--green);
   font-weight: 600;
+}
+
+/* Brand */
+.mark {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  fill: var(--green);
+}
+.mark .here {
+  fill: var(--pin);
+}
+.welcome {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 100dvh;
+  padding: 0;
+  background: var(--deep);
+  color: #ffffff;
+}
+.welcome-show {
+  display: grid;
+  flex: 1;
+  place-items: end center;
+  padding: calc(env(safe-area-inset-top) + 1rem) 0 0;
+  background: light-dark(#dbe6e1, #27443b);
+}
+.welcome-show .figure {
+  width: min(100%, 32rem, 62dvh);
+  margin: 0;
+}
+.welcome-show .figure svg {
+  border-radius: 0;
+}
+.welcome section {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem calc(env(safe-area-inset-bottom) + 1.25rem);
+}
+.welcome h1 {
+  font-size: 2.25rem;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font: 800 1.25rem var(--display);
+}
+.welcome .mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: #ffffff;
+}
+.button.bright {
+  width: 100%;
+  margin-top: 0.5rem;
+  background: var(--pin);
+  color: var(--on-pin);
+  font-size: 1.125rem;
+}
+.fine {
+  margin: 0.875rem 0 0;
+  font-size: 0.9375rem;
+  opacity: 0.85;
+  text-align: center;
+}
+.install {
+  display: flex;
+  gap: 1rem;
+  margin: 1.75rem 0 0;
+  padding: 1.125rem;
+  border-radius: 1rem;
+  background: var(--deep);
+  color: #ffffff;
+}
+.install .mark {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  fill: #ffffff;
+}
+.install p {
+  margin: 0.25rem 0 0.5rem;
+}
+.install .button {
+  background: var(--pin);
+  color: var(--on-pin);
+}
+.install button.text {
+  color: inherit;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+}
+.back {
+  display: inline-block;
+  padding: 0.5rem 0;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+.targets .picked {
+  color: var(--green);
+  font-size: 0.875rem;
+}
+
+/* The main button stays at the bottom of the screen, in reach of a thumb. */
+.dock,
+.sheet form > .actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: 1.5rem -1.25rem 0;
+  padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 0.75rem);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.dock > .actions,
+.dock > .feel {
+  margin: 0;
+}
+.dock > .rest-timer {
+  margin: 0 0 0.75rem;
+}
+.dock .button {
+  min-height: 3.5rem;
+  font-size: 1.125rem;
+}
+.sheet form > .actions {
+  margin-bottom: calc(-1.5rem - env(safe-area-inset-bottom));
+}
+.workout,
+.setup,
+.summary {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+.setup form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.workout > .dock,
+.setup .dock,
+.summary > .dock {
+  margin-top: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rising rect {
+    transform-origin: 50% 100%;
+    transform-box: fill-box;
+    animation: grow 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  }
+  .rising rect:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .rising rect:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .rising rect:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
 }

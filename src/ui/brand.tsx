@@ -1,0 +1,33 @@
+/** The mark: four bars rising, with yellow showing where you are. */
+export function Mark({ class: className = '' }: { class?: string }) {
+  return (
+    <svg class={`mark ${className}`} viewBox="0 0 56 56" aria-hidden="true">
+      {[16, 27, 40, 54].map((height, i) => (
+        <rect
+          key={height}
+          class={i === 1 ? 'here' : ''}
+          x={i * 15}
+          y={55 - height}
+          width="10.5"
+          height={height}
+          rx="4"
+        />
+      ))}
+    </svg>
+  );
+}
+
+const ICONS = {
+  today: 'M4 10v4M7.5 7v10M16.5 7v10M20 10v4M7.5 12h9',
+  calendar:
+    'M5 6.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 11h16M8.5 4v4M15.5 4v4',
+  progress: 'M5 20v-4M10 20v-7M15 20v-10M20 20V5',
+  settings:
+    'M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM8.5 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z',
+};
+
+export const Icon = ({ name }: { name: keyof typeof ICONS }) => (
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={ICONS[name]} />
+  </svg>
+);
