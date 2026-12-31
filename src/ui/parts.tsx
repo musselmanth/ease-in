@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useHold } from './gestures';
 import { latest } from '../store';
-import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
+import { isHelp, isPerSide, unitOf, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
 import { heaviest, placeOn, repRange, unitsOf, type Target } from '../plan/progress';
 import type { Feel } from '../plan/types';
 
@@ -45,6 +45,13 @@ export function GearIcon({ gear }: { gear: Gear }) {
           <rect class="grip" x="3" y="7" width="34" height="4" rx="2" />
         </>
       )}
+      {gear === 'band' && (
+        <>
+          <path class="band-line" d="M8 11C2 22 12 34 20 34S38 22 32 11" />
+          <rect class="grip" x="3" y="6" width="11" height="5" rx="2.5" />
+          <rect class="grip" x="26" y="6" width="11" height="5" rx="2.5" />
+        </>
+      )}
       {gear === 'floor' && (
         <>
           <rect class="metal" x="3" y="25" width="34" height="5" rx="2.5" />
@@ -66,12 +73,13 @@ const Dumbbell = ({ y }: { y: number }) => (
 
 export const formatWeight = (exercise: Exercise, weight: number) =>
   exercise.load.kind !== 'weight'
-    ? 'Bodyweight'
-    : `${weight} ${unitsOf(latest().state.profile)}${exercise.load.each ? ' each' : ''}`;
+    ? exercise.gear === 'band'
+      ? 'Your band'
+      : 'Bodyweight'
+    : `${weight} ${unitsOf(latest().state.profile)}${exercise.load.each ? ' each' : exercise.load.help ? ' of help' : ''}`;
 
 export function formatAim(exercise: Exercise, aim: number) {
-  const unit = exercise.load.kind === 'seconds' ? 'seconds' : 'reps';
-  return `${aim} ${unit}${isPerSide(exercise) ? ' per side' : ''}`;
+  return `${aim} ${unitOf(exercise)}${isPerSide(exercise) ? ' per side' : ''}`;
 }
 
 type Numbers = Pick<Target, 'exercise' | 'why' | 'lastWeight' | 'aim' | 'weight'>;
@@ -84,9 +92,17 @@ export function whyText({ exercise, why, lastWeight, aim, weight }: Numbers): st
       ? 'First time, so this is a light guess. Try a few reps and change it if it feels wrong.'
       : 'First time. Stop early if your form slips.';
   if (exercise.load.kind !== 'weight' && aim >= exercise.load.max && why !== 'up')
-    return exercise.load.kind === 'seconds'
-      ? "You've reached the top. To make it harder, squeeze everything as tight as you can."
-      : "You've reached the top. To make it harder, take 4 seconds to lower and pause for 1 at the bottom.";
+    return exercise.gear === 'band'
+      ? "You've reached the top. Use a thicker band, or start with this one already a little stretched."
+      : exercise.load.kind === 'seconds'
+        ? "You've reached the top. To make it harder, squeeze everything as tight as you can."
+        : "You've reached the top. To make it harder, take 4 seconds to lower and pause for 1 at the bottom.";
+  if (isHelp(exercise) && lastWeight !== undefined && weight !== lastWeight) {
+    const last = `${lastWeight} ${unitsOf(latest().state.profile)}`;
+    if (why === 'up') return `Down from ${last} of help last time, so you lift more yourself. You earned it.`;
+    if (why === 'break') return `More help than ${last}, since it's been a while.`;
+    return `More help than ${last}, so you can get at least ${repRange(exercise)[0]} good reps.`;
+  }
   if (why === 'up')
     return weighted
       ? `Up from ${lastWeight} ${unitsOf(latest().state.profile)} last time. You earned it.`

@@ -2,7 +2,7 @@ import { finisher } from './cardio';
 import { daysBetween } from './dates';
 import { PHASE_STARTS, phaseAfter, planCount, stageCount, type PlanDay, type State } from './engine';
 import { rotationFor } from './styles';
-import { EXERCISES, type Exercise } from './exercises';
+import { EXERCISES, isHelp, type Exercise } from './exercises';
 import {
   blockAfter,
   FACTS,
@@ -48,12 +48,30 @@ function startingWeight(exercise: Exercise, profile: Profile) {
   const age = profile.age >= 65 ? 0.7 : profile.age >= 50 ? 0.85 : 1;
   const pounds = load.start * body * sex * age * EXPERIENCE[profile.experience];
   const units = unitsOf(profile);
+  if (load.help) {
+    // What's left to lift is up to them, and the machine takes the rest.
+    const help = round(fromPounds(profile.weightLb - pounds, units), stepOf(exercise, units));
+    return Math.min(help, mostHelp(exercise, profile));
+  }
   return Math.max(lightest(exercise, units), round(fromPounds(pounds, units), stepOf(exercise, units)));
 }
 
 /** Rounds to the nearest step the equipment allows, never below one step. */
 const round = (weight: number, step: number) => Math.max(step, Math.round(weight / step) * step);
 const roundDown = (weight: number, step: number) => Math.max(step, Math.floor(weight / step) * step);
+
+/** A machine that lifted everything would leave nothing to do. */
+const mostHelp = (exercise: Exercise, profile: Profile) =>
+  roundDown(fromPounds(profile.weightLb * 0.8, unitsOf(profile)), stepOf(exercise, unitsOf(profile)));
+
+/** The same exercise at part of the effort, which means more help on a machine that helps. */
+function eased(exercise: Exercise, weight: number, part: number, profile: Profile): number {
+  const step = stepOf(exercise, unitsOf(profile));
+  if (!isHelp(exercise)) return roundDown(weight * part, step);
+  const body = fromPounds(profile.weightLb, unitsOf(profile));
+  const help = Math.ceil((body - (body - weight) * part) / step) * step;
+  return Math.max(weight, Math.min(help, mostHelp(exercise, profile)));
+}
 
 /**
  * How many reps to reach before adding weight. Going from 7.5 to 10 pounds is a third more, so small weights
@@ -118,6 +136,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
   const { load } = exercise;
   const step = stepOf(exercise, unitsOf(state.profile!));
   const weighted = load.kind === 'weight';
+  const help = isHelp(exercise);
   const [lowReps, highReps] = repRange(exercise);
   const startReps = lowReps + 2;
   const most = heaviest(exercise, placeOn(state, day));
@@ -151,12 +170,12 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
       }
       continue;
     }
-    const top = weight >= most ? MOST_REPS : topReps(exercise, weight, step);
+    const top = help ? highReps : weight >= most ? MOST_REPS : topReps(exercise, weight, step);
     const bigJump = top > highReps;
     if (lowest < lowReps) {
       // One rough day is normal. Two in a row, or missing by a lot, means it's too heavy.
       if (++misses >= 2 || lowest <= lowReps - 3) {
-        weight = roundDown(weight * 0.9, step);
+        weight = eased(exercise, weight, 0.9, state.profile!);
         aim = startReps;
         misses = 0;
         why = 'down';
@@ -170,19 +189,19 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
         ? 1
         : 0
       : (lowest >= highReps ? 1 : 0) + (easy ? 1 : 0);
-    if (complete && steps) {
-      weight += step * steps;
+    if (complete && steps && !(help && weight <= step)) {
+      weight = help ? Math.max(step, weight - step * steps) : weight + step * steps;
       aim = bigJump ? lowReps : startReps;
       why = 'up';
     } else if (complete && lowest >= aim) {
-      aim = Math.min(top, lowest + (easy ? 3 : 1));
+      aim = Math.min(top, lowest + (easy ? 3 : 1) * (exercise.walk ? 4 : 1));
     }
   }
 
   const away = lastDay ? longestGap(state.done, lastDay, day) : 0;
   const part = RESTART.find(([days]) => away > days)?.[1];
   if (part && weighted) {
-    weight = roundDown(weight * part, step);
+    weight = eased(exercise, weight, part, state.profile!);
     aim = startReps;
     why = 'break';
   } else if (part && away > LONG_BREAK && aim > load.start) {
@@ -211,20 +230,24 @@ export const minutesOf = (profile: Profile) => profile.minutes ?? 45;
 
 /** True once a bodyweight exercise has been done at its top number without a struggle. */
 function toppedOut(id: string, state: State): boolean {
-  const { load } = EXERCISES[id]!;
-  if (load.kind === 'weight') return false;
+  const exercise = EXERCISES[id]!;
+  const { load } = exercise;
+  if (load.kind === 'weight' && !load.help) return false;
   const last = state.done.findLast((e) => !e.light && e.results.some((r) => r.exercise === id));
   const result = last?.results.find((r) => r.exercise === id);
   return (
     !!result &&
     result.feel !== 'hard' &&
     result.sets.length >= result.plannedSets &&
-    Math.min(...result.sets) >= load.max
+    (load.kind === 'weight'
+      ? result.weight <= stepOf(exercise, unitsOf(state.profile)) &&
+        Math.min(...result.sets) >= repRange(exercise)[1]
+      : Math.min(...result.sets) >= load.max)
   );
 }
 
 /** What could fill a slot here, best first. */
-const usable = (options: string[], state: State) => options.filter((id) => fits(id, placeOf(state.profile!)));
+const usable = (options: string[], state: State) => options.filter((id) => fits(id, state.profile!));
 
 /** Saved as a slot's favorite when someone doesn't want that exercise at all. */
 export const LEAVE_OUT = 'none';
@@ -299,7 +322,7 @@ export function slotsFor(workout: WorkoutId, phase: Phase, profile: Profile, ver
   const slots = planSlots({
     workout,
     phase,
-    place: placeOf(profile),
+    kit: profile,
     focus: profile.focus ?? 'balanced',
     budget,
   });
@@ -353,7 +376,17 @@ export function differences(targets: Target[], workout: WorkoutId, state: State,
     const { id } = t.exercise;
     if (i >= 0 && before.get(t.slot) !== id) found.set(id, t.lastWeight === undefined ? 'new' : 'back');
     else if (t.lastWeight !== undefined && t.weight !== t.lastWeight)
-      found.set(id, t.weight > t.lastWeight ? 'up' : 'down');
+      // Less help is harder, but it isn't a weight going up.
+      found.set(
+        id,
+        isHelp(t.exercise)
+          ? t.weight < t.lastWeight
+            ? 'more'
+            : 'down'
+          : t.weight > t.lastWeight
+            ? 'up'
+            : 'down',
+      );
     else if (t.lastAim !== undefined && t.aim > t.lastAim) found.set(id, 'more');
   }
   return found;
@@ -443,10 +476,9 @@ export function targetsFor(slots: PlannedSlot[], state: State, day: Day, light =
     const slot = slots[i]!;
     const numbers = nextTarget(id, state, day);
     if (light && numbers.exercise.load.kind === 'weight') {
-      const units = unitsOf(state.profile!);
       numbers.weight = Math.max(
-        lightest(numbers.exercise, units),
-        roundDown(numbers.weight * 0.8, stepOf(numbers.exercise, units)),
+        lightest(numbers.exercise, unitsOf(state.profile!)),
+        eased(numbers.exercise, numbers.weight, 0.8, state.profile!),
       );
       numbers.why = 'light';
     }
@@ -470,7 +502,7 @@ export function warmUpSet(
   units: Units,
 ): number | null {
   const { exercise, weight, kind } = targets[index]!;
-  if (index > 1 || kind !== 'main' || exercise.load.kind !== 'weight') return null;
+  if (index > 1 || kind !== 'main' || exercise.load.kind !== 'weight' || isHelp(exercise)) return null;
   const half = Math.max(lightest(exercise, units), roundDown(weight / 2, stepOf(exercise, units)));
   return half < weight ? half : null;
 }

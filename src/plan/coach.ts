@@ -5,7 +5,7 @@ import { BLOCK, blockAfter } from './program';
 import { nextTarget, unitsOf } from './progress';
 import { BALANCE_NAME } from './stretches';
 import type { Day, DoneEvent } from './types';
-import { EXERCISES } from './exercises';
+import { EXERCISES, isHelp, unitOf } from './exercises';
 
 export interface CoachNote {
   text: string;
@@ -142,10 +142,19 @@ export interface Change {
 export function nextChanges(state: State, event: DoneEvent): Change[] {
   return event.results.map((result) => {
     const next = nextTarget(result.exercise, state, event.day);
-    const { name, load } = EXERCISES[result.exercise]!;
+    const exercise = EXERCISES[result.exercise]!;
+    const { name } = exercise;
     const lb = unitsOf(state.profile);
-    const unit = load.kind === 'seconds' ? 'seconds' : 'reps';
+    const unit = unitOf(exercise);
     if (event.light) return { name, text: 'Back to normal next time', direction: 'same' };
+    if (isHelp(exercise) && next.weight !== result.weight)
+      return next.weight < result.weight
+        ? {
+            name,
+            text: `${next.weight} ${lb} of help next time, down from ${result.weight}`,
+            direction: 'up',
+          }
+        : { name, text: `${next.weight} ${lb} of help next time`, direction: 'down' };
     if (next.weight > result.weight)
       return { name, text: `${next.weight} ${lb} next time, up from ${result.weight}`, direction: 'up' };
     if (next.weight < result.weight)

@@ -1,8 +1,19 @@
-export type Gear = 'stack' | 'dumbbell' | 'dumbbells' | 'floor' | 'barbell' | 'kettlebell' | 'bar';
+export type Gear = 'stack' | 'dumbbell' | 'dumbbells' | 'floor' | 'barbell' | 'kettlebell' | 'bar' | 'band';
 
 type Load =
-  /** `start` is a fraction of body weight for a man under 50 who is new to lifting. */
-  | { kind: 'weight'; start: number; step: number; each?: boolean; lower?: boolean; bar?: boolean }
+  /**
+   * `start` is a fraction of body weight for a man under 50 who is new to lifting. With `help`, the weight is how
+   * much a machine takes off, so less is harder, and `start` is still what's left to lift.
+   */
+  | {
+      kind: 'weight';
+      start: number;
+      step: number;
+      each?: boolean;
+      lower?: boolean;
+      bar?: boolean;
+      help?: boolean;
+    }
   | { kind: 'reps'; start: number; step: number; max: number; perSide?: boolean }
   | { kind: 'seconds'; start: number; step: number; max: number; perSide?: boolean };
 
@@ -15,6 +26,8 @@ export interface Exercise {
   load: Load;
   /** Reps are counted on each side. */
   perSide?: boolean;
+  /** Counted in steps walked instead of reps. */
+  walk?: boolean;
   /** The lowest and highest reps for a weighted exercise. 8 to 12 if not set. */
   reps?: [number, number];
   find: string;
@@ -1029,6 +1042,172 @@ const list: Exercise[] = [
     avoid: "Don't kick or swing to get up.",
   },
   {
+    id: 'hip-abduction',
+    name: 'Outer thigh machine',
+    gear: 'stack',
+    muscles: 'Sides of your hips and glutes',
+    load: pin(0.35, { lower: true }),
+    reps: [10, 15],
+    find: 'A seat with pads that go against the outsides of your knees. It is often the same machine as the inner thigh one, and the pads turn around.',
+    steps: [
+      'Sit back with your knees together and the pads on the outsides of your knees.',
+      'Hold the handles by the seat.',
+      'Push your knees apart as far as is comfortable.',
+      'Come back together slowly, without letting the weights touch down.',
+    ],
+    feel: 'The sides of your hips and butt.',
+    avoid: "Don't rock back or bounce to get the weight moving.",
+  },
+  {
+    id: 'hip-adduction',
+    name: 'Inner thigh machine',
+    gear: 'stack',
+    muscles: 'Inner thighs',
+    load: pin(0.35, { lower: true }),
+    reps: [10, 15],
+    find: 'A seat with pads that go against the insides of your knees. A lever or pin sets how wide you start. Pick a width that is only a mild stretch.',
+    steps: [
+      'Sit back with your knees apart and the pads on the insides of your knees.',
+      'Hold the handles by the seat.',
+      'Squeeze your knees together.',
+      'Open slowly until you feel a light stretch.',
+    ],
+    feel: 'The insides of your thighs.',
+    avoid: "Don't start wider than is comfortable, or let the weight pull your legs open fast.",
+  },
+  {
+    id: 'assisted-pull-up',
+    name: 'Assisted pull-up',
+    gear: 'stack',
+    muscles: 'Back and biceps',
+    load: { ...pin(0.5, { step: 10 }), help: true } as Load,
+    find: 'A tall machine with handles up high and a padded platform for your knees. The weight you pick helps push you up, so more weight makes it easier.',
+    steps: [
+      'Set the pin, climb the steps and take hold of the top handles, a bit wider than your shoulders.',
+      'Put one knee on the pad, then the other, and let your arms go straight.',
+      'Drive your elbows down toward your ribs until your chin is level with your hands.',
+      'Lower slowly until your arms are straight.',
+    ],
+    feel: 'The sides of your back and the fronts of your upper arms.',
+    avoid:
+      "Don't step off with both feet at once. Hold on and take one knee off at a time, because the pad springs up.",
+  },
+  {
+    id: 'assisted-dip',
+    name: 'Assisted dip',
+    gear: 'stack',
+    muscles: 'Triceps, chest and shoulders',
+    load: { ...pin(0.5, { step: 10 }), help: true } as Load,
+    find: 'The same machine as the assisted pull-up, using the two low handles beside you. The weight you pick helps push you up, so more weight makes it easier.',
+    steps: [
+      'Set the pin, climb the steps and hold the low handles with straight arms.',
+      'Put one knee on the pad, then the other.',
+      'Lean forward a little and bend your elbows until your upper arms are about level with the floor.',
+      'Push back up until your arms are straight.',
+    ],
+    feel: 'The backs of your arms and the bottom of your chest.',
+    avoid: "Don't go so deep that the fronts of your shoulders hurt.",
+  },
+  {
+    id: 'farmers-carry',
+    name: "Farmer's carry",
+    gear: 'dumbbells',
+    muscles: 'Core, grip and upper back',
+    load: pair(0.15, { lower: true }),
+    walk: true,
+    reps: [28, 48],
+    find: 'Two heavy dumbbells and a clear path. Walk back and forth if the space is short.',
+    steps: [
+      'Stand between the dumbbells, bend your knees and pick them up with a flat back.',
+      'Stand tall with your shoulders back and your arms straight at your sides.',
+      'Walk with short, steady steps. Count every step.',
+      'Set them down the same careful way.',
+    ],
+    feel: 'Your grip, your stomach and the tops of your shoulders.',
+    avoid: "Don't lean to one side or let the dumbbells swing.",
+  },
+  {
+    id: 'cable-twist',
+    name: 'Cable twist',
+    gear: 'stack',
+    muscles: 'Sides of your core',
+    load: pin(0.07),
+    perSide: true,
+    find: 'A cable set to chest height with a single handle.',
+    steps: [
+      'Stand side-on to the cable and hold the handle with both hands. Step away until the weight lifts.',
+      'Hold your arms out in front of you, nearly straight, and turn toward the machine.',
+      'Turn your chest away from the machine, letting your hands follow.',
+      'Turn back slowly. Finish all reps, then face the other way.',
+    ],
+    feel: 'The sides of your stomach.',
+    avoid: "Don't pull with your arms. Your hands stay in front of your chest the whole time.",
+  },
+  {
+    id: 'band-row',
+    name: 'Band row',
+    gear: 'band',
+    muscles: 'Upper back and biceps',
+    load: { kind: 'reps', start: 12, step: 1, max: 20 },
+    find: 'A long resistance band, with or without handles. Check it for cracks first.',
+    steps: [
+      'Sit on the floor with your legs out and loop the band around the middle of both feet.',
+      'Hold an end in each hand, arms straight, and sit tall.',
+      'Pull your hands to your ribs, squeezing your shoulder blades together.',
+      'Let them go back slowly.',
+    ],
+    feel: 'Between your shoulder blades and the fronts of your upper arms.',
+    avoid: "Don't point your toes away, or the band can slip off and snap back.",
+  },
+  {
+    id: 'band-pulldown',
+    name: 'Band pulldown',
+    gear: 'band',
+    muscles: 'Upper back and biceps',
+    load: { kind: 'reps', start: 12, step: 1, max: 20 },
+    find: 'A long band and a door anchor, the small strap that comes with most band sets. Put it over the top of a door that closes toward you, shut it and lock it. Tug hard to test it.',
+    steps: [
+      'Kneel facing the door and hold an end in each hand, arms up.',
+      'Lean back very slightly and keep your chest up.',
+      'Pull your elbows down toward your ribs until your hands are by your shoulders.',
+      'Let your arms go up slowly until they are straight.',
+    ],
+    feel: 'The sides of your back.',
+    avoid: "Don't use a door that someone might open.",
+  },
+  {
+    id: 'band-pull-apart',
+    name: 'Band pull-apart',
+    gear: 'band',
+    muscles: 'Backs of your shoulders and upper back',
+    load: { kind: 'reps', start: 10, step: 1, max: 20 },
+    find: 'A light resistance band.',
+    steps: [
+      'Hold the band in front of your chest with your hands about shoulder-width and palms down.',
+      'Keep your arms nearly straight.',
+      'Pull your hands apart until the band is close to your chest.',
+      'Come back slowly. Hold the band closer to the middle to make it harder.',
+    ],
+    feel: 'The backs of your shoulders and between your shoulder blades.',
+    avoid: "Don't shrug or arch your back.",
+  },
+  {
+    id: 'band-curl',
+    name: 'Band curl',
+    gear: 'band',
+    muscles: 'Biceps',
+    load: { kind: 'reps', start: 12, step: 1, max: 20 },
+    find: 'A long resistance band, with or without handles.',
+    steps: [
+      'Stand on the middle of the band with both feet and hold an end in each hand, palms forward.',
+      'Keep your elbows by your ribs.',
+      'Curl your hands up toward your shoulders.',
+      'Lower slowly until your arms are straight.',
+    ],
+    feel: 'The fronts of your upper arms.',
+    avoid: "Don't step off the band while it's stretched.",
+  },
+  {
     id: 'kb-swing',
     name: 'Kettlebell swing',
     gear: 'kettlebell',
@@ -1153,6 +1332,13 @@ export const VIDEOS: Record<string, { id: string; by: string }> = {
 
 export const videoSearch = (exercise: Exercise) =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} proper form for beginners`)}`;
+
+/** True when the weight is how much a machine helps, so less is harder. */
+export const isHelp = (exercise: Exercise) => exercise.load.kind === 'weight' && !!exercise.load.help;
+
+/** What one set is counted in. */
+export const unitOf = (exercise: Exercise) =>
+  exercise.load.kind === 'seconds' ? 'seconds' : exercise.walk ? 'steps' : 'reps';
 
 export const isPerSide = (exercise: Exercise) =>
   exercise.perSide || (exercise.load.kind !== 'weight' && exercise.load.perSide) || false;

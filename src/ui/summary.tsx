@@ -2,7 +2,7 @@ import { workoutName, workoutText } from '../plan/styles';
 import { nextChanges } from '../plan/coach';
 import { addDays } from '../plan/dates';
 import { planDays } from '../plan/engine';
-import { EXERCISES } from '../plan/exercises';
+import { EXERCISES, isHelp, unitOf } from '../plan/exercises';
 import { unitsOf } from '../plan/progress';
 import { asHeavyAs, finishPraise, streak, totalLifted, workoutBests, type Best } from '../plan/rewards';
 import { toPounds } from '../plan/units';
@@ -13,9 +13,10 @@ import { Burst, CountUp, Plate } from './celebrate';
 import { inText } from './change-plans';
 
 export function bestText({ exercise, kind, value, before }: Best): string {
-  const { name, load } = EXERCISES[exercise]!;
-  const unit =
-    kind === 'weight' ? unitsOf(latest().state.profile) : load.kind === 'seconds' ? 'seconds' : 'reps';
+  const { name } = EXERCISES[exercise]!;
+  const unit = kind === 'weight' ? unitsOf(latest().state.profile) : unitOf(EXERCISES[exercise]!);
+  if (kind === 'weight' && isHelp(EXERCISES[exercise]!))
+    return `${name}: ${value} ${unit} of help, down from ${before}`;
   return `${name}: ${value} ${unit}, up from ${before}`;
 }
 

@@ -16,6 +16,7 @@ import {
   type Target,
 } from '../plan/progress';
 import type { Profile } from '../plan/types';
+import { isHelp } from '../plan/exercises';
 import { fromPounds } from '../plan/units';
 import { streak, weekSummary } from '../plan/rewards';
 import { record, setSettings, setTour, useApp } from '../store';
@@ -515,6 +516,7 @@ export function TargetList(props: {
         const { exercise, sets, aim, weight, lastWeight, lastAim } = target;
         const change = props.different?.get(exercise.id);
         const by = weight - (lastWeight ?? weight);
+        const help = isHelp(exercise);
         return (
           <li key={exercise.id}>
             <button onClick={() => props.onOpen(target)}>
@@ -525,13 +527,18 @@ export function TargetList(props: {
                   {change === 'new' && <b class="fresh">New. </b>}
                   {change === 'back' && <b class="fresh">Back again. </b>}
                   {sets} sets of {formatAim(exercise, aim)}
-                  {change === 'more' && <b class="fresh">, up from {lastAim}</b>}
+                  {change === 'more' && !help && <b class="fresh">, up from {lastAim}</b>}
                 </small>
               </span>
               {exercise.load.kind === 'weight' && (
                 <strong>
                   {formatWeight(exercise, weight)}
-                  {(change === 'up' || change === 'down') && (
+                  {help && !!by && (
+                    <small class={by < 0 ? 'up' : ''}>
+                      {Math.abs(by)} {unitsOf(state.profile)} {by < 0 ? 'less' : 'more'}
+                    </small>
+                  )}
+                  {!help && (change === 'up' || change === 'down') && (
                     <small class={change}>
                       {change} {Math.round(Math.abs(by) * 10) / 10} {unitsOf(state.profile)}
                     </small>

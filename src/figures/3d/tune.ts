@@ -2,7 +2,8 @@
 // palms face. Everything else comes from the flat drawing of the same exercise.
 
 /** Over is palms away or down, under is palms toward you or up, and in is palms facing each other. */
-export type Hold = 'over' | 'under' | 'in' | 'flat' | 'loose' | 'cup' | 'raise' | 'front' | 'side' | 'w';
+export type Hold =
+  'over' | 'under' | 'in' | 'flat' | 'loose' | 'cup' | 'raise' | 'front' | 'side' | 'w' | 'apart';
 
 /** Where a hand rests on the body: on the hip, hanging at the side, across the chest, on the front knee, up
  * against a door frame, or clasped behind a thigh. */
@@ -59,6 +60,14 @@ export interface Tune {
   shoulderPads?: boolean;
   /** Tall frames stand in pairs, this far from the middle. */
   pair?: number;
+  /** The knee pad follows the body up and down. */
+  platform?: boolean;
+  /** How wide a door is. */
+  door?: number;
+  /** The hands push down on something beside the body, instead of hanging from it. */
+  below?: boolean;
+  /** Degrees the chest turns, at the start and the far end. */
+  twist?: [number, number];
   /** Meters from the middle to the table edge the hands hold. */
   edge?: number;
   /** How far to one side, and forward, a door frame stands. */
@@ -135,6 +144,8 @@ export const TUNE: Record<string, Tune> = {
     wide: 1.0,
     view: 36,
   },
+  'hip-abduction': { view: 48 },
+  'hip-adduction': { view: 16 },
   'kb-swing': { hold: 'over', hands: 0.06, elbows: 0.15, toes: 12, handle: 0.22, view: 128, feet: 0.235 },
   'machine-calf-raise': {
     tall: true,
@@ -204,6 +215,16 @@ export const TUNE: Record<string, Tune> = {
     feet: 0.16,
     view: 84,
   },
+  'assisted-dip': {
+    hold: 'in',
+    hands: 0.29,
+    elbows: 0.15,
+    anchor: 'hands',
+    below: true,
+    platform: true,
+    feet: 0.1,
+    view: 60,
+  },
   'chest-fly': { pad: [0, -0.042], hold: 'front' },
   'lateral-raise': { hold: 'raise' },
   'cable-lateral-raise': { forward: 0.28, hold: 'raise' },
@@ -218,6 +239,19 @@ export const TUNE: Record<string, Tune> = {
   'lat-pulldown': { hold: 'over', hands: [0.33, 0.33], elbows: 0.6, handle: 1.05, feet: 0.15, view: 128 },
   'straight-arm-pulldown': { hold: 'over', hands: 0.2, elbows: 0.25, handle: 0.55, feet: 0.12, view: 78 },
   'pull-up': { hold: 'over', hands: 0.29, elbows: 0.6, handle: 1.1, anchor: 'hands', feet: 0.08, view: 118 },
+  'assisted-pull-up': {
+    hold: 'over',
+    hands: 0.29,
+    elbows: 0.6,
+    anchor: 'hands',
+
+    feet: 0.1,
+    view: 118,
+  },
+  'band-row': { hold: 'in', hands: 0.16, elbows: 0.2, feet: 0.08, view: 60 },
+  'band-pulldown': { door: 0.8, hold: 'in', hands: [0.2, 0.27], elbows: 0.45, feet: 0.12, view: 118 },
+  'band-pull-apart': { hold: 'apart' },
+  'band-curl': { hold: 'under', elbows: 0.05, feet: 0.11, view: 40, hands: 0.24 },
   'table-row': {
     edge: 0.26,
     rise: [0.08, 0.02],
@@ -245,6 +279,8 @@ export const TUNE: Record<string, Tune> = {
   'cable-curl': { ahead: [0.05, 0], hold: 'under', hands: 0.19, elbows: 0.05, handle: 0.55, feet: 0.11 },
 
   // Middle
+  'farmers-carry': { hold: 'in', hands: 0.28, elbows: 0.1, feet: 0.07, toes: 4, view: 40 },
+  'cable-twist': { twist: [-48, 42], hold: 'raise', view: 14 },
   'dead-bug': { rise: [-0.03, -0.03], straight: true, hold: 'loose', hands: 0.18, elbows: 0.1, feet: 0.11 },
   'bird-dog': { straight: true, ...kneeling, hands: 0.16 },
   'reverse-crunch': { ...supine, feet: 0.08 },

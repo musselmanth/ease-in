@@ -1,7 +1,7 @@
 import { heartGoal, FULL_GOAL, weekHeartMinutes } from './cardio';
 import { addDays, daysBetween } from './dates';
 import { weekStart, type State } from './engine';
-import { EXERCISES, isPerSide } from './exercises';
+import { EXERCISES, isHelp, isPerSide } from './exercises';
 import { placeOn, repRange, unitsOf } from './progress';
 import { toPounds } from './units';
 import type { Day, DoneEvent, Result } from './types';
@@ -23,13 +23,16 @@ interface Record_ {
 
 type Numbers = Pick<Result, 'exercise' | 'weight' | 'sets'>;
 
+/** More weight is harder, except on a machine that helps. */
+const harder = (exercise: string, a: number, b: number) => (isHelp(EXERCISES[exercise]!) ? a < b : a > b);
+
 /** The record after one more result. Only the heaviest weight done for a full set counts. */
 function withResult(best: Record_ | null, r: Numbers): Record_ | null {
   const weighted = EXERCISES[r.exercise]!.load.kind === 'weight';
   const low = repRange(EXERCISES[r.exercise]!)[0];
   for (const reps of r.sets) {
     if (weighted && reps < low) continue;
-    if (!best || r.weight > best.weight || (r.weight === best.weight && reps > best.reps))
+    if (!best || harder(r.exercise, r.weight, best.weight) || (r.weight === best.weight && reps > best.reps))
       best = { weight: r.weight, reps };
   }
   return best;
@@ -51,7 +54,7 @@ export function setBest(earlier: DoneEvent[], exercise: string, weight: number, 
 function beats(record: Record_ | null, exercise: string, weight: number, reps: number): Best | null {
   if (!record) return null;
   const weighted = EXERCISES[exercise]!.load.kind === 'weight';
-  if (weighted && weight > record.weight && reps >= repRange(EXERCISES[exercise]!)[0])
+  if (weighted && harder(exercise, weight, record.weight) && reps >= repRange(EXERCISES[exercise]!)[0])
     return { exercise, kind: 'weight', value: weight, before: record.weight };
   if (weight === record.weight && reps > record.reps)
     return { exercise, kind: 'reps', value: reps, before: record.reps };
@@ -88,7 +91,8 @@ const bestCounts = (state: State) => {
 export function totalLifted(results: Pick<Result, 'exercise' | 'weight' | 'sets'>[]): number {
   return results.reduce((sum, r) => {
     const exercise = EXERCISES[r.exercise];
-    if (!exercise || exercise.load.kind !== 'weight') return sum;
+    // Carries count steps, and a machine's help isn't weight they lifted.
+    if (!exercise || exercise.load.kind !== 'weight' || exercise.walk || isHelp(exercise)) return sum;
     const times = (exercise.load.each ? 2 : 1) * (isPerSide(exercise) ? 2 : 1);
     return sum + r.weight * times * r.sets.reduce((a, b) => a + b, 0);
   }, 0);

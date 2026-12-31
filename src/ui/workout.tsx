@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { phaseAfter, planCount, stageCount, type State } from '../plan/engine';
-import { EXERCISES } from '../plan/exercises';
+import { EXERCISES, isHelp, unitOf } from '../plan/exercises';
 import { customSlots } from '../plan/library';
 import { similar, WARM_UP_MINUTES } from '../plan/program';
 import {
@@ -187,9 +187,9 @@ export function WorkoutScreen({ session }: { session: Session }) {
             picked={items.map((i) => i.exercise)}
             onPick={(id) => {
               if (items.some((i) => i.exercise === id)) return;
-              const { place } = placeOn(state, session.day);
+              const kit = placeOn(state, session.day);
               const [target] = targetsFor(
-                customSlots([{ exercise: id, sets: 2 }], (e) => similar(e, place)),
+                customSlots([{ exercise: id, sets: 2 }], (e) => similar(e, kit)),
                 state,
                 session.day,
               );
@@ -338,10 +338,14 @@ function ExerciseStep(props: {
       {lastTime && (
         <p class="last-time">
           Last time: {weighted && `${formatWeight(exercise, lastTime.weight)}, `}
-          {lastTime.sets.join(', ')} {load.kind === 'seconds' ? 'seconds' : 'reps'}
+          {lastTime.sets.join(', ')} {unitOf(exercise)}
         </p>
       )}
-      {weighted && lastTime && item.weight >= lastTime.weight * 2 && item.weight > lastTime.weight + 20 ? (
+      {weighted &&
+      !isHelp(exercise) &&
+      lastTime &&
+      item.weight >= lastTime.weight * 2 &&
+      item.weight > lastTime.weight + 20 ? (
         <p class="problem" role="alert">
           That's at least double last time. Check that it's what you meant.
         </p>
@@ -373,10 +377,10 @@ function ExerciseStep(props: {
                 <b>{formatAim(exercise, done)}</b>
               ) : current ? (
                 <Stepper
-                  label={load.kind === 'seconds' ? 'seconds' : 'reps'}
+                  label={unitOf(exercise)}
                   value={item.reps}
                   text={formatAim(exercise, item.reps)}
-                  step={load.kind === 'seconds' ? 5 : 1}
+                  step={load.kind === 'seconds' ? 5 : exercise.walk ? 2 : 1}
                   min={load.kind === 'seconds' ? 5 : 1}
                   onChange={(reps) => update({ reps })}
                 />

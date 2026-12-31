@@ -6,6 +6,7 @@ import { ALL_SLOTS, countSets, FACTS, fits, similar } from '../src/plan/program'
 import { platesFor } from '../src/plan/units';
 import {
   cardioFor,
+  nextTarget,
   pairedMinutes,
   pairUp,
   slotsFor,
@@ -14,6 +15,7 @@ import {
   workoutTargets,
 } from '../src/plan/progress';
 import { CIRCUITS, circuitSteps, customSlots, LIBRARY, libraryTargets } from '../src/plan/library';
+import { setBest, totalLifted } from '../src/plan/rewards';
 import { stretchSteps } from '../src/plan/stretches';
 import { rotationFor } from '../src/plan/styles';
 import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
@@ -45,22 +47,28 @@ function stateWith(profile: Partial<Profile>, workouts = 0, ...events: NewEvent[
 const rotation = (phase: Phase): WorkoutId[] => (phase === 1 ? ['A', 'B'] : ['A', 'B', 'C']);
 
 const PLACES = ['gym', 'dumbbells', 'none'] as const;
+/** Every place, and the ones at home with bands too. */
+const KITS = [
+  ...PLACES.map((place) => ({ place, bands: undefined, kit: place as string })),
+  { place: 'dumbbells', bands: true, kit: 'dumbbells and bands' },
+  { place: 'none', bands: true, kit: 'just bands' },
+] as const;
 const TIMES = [30, 45, 60] as const;
 const FOCUSES = ['balanced', 'arms', 'chest', 'back', 'legs', 'core'] as const;
 
 describe('splits', () => {
   for (const style of ['split', 'ppl'] as const)
-    for (const place of PLACES)
+    for (const { place, bands, kit } of KITS)
       for (const minutes of TIMES)
         for (const focus of FOCUSES)
-          it(`covers the body: ${style}, ${place}, ${minutes} minutes, ${focus}`, () => {
-            const state = stateWith({ style, place, minutes, focus }, 20);
+          it(`covers the body: ${style}, ${kit}, ${minutes} minutes, ${focus}`, () => {
+            const state = stateWith({ style, place, bands, minutes, focus }, 20);
             const rotation = rotationFor(state.profile!, 3);
             const all = rotation.map((w) => {
               const targets = workoutTargets(w, 3, state, DAY);
               const ids = targets.map((t) => t.exercise.id);
               expect(new Set(ids).size, `${w} repeats an exercise`).toBe(ids.length);
-              for (const id of ids) expect(fits(id, place), id).toBe(true);
+              for (const id of ids) expect(fits(id, { place, bands }), id).toBe(true);
               expect(targets.length, w).toBeGreaterThanOrEqual(3);
               const cardio = cardioFor(w, 3, state.profile!);
               expect(workoutMinutes(targets, cardio.minutes), w).toBeLessThanOrEqual(minutes + 5);
@@ -91,17 +99,17 @@ describe('program', () => {
     for (const { harder } of Object.values(FACTS)) if (harder) expect(EXERCISES[harder]).toBeDefined();
   });
 
-  for (const place of PLACES)
+  for (const { place, bands, kit } of KITS)
     for (const minutes of TIMES)
       for (const focus of FOCUSES)
-        it(`covers the body: ${place}, ${minutes} minutes, ${focus}`, () => {
+        it(`covers the body: ${kit}, ${minutes} minutes, ${focus}`, () => {
           for (const phase of [1, 2, 3] as const) {
-            const state = stateWith({ place, minutes, focus }, START[phase]);
+            const state = stateWith({ place, bands, minutes, focus }, START[phase]);
             const items = rotation(phase).flatMap((w) => {
               const targets = workoutTargets(w, phase, state, DAY);
               const ids = targets.map((t) => t.exercise.id);
               expect(new Set(ids).size, `${w} repeats an exercise`).toBe(ids.length);
-              for (const id of ids) expect(fits(id, place), id).toBe(true);
+              for (const id of ids) expect(fits(id, { place, bands }), id).toBe(true);
               expect(targets.length).toBeGreaterThanOrEqual(5);
               const total = workoutMinutes(targets, cardioFor(w, phase, state.profile!).minutes);
               expect(total).toBeLessThanOrEqual(Math.max(minutes, 30));
@@ -310,11 +318,11 @@ describe('library', () => {
       for (const w of LIBRARY) {
         const ids = libraryTargets(w, state, DAY)?.map((t) => t.exercise.id) ?? [];
         expect(new Set(ids).size, w.id).toBe(ids.length);
-        for (const id of ids) expect(fits(id, place), `${w.id} ${id}`).toBe(true);
+        for (const id of ids) expect(fits(id, { place }), `${w.id} ${id}`).toBe(true);
       }
     }
     for (const c of CIRCUITS) {
-      for (const id of c.moves) expect(fits(id, c.needs), id).toBe(true);
+      for (const id of c.moves) expect(fits(id, { place: c.needs }), id).toBe(true);
       expect(circuitSteps(c)).toHaveLength(2 * c.rounds * c.moves.length);
     }
   });
@@ -334,7 +342,7 @@ describe('library', () => {
   });
   it('keeps the exercises someone chose, even with barbells on', () => {
     const state = stateWith({ barbells: true }, 6);
-    const slots = customSlots([{ exercise: 'kb-swing', sets: 2 }], (id) => similar(id, 'gym'));
+    const slots = customSlots([{ exercise: 'kb-swing', sets: 2 }], (id) => similar(id, {}));
     expect(targetsFor(slots, state, DAY)[0]!.exercise.id).toBe('kb-swing');
   });
   it('uses barbells when asked, never below the empty bar', () => {
@@ -401,5 +409,81 @@ describe('videos', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[\w-]{11}$/);
     for (const id of Object.keys(VIDEOS)) expect(EXERCISES[id], id).toBeDefined();
+  });
+});
+
+describe('machines that help, carries and bands', () => {
+  const did = (
+    exercise: string,
+    weight: number,
+    reps: number,
+    feel: 'easy' | 'good' | 'hard' = 'good',
+    day = '2026-12-30',
+  ): NewEvent => ({
+    type: 'done',
+    day,
+    workout: 'A',
+    cardio: false,
+    results: [{ exercise, weight, aim: 10, plannedSets: 2, sets: [reps, reps], feel }],
+  });
+  const next = (...events: NewEvent[]) => nextTarget('assisted-pull-up', stateWith({}, 0, ...events), DAY);
+
+  it('start with enough help for the person', () => {
+    expect(next().weight).toBe(100);
+    const small = nextTarget('assisted-pull-up', stateWith({ sex: 'female', weightLb: 130 }), DAY).weight;
+    expect(small).toBeGreaterThanOrEqual(90);
+    expect(small).toBeLessThanOrEqual(104);
+  });
+  it('take help away as someone gets stronger, and give it back when it is too much', () => {
+    expect(next(did('assisted-pull-up', 100, 12))).toMatchObject({ weight: 90, why: 'up' });
+    expect(next(did('assisted-pull-up', 100, 10))).toMatchObject({ weight: 100, aim: 11 });
+    expect(next(did('assisted-pull-up', 100, 4, 'hard')).weight).toBeGreaterThan(100);
+    // Never all of it, and never less than the pin allows.
+    expect(next(did('assisted-pull-up', 160, 2, 'hard')).weight).toBeLessThanOrEqual(160);
+    expect(next(did('assisted-pull-up', 10, 12, 'easy')).weight).toBe(10);
+  });
+  it('give more help after a break and on a light day', () => {
+    expect(next(did('assisted-pull-up', 60, 10, 'good', '2026-12-05')).weight).toBeGreaterThan(60);
+    const state = stateWith({ style: 'split' }, 0, {
+      type: 'prefer',
+      day: DAY,
+      slot: 'U1-pulldown',
+      exercise: 'assisted-pull-up',
+    });
+    const find = (version: 'full' | 'light') =>
+      workoutTargets('upper1', 2, state, DAY, version).find((t) => t.exercise.id === 'assisted-pull-up')!
+        .weight;
+    expect(find('light')).toBeGreaterThan(find('full'));
+  });
+  it('lead to real pull-ups', () => {
+    const state = stateWith({}, 0, did('assisted-pull-up', 10, 12));
+    const slots = [{ id: 'x', kind: 'main' as const, options: ['assisted-pull-up'], sets: 2 }];
+    expect(targetsFor(slots, state, DAY)[0]!.exercise.id).toBe('pull-up');
+  });
+  it('count less help as a personal best, and never as weight lifted', () => {
+    const earlier = stateWith({}, 0, did('assisted-pull-up', 100, 10)).done;
+    expect(setBest(earlier, 'assisted-pull-up', 90, 8)).toMatchObject({
+      kind: 'weight',
+      value: 90,
+      before: 100,
+    });
+    expect(setBest(earlier, 'assisted-pull-up', 110, 12)).toBeNull();
+    expect(totalLifted([{ exercise: 'assisted-pull-up', weight: 100, sets: [10] }])).toBe(0);
+    expect(totalLifted([{ exercise: 'farmers-carry', weight: 50, sets: [40] }])).toBe(0);
+  });
+  it('make carries longer before heavier', () => {
+    const state = stateWith({}, 0, did('farmers-carry', 30, 32));
+    expect(nextTarget('farmers-carry', state, DAY)).toMatchObject({ weight: 30, aim: 36 });
+    expect(nextTarget('farmers-carry', stateWith({}, 0, did('farmers-carry', 30, 60)), DAY).weight).toBe(35);
+  });
+  it('only use bands when someone has them', () => {
+    const names = (bands?: boolean) =>
+      (['A', 'B', 'C'] as const).flatMap((w) =>
+        workoutTargets(w, 3, stateWith({ place: 'none', bands, minutes: 60 }, 20), DAY).map(
+          (t) => t.exercise.id,
+        ),
+      );
+    expect(names().filter((id) => id.startsWith('band-'))).toEqual([]);
+    expect(names(true)).toEqual(expect.arrayContaining(['band-row', 'band-pulldown', 'band-curl']));
   });
 });

@@ -131,6 +131,9 @@ export type Muscle =
   | 'quads'
   | 'hamstrings'
   | 'glutes'
+  /** The insides of the thighs and the outsides of the hips, which only show from the front. */
+  | 'innerThighs'
+  | 'outerHips'
   | 'chest'
   | 'upperBack'
   | 'lowerBack'
@@ -294,6 +297,14 @@ export function FrontBody(props: {
             <path class="sole" d="M-13 11H13V16H-13Z" />
           </g>
           <path class="shorts" d={outline('thighFront', hips[i], pose.knees[i], 0, 0.6, 2)} />
+          <g class="muscles" style={{ opacity: glow(effort) }}>
+            {muscles.includes('innerThighs') && (
+              <path d={muscle('thighFront', hips[i], pose.knees[i], i ? 'back' : 'front', 0.1, 0.95, 0.9)} />
+            )}
+            {muscles.includes('outerHips') && (
+              <path d={muscle('thighFront', hips[i], pose.knees[i], i ? 'front' : 'back', -0.05, 0.5, 0.9)} />
+            )}
+          </g>
         </g>
       ))}
       <path class="shirt" d={outline('torsoFront', neck, hip, 0, 0.96)} />

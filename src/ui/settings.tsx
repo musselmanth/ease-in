@@ -61,7 +61,11 @@ export function SettingsScreen({ open }: { open?: Page }) {
       <h1>Settings</h1>
       <h2>Your plan</h2>
       <ul class="menu">
-        {item('Where you work out', PLACE_LABEL[placeOf(profile)], 'place')}
+        {item(
+          'Where you work out',
+          PLACE_LABEL[placeOf(profile)] + (profile.bands && placeOf(profile) !== 'gym' ? ', with bands' : ''),
+          'place',
+        )}
         {item('Workout length', `${minutesOf(profile)} min`, 'minutes')}
         {item('Plan style', STYLES[styleFor(profile, 2)].name, 'style')}
         {item('Your week', lifting, 'week')}
@@ -314,6 +318,7 @@ const KIT: { name: string; has: (e: Exercise) => boolean }[] = [
   { name: 'Machines', has: (e) => e.gear === 'stack' && !/\bcable\b/i.test(e.find) },
   { name: 'Dumbbells', has: (e) => e.gear === 'dumbbell' || e.gear === 'dumbbells' },
   { name: 'Barbells', has: (e) => e.gear === 'barbell' },
+  { name: 'Bands', has: (e) => e.gear === 'band' },
   { name: 'Other', has: (e) => e.gear === 'bar' || e.gear === 'kettlebell' },
 ];
 
@@ -323,7 +328,7 @@ function Equipment({ onClose }: { onClose: () => void }) {
     if (state.missing.has(exercise) !== missing) record({ type: 'equipment', day: today, exercise, missing });
   };
   const here = Object.values(EXERCISES)
-    .filter((e) => e.gear !== 'floor' && fits(e.id, placeOf(state.profile!)))
+    .filter((e) => e.gear !== 'floor' && fits(e.id, state.profile!))
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <Sheet title="Equipment" onClose={onClose}>

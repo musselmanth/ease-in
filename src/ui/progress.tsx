@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { addDays, formatDay } from '../plan/dates';
 import { planDays, weekStart, type State } from '../plan/engine';
-import { EXERCISES } from '../plan/exercises';
+import { EXERCISES, isHelp, unitOf } from '../plan/exercises';
 import { countSets, MUSCLES, type MuscleGroup } from '../plan/program';
 import { unitsOf, workoutTargets } from '../plan/progress';
 import { asHeavyAs, badges, streak, totalLifted, type BadgeState } from '../plan/rewards';
@@ -36,7 +36,11 @@ function histories(state: State) {
 
 const unit = (id: string) => {
   const { load } = EXERCISES[id]!;
-  return load.kind === 'weight' ? unitsOf(latest().state.profile) : load.kind === 'seconds' ? 'sec' : 'reps';
+  return load.kind === 'weight'
+    ? unitsOf(latest().state.profile)
+    : load.kind === 'seconds'
+      ? 'sec'
+      : unitOf(EXERCISES[id]!);
 };
 
 /** Enough to see without scrolling forever. The ones done most come first. */
@@ -164,9 +168,11 @@ export function ProgressScreen() {
                         <small>
                           {points.length === 1
                             ? 'Done once'
-                            : to > from
-                              ? `Up ${+(to - from).toFixed(1)} ${unit(id)} since you started`
-                              : `${points.length} times`}
+                            : isHelp(EXERCISES[id]!) && to < from
+                              ? `${+(from - to).toFixed(1)} ${unit(id)} less help since you started`
+                              : to > from && !isHelp(EXERCISES[id]!)
+                                ? `Up ${+(to - from).toFixed(1)} ${unit(id)} since you started`
+                                : `${points.length} times`}
                         </small>
                       </span>
                       {points.length > 1 && <Spark points={points} />}

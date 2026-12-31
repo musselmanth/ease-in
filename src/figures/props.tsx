@@ -84,6 +84,16 @@ export function Seat({ hip, back }: { hip: Point; back?: Point }) {
   );
 }
 
+/** A stretchy band. Its ends follow the hands. */
+export const Band = ({ from, to }: { from: Point; to: Point }) => (
+  <path class="band" d={`M${n(from[0])} ${n(from[1])}L${n(to[0])} ${n(to[1])}`} />
+);
+
+/** A pad on a lever that presses against one side of a knee, seen from the front. */
+export const KneePad = ({ at, side }: { at: Point; side: 1 | -1 }) => (
+  <rect class="pad" x={n(at[0] + side * 21 - 6)} y={n(at[1] - 24)} width="12" height="40" rx="6" />
+);
+
 export const Mat = ({ from, to }: { from: number; to: number }) => (
   <rect class="mat" x={from} y={FLOOR - 1} width={to - from} height="6" rx="3" />
 );

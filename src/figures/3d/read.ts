@@ -3,12 +3,14 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { Bar, Plates, Rack } from '../barbell';
 import { Body, FrontBody, type FrontPose, type Point, type Pose } from '../body';
-import { Bench, Boom, Cable, Dumbbell, Grip, Line, Seat, Stack } from '../props';
+import { Band, Bench, Boom, Cable, Dumbbell, Grip, KneePad, Line, Seat, Stack } from '../props';
 import type { Scene } from '../scene';
 
 export type Part =
   | { kind: 'stack'; x: number; lift: number; top: number }
   | { kind: 'cable'; from: Point; to: Point }
+  | { kind: 'band'; from: Point; to: Point }
+  | { kind: 'kneepad'; at: Point; side: 1 | -1 }
   | { kind: 'boom'; from: number; to: number; y: number }
   | { kind: 'grip'; at: Point }
   | { kind: 'dumbbell'; at: Point; turn?: number }
@@ -86,6 +88,8 @@ export function read(scene: Scene, p: number): Reading {
     if (type === Stack)
       return add({ kind: 'stack', x: props.x + dx, lift: props.lift, top: props.top ?? 60 });
     if (type === Cable) return add({ kind: 'cable', from: at(props.from), to: at(props.to) });
+    if (type === Band) return add({ kind: 'band', from: at(props.from), to: at(props.to) });
+    if (type === KneePad) return add({ kind: 'kneepad', at: at(props.at), side: props.side });
     if (type === Boom) return add({ kind: 'boom', from: props.from, to: props.to, y: props.y });
     if (type === Grip) return add({ kind: 'grip', at: at(props.at) });
     if (type === Dumbbell) return add({ kind: 'dumbbell', at: at(props.at), turn: props.turn });

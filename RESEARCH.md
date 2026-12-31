@@ -82,11 +82,15 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 | Shoulders  | Shoulder press (B), lateral raise (A, C), face pull (B)                    |
 | Arms       | Triceps pushdown (A), curl (B), hammer curl (C), plus every press and pull |
 | Calves     | Calf raise (A, B or C, as time allows)                                     |
+| Hips       | Inner and outer thigh machines (some blocks, as time allows)               |
 | Core       | One hold, one crunch and one twist-resisting exercise across A, B and C    |
 
 ## Choices that are judgment, not science
 
 - **Starting weights.** Light estimates from body weight, sex, age and experience.
+- **Assisted pull-ups and dips.** The machine's weight is help, so it goes down as someone gets stronger, and up after a break or a set that was too much. At the least help, real pull-ups come next.
+- **Carries.** Counted in steps, which are easier to count than distance. Steps go up first, then weight.
+- **Bands.** The app can't know how strong someone's band is, so it asks for more reps and then a thicker band, not a weight. They mostly fill in pulling at home, which is hard to train without equipment.
 - **Step sizes, the 18-workout rotation, and the lighter restart after a break.** Common coaching practice.
 - **How fast heart minutes build.** 15 minutes more for each active week in the last 8, up to 150.
 

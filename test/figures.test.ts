@@ -23,7 +23,8 @@ describe('animations', () => {
       const total = scene.phases.reduce((sum, phase) => sum + phase.seconds, 0);
       for (let t = 0; t < total * 2; t += 1 / 60) {
         const [a, b] = [frameAt(scene, t), frameAt(scene, t + 1 / 60)];
-        expect(Math.abs(a.position - b.position), `${id} at ${t}`).toBeLessThan(0.03);
+        const jump = Math.abs(a.position - b.position);
+        expect(Math.min(jump, Math.abs(jump - (scene.cycle ?? 9))), `${id} at ${t}`).toBeLessThan(0.03);
       }
     }
   });

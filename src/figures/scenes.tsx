@@ -1,5 +1,6 @@
 import * as bar from './barbell';
 import * as core from './core';
+import * as fresh from './new-lifts';
 import * as more from './more-lifts';
 import * as legs from './legs';
 import { legPress, romanianDeadlift } from './press-and-hinge';
@@ -73,6 +74,16 @@ export const SCENES: Record<string, Scene> = {
   'hip-thrust': bar.hipThrust,
   'pull-up': bar.pullUp,
   'kb-swing': bar.kettlebellSwing,
+  'hip-abduction': fresh.hipAbduction,
+  'hip-adduction': fresh.hipAdduction,
+  'assisted-pull-up': fresh.assistedPullUp,
+  'assisted-dip': fresh.assistedDip,
+  'farmers-carry': fresh.farmersCarry,
+  'cable-twist': fresh.cableTwist,
+  'band-row': fresh.bandRow,
+  'band-pulldown': fresh.bandPulldown,
+  'band-pull-apart': fresh.bandPullApart,
+  'band-curl': fresh.bandCurl,
   'mountain-climber': bar.mountainClimber,
   'high-knees': bar.highKnees,
   'wall-sit': bar.wallSit,

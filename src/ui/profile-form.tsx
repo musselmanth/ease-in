@@ -305,6 +305,16 @@ export function PlaceFields({ draft, onChange }: Props) {
           { value: 'none', label: 'No equipment', hint: 'Just you, some floor and a solid table' },
         ]}
       />
+      {(draft.place ?? 'gym') !== 'gym' && (
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={!!draft.bands}
+            onChange={() => onChange({ ...draft, bands: !draft.bands || undefined })}
+          />
+          <span>I have resistance bands</span>
+        </label>
+      )}
       {draft.place === 'dumbbells' && (
         <label class="field">
           Your heaviest dumbbell, in {draft.units === 'kg' ? 'kilograms' : 'pounds'}

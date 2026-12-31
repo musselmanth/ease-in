@@ -371,6 +371,11 @@ legend {
 .gear .metal {
   fill: var(--green);
 }
+svg.gear .band-line {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 4;
+}
 .gear .grip {
   fill: var(--pin);
 }
@@ -820,6 +825,12 @@ details h3:first-child {
   fill: none;
   stroke: light-dark(#7d918a, #6f8a81);
   stroke-width: 3;
+}
+.figure .band {
+  fill: none;
+  stroke: light-dark(#2f3f3a, #0a1411);
+  stroke-width: 5;
+  stroke-linecap: round;
 }
 .figure .guide {
   fill: none;
@@ -2016,10 +2027,14 @@ h1 {
   font-size: min(1.75rem, 8vw);
 }
 .workout > header div {
-  gap: 0.75rem;
+  gap: min(0.75rem, 3vw);
 }
 .workout > header span {
+  min-width: 0;
   text-align: center;
+}
+.workout > header button {
+  font-size: min(1rem, 6vw);
 }
 .feel > button {
   overflow: hidden;

@@ -18,7 +18,7 @@ export type MuscleGroup = keyof typeof MUSCLES;
 
 interface Facts {
   /** The least equipment it needs: a full gym, dumbbells (and maybe a chair), or nothing. */
-  needs: Place;
+  needs: Place | 'bands';
   /** Muscles it trains directly, which count as a full set. */
   main: MuscleGroup[];
   /** Muscles that help, which count as half a set. */
@@ -27,7 +27,12 @@ interface Facts {
   harder?: string;
 }
 
-const f = (needs: Place, main: MuscleGroup[], helps: MuscleGroup[] = [], harder?: string): Facts => ({
+const f = (
+  needs: Facts['needs'],
+  main: MuscleGroup[],
+  helps: MuscleGroup[] = [],
+  harder?: string,
+): Facts => ({
   needs,
   main,
   helps,
@@ -96,6 +101,16 @@ export const FACTS: Record<string, Facts> = {
   'barbell-press': f('gym', ['shoulders'], ['triceps']),
   'hip-thrust': f('gym', ['glutes', 'hamstrings']),
   'pull-up': f('gym', ['back'], ['biceps']),
+  'hip-abduction': f('gym', ['glutes']),
+  'hip-adduction': f('gym', ['thighs']),
+  'assisted-pull-up': f('gym', ['back'], ['biceps'], 'pull-up'),
+  'assisted-dip': f('gym', ['triceps', 'chest'], ['shoulders']),
+  'farmers-carry': f('dumbbells', ['core'], ['shoulders', 'back']),
+  'cable-twist': f('gym', ['core']),
+  'band-row': f('bands', ['back'], ['biceps']),
+  'band-pulldown': f('bands', ['back'], ['biceps']),
+  'band-pull-apart': f('bands', ['shoulders'], ['back']),
+  'band-curl': f('bands', ['biceps']),
   'kb-swing': f('dumbbells', ['glutes', 'hamstrings']),
   'mountain-climber': f('none', ['core'], ['shoulders']),
   'high-knees': f('none', [], ['thighs', 'core']),
@@ -130,49 +145,57 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   A: [
     slot('A-legs', 'main', 'leg-press goblet-squat step-up squat split-squat back-squat'),
     slot('A-push', 'main', 'chest-press db-bench floor-press incline-push-up push-up barbell-bench'),
-    slot('A-pull', 'main', 'cable-row db-row row-machine table-row barbell-row'),
+    slot('A-pull', 'main', 'cable-row db-row row-machine band-row table-row barbell-row'),
     slot('A-hinge', 'main', 'db-rdl leg-curl glute-bridge single-leg-bridge barbell-rdl'),
     slot('A-core', 'core', 'dead-bug reverse-crunch bird-dog', 3),
     slot('A-side', 'small', 'lateral-raise cable-lateral-raise', 2),
     slot('A-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
     slot('A-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
-    slot('A-hold', 'core', 'plank knee-plank side-plank'),
+    slot('A-hold', 'core', 'plank farmers-carry knee-plank side-plank', 2),
   ],
   B: [
     slot('B-legs', 'main', 'goblet-squat leg-press step-up squat split-squat'),
-    slot('B-pull', 'main', 'lat-pulldown straight-arm-pulldown db-row table-row pull-up'),
+    slot(
+      'B-pull',
+      'main',
+      'lat-pulldown assisted-pull-up straight-arm-pulldown band-pulldown db-row table-row pull-up',
+    ),
     slot('B-press', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up barbell-press'),
     slot('B-hamstrings', 'main', 'leg-curl db-rdl glute-bridge single-leg-bridge deadlift'),
     slot('B-core', 'core', 'cable-crunch ab-machine reverse-crunch', 3),
     slot('B-chest', 'small', 'chest-fly push-up incline-push-up'),
-    slot('B-curl', 'small', 'db-curl cable-curl hammer-curl', 3),
-    slot('B-rear', 'small', 'face-pull reverse-fly prone-w', 2),
+    slot('B-curl', 'small', 'db-curl cable-curl hammer-curl band-curl', 3),
+    slot('B-rear', 'small', 'face-pull reverse-fly band-pull-apart prone-w', 2),
     slot('B-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
-    slot('B-twist', 'core', 'pallof-press side-plank bird-dog'),
+    slot('B-twist', 'core', 'pallof-press cable-twist side-plank bird-dog', 2),
   ],
   C: [
     slot('C-legs', 'main', 'db-split-squat step-up leg-press split-squat squat'),
     slot('C-push', 'main', 'incline-press db-bench floor-press chest-press push-up incline-push-up'),
-    slot('C-pull', 'main', 'db-row row-machine cable-row table-row'),
+    slot('C-pull', 'main', 'db-row row-machine cable-row band-row table-row'),
     slot('C-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge glute-bridge hip-thrust'),
     slot('C-core', 'core', 'side-plank pallof-press bird-dog', 3),
     slot('C-calves', 'small', 'calf-raise db-calf-raise'),
-    slot('C-curl', 'small', 'hammer-curl cable-curl', 2),
-    slot('C-thighs', 'small', 'leg-extension step-up squat'),
+    slot('C-curl', 'small', 'hammer-curl cable-curl band-curl', 2),
+    slot('C-thighs', 'small', 'leg-extension hip-adduction step-up squat', 2),
     slot('C-side', 'small', 'cable-lateral-raise lateral-raise pike-push-up', 2),
-    slot('C-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    slot('C-triceps', 'small', 'triceps-extension triceps-pushdown assisted-dip close-push-up', 2),
   ],
 
   upper1: [
     slot('U1-press', 'main', 'chest-press db-bench floor-press push-up incline-push-up barbell-bench'),
-    slot('U1-row', 'main', 'cable-row row-machine db-row table-row barbell-row'),
+    slot('U1-row', 'main', 'cable-row row-machine db-row band-row table-row barbell-row'),
     slot('U1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up barbell-press'),
-    slot('U1-pulldown', 'main', 'lat-pulldown straight-arm-pulldown reverse-fly prone-w'),
+    slot(
+      'U1-pulldown',
+      'main',
+      'lat-pulldown assisted-pull-up straight-arm-pulldown band-pulldown reverse-fly prone-w',
+    ),
     slot('U1-core', 'core', 'pallof-press dead-bug bird-dog', 3),
     slot('U1-curl', 'small', 'db-curl cable-curl hammer-curl', 3),
     slot('U1-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
     slot('U1-side', 'small', 'lateral-raise cable-lateral-raise', 2),
-    slot('U1-rear', 'small', 'face-pull reverse-fly hammer-curl'),
+    slot('U1-rear', 'small', 'face-pull reverse-fly band-pull-apart hammer-curl'),
   ],
   lower1: [
     slot('L1-squat', 'main', 'leg-press goblet-squat squat back-squat'),
@@ -181,19 +204,19 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('L1-curl', 'main', 'leg-curl back-extension single-leg-bridge'),
     slot('L1-core', 'core', 'cable-crunch reverse-crunch dead-bug', 3),
     slot('L1-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
-    slot('L1-thighs', 'small', 'leg-extension step-up goblet-squat'),
+    slot('L1-thighs', 'small', 'leg-extension hip-adduction step-up goblet-squat', 2),
     slot('L1-hold', 'core', 'side-plank plank'),
   ],
   upper2: [
-    slot('U2-pulldown', 'main', 'lat-pulldown db-row table-row pull-up'),
+    slot('U2-pulldown', 'main', 'lat-pulldown assisted-pull-up band-pulldown db-row table-row pull-up'),
     slot('U2-incline', 'main', 'incline-press db-bench floor-press chest-press push-up incline-push-up'),
-    slot('U2-row', 'main', 'db-row row-machine cable-row reverse-fly prone-w'),
+    slot('U2-row', 'main', 'db-row row-machine cable-row band-row reverse-fly prone-w'),
     slot('U2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
     slot('U2-core', 'core', 'ab-machine reverse-crunch dead-bug', 3),
     slot('U2-side', 'small', 'cable-lateral-raise lateral-raise', 2),
     slot('U2-chest', 'small', 'chest-fly push-up'),
-    slot('U2-curl', 'small', 'hammer-curl cable-curl', 2),
-    slot('U2-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    slot('U2-curl', 'small', 'hammer-curl cable-curl band-curl', 2),
+    slot('U2-triceps', 'small', 'triceps-extension triceps-pushdown assisted-dip close-push-up', 2),
   ],
   lower2: [
     slot('L2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge deadlift'),
@@ -202,8 +225,8 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('L2-single', 'main', 'step-up db-split-squat split-squat hip-thrust'),
     slot('L2-core', 'core', 'side-plank bird-dog', 2),
     slot('L2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
-    slot('L2-thighs', 'small', 'leg-extension db-split-squat'),
-    slot('L2-hold', 'core', 'plank knee-plank'),
+    slot('L2-thighs', 'small', 'hip-abduction leg-extension db-split-squat', 2),
+    slot('L2-hold', 'core', 'farmers-carry plank knee-plank', 2),
   ],
 
   push1: [
@@ -216,11 +239,11 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('P1-chest', 'small', 'chest-fly close-push-up incline-push-up'),
   ],
   pull1: [
-    slot('Q1-pulldown', 'main', 'lat-pulldown db-row table-row pull-up'),
-    slot('Q1-row', 'main', 'cable-row row-machine db-row table-row barbell-row'),
-    slot('Q1-rear', 'main', 'face-pull reverse-fly prone-w'),
+    slot('Q1-pulldown', 'main', 'lat-pulldown assisted-pull-up band-pulldown db-row table-row pull-up'),
+    slot('Q1-row', 'main', 'cable-row row-machine db-row band-row table-row barbell-row'),
+    slot('Q1-rear', 'main', 'face-pull reverse-fly band-pull-apart prone-w'),
     slot('Q1-core', 'core', 'cable-crunch reverse-crunch', 2),
-    slot('Q1-curl', 'small', 'db-curl cable-curl', 2),
+    slot('Q1-curl', 'small', 'db-curl cable-curl band-curl', 2),
     slot('Q1-lats', 'small', 'straight-arm-pulldown prone-w table-row'),
     slot('Q1-hammer', 'small', 'hammer-curl cable-curl db-curl'),
   ],
@@ -231,7 +254,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('G1-core', 'core', 'plank side-plank', 2),
     slot('G1-curl', 'small', 'leg-curl back-extension single-leg-bridge'),
     slot('G1-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
-    slot('G1-thighs', 'small', 'leg-extension step-up goblet-squat'),
+    slot('G1-thighs', 'small', 'leg-extension hip-adduction step-up goblet-squat', 2),
   ],
   push2: [
     slot('P2-incline', 'main', 'incline-press db-bench floor-press push-up'),
@@ -239,16 +262,20 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('P2-press', 'main', 'db-bench chest-press push-up incline-push-up'),
     slot('P2-core', 'core', 'pallof-press bird-dog', 2),
     slot('P2-side', 'small', 'cable-lateral-raise lateral-raise', 2),
-    slot('P2-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    slot('P2-triceps', 'small', 'triceps-extension triceps-pushdown assisted-dip close-push-up', 2),
     slot('P2-chest', 'small', 'chest-fly close-push-up incline-push-up'),
   ],
   pull2: [
-    slot('Q2-row', 'main', 'db-row row-machine cable-row table-row'),
-    slot('Q2-pulldown', 'main', 'lat-pulldown reverse-fly table-row prone-w pull-up'),
+    slot('Q2-row', 'main', 'db-row row-machine cable-row band-row table-row'),
+    slot(
+      'Q2-pulldown',
+      'main',
+      'lat-pulldown assisted-pull-up band-pulldown reverse-fly table-row prone-w pull-up',
+    ),
     slot('Q2-back', 'main', 'row-machine cable-row prone-w'),
     slot('Q2-core', 'core', 'ab-machine reverse-crunch dead-bug', 3),
-    slot('Q2-curl', 'small', 'hammer-curl db-curl', 2),
-    slot('Q2-rear', 'small', 'reverse-fly face-pull', 2),
+    slot('Q2-curl', 'small', 'hammer-curl db-curl band-curl', 2),
+    slot('Q2-rear', 'small', 'reverse-fly face-pull band-pull-apart', 2),
     slot('Q2-cable-curl', 'small', 'cable-curl db-curl hammer-curl'),
   ],
   legs2: [
@@ -258,7 +285,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('G2-core', 'core', 'side-plank bird-dog', 2),
     slot('G2-curl', 'small', 'leg-curl db-rdl glute-bridge'),
     slot('G2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
-    slot('G2-thighs', 'small', 'leg-extension db-split-squat'),
+    slot('G2-thighs', 'small', 'hip-abduction leg-extension db-split-squat', 2),
   ],
 };
 
@@ -266,7 +293,7 @@ const FOCUS: Record<Exclude<Focus, 'balanced'>, { muscles: MuscleGroup[]; extra:
   arms: {
     muscles: ['biceps', 'triceps', 'shoulders'],
     extra: [
-      slot('F-curl', 'small', 'cable-curl hammer-curl db-curl', 2),
+      slot('F-curl', 'small', 'cable-curl hammer-curl db-curl band-curl', 2),
       slot('F-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
     ],
   },
@@ -276,7 +303,7 @@ const FOCUS: Record<Exclude<Focus, 'balanced'>, { muscles: MuscleGroup[]; extra:
   },
   back: {
     muscles: ['back'],
-    extra: [slot('F-back', 'small', 'straight-arm-pulldown reverse-fly prone-w table-row')],
+    extra: [slot('F-back', 'small', 'straight-arm-pulldown reverse-fly band-pulldown prone-w table-row')],
   },
   legs: {
     muscles: ['thighs', 'hamstrings', 'glutes', 'calves'],
@@ -286,7 +313,15 @@ const FOCUS: Record<Exclude<Focus, 'balanced'>, { muscles: MuscleGroup[]; extra:
 };
 
 const LEVEL: Record<Place, number> = { none: 0, dumbbells: 1, gym: 2 };
-export const fits = (id: string, place: Place) => LEVEL[FACTS[id]!.needs] <= LEVEL[place];
+/** What there is to work out with. A profile is one too. */
+export interface Kit {
+  place?: Place;
+  bands?: boolean;
+}
+export function fits(id: string, kit: Kit): boolean {
+  const { needs } = FACTS[id]!;
+  return needs === 'bands' ? !!kit.bands : LEVEL[needs] <= LEVEL[kit.place ?? 'gym'];
+}
 
 /** Minutes for one set, with its rest. */
 export const setMinutes = (id: string, kind: SlotKind) =>
@@ -314,15 +349,15 @@ const NO_GEAR_LEGS: Record<'push' | 'pull', Slot[]> = {
   pull: [slot('N2-single', 'main', 'split-squat'), slot('N2-hips', 'main', 'single-leg-bridge')],
 };
 
-function slotsAt(workout: WorkoutId, place: Place): Slot[] {
-  const slots = SLOTS[workout].filter((s) => s.options.some((id) => fits(id, place)));
+function slotsAt(workout: WorkoutId, kit: Kit): Slot[] {
+  const slots = SLOTS[workout].filter((s) => s.options.some((id) => fits(id, kit)));
   const day = workout.startsWith('push') ? 'push' : workout.startsWith('pull') ? 'pull' : null;
-  if (place !== 'none' || !day) return slots;
+  if (kit.place !== 'none' || !day) return slots;
   const seen = new Set<string>();
   const own = slots
     .filter((s) => s.kind === 'main')
     .filter((s) => {
-      const best = s.options.find((id) => fits(id, place) && !seen.has(id));
+      const best = s.options.find((id) => fits(id, kit) && !seen.has(id));
       if (!best) return false;
       seen.add(best);
       return true;
@@ -336,34 +371,34 @@ function slotsAt(workout: WorkoutId, place: Place): Slot[] {
 export function planSlots(options: {
   workout: WorkoutId;
   phase: Phase;
-  place: Place;
+  kit: Kit;
   focus: Focus;
   /** Minutes for lifting alone. */
   budget: number;
 }): PlannedSlot[] {
-  const { workout, phase, place, budget } = options;
+  const { workout, phase, kit, budget } = options;
   const focus = options.focus === 'balanced' ? null : FOCUS[options.focus];
-  const usable = (s: Slot) => s.options.some((id) => fits(id, place));
-  const all = slotsAt(workout, place);
+  const usable = (s: Slot) => s.options.some((id) => fits(id, kit));
+  const all = slotsAt(workout, kit);
   const inFocus = (s: Slot) => {
-    const best = s.options.find((id) => fits(id, place))!;
+    const best = s.options.find((id) => fits(id, kit))!;
     return !!focus && FACTS[best]!.main.some((m) => focus.muscles.includes(m));
   };
   const cost = (s: Slot) =>
     setMinutes(
-      s.options.find((id) => fits(id, place))!,
+      s.options.find((id) => fits(id, kit))!,
       s.kind,
     );
 
   // On a split, extra work goes on the days that already train those muscles.
-  const trained = new Set(all.flatMap((s) => FACTS[s.options.find((id) => fits(id, place))!]!.main));
+  const trained = new Set(all.flatMap((s) => FACTS[s.options.find((id) => fits(id, kit))!]!.main));
   const extra =
     focus?.extra
       .filter(usable)
       .filter(
         (s) =>
           ['A', 'B', 'C'].includes(workout) ||
-          FACTS[s.options.find((id) => fits(id, place))!]!.main.some((m) => trained.has(m)),
+          FACTS[s.options.find((id) => fits(id, kit))!]!.main.some((m) => trained.has(m)),
       ) ?? [];
 
   const mains = all.filter((s) => s.kind === 'main');
@@ -380,7 +415,7 @@ export function planSlots(options: {
   };
   /** Whether another set would go past what one workout can use for a muscle. */
   const full = (s: Slot, more: number) => {
-    const best = (c: Slot) => c.options.find((id) => fits(id, place))!;
+    const best = (c: Slot) => c.options.find((id) => fits(id, kit))!;
     const sets = countSets(chosen.map((c) => ({ exercise: best(c), sets: c.sets })));
     return FACTS[best(s)]!.main.some((m) => sets[m] + more > MOST_PER_WORKOUT);
   };
@@ -417,11 +452,11 @@ export const BLOCK = 18;
 export const blockAfter = (workouts: number) => (workouts < 16 ? 0 : 1 + Math.floor((workouts - 16) / BLOCK));
 
 /** Other exercises for the same main muscle, closest match first. */
-export function similar(id: string, place: Place): string[] {
+export function similar(id: string, kit: Kit): string[] {
   const [main, ...rest] = FACTS[id]!.main;
   const shared = (x: string) => FACTS[x]!.main.filter((m) => rest.includes(m)).length;
   return Object.keys(FACTS)
-    .filter((x) => x !== id && main && FACTS[x]!.main[0] === main && fits(x, place))
+    .filter((x) => x !== id && main && FACTS[x]!.main[0] === main && fits(x, kit))
     .sort((a, b) => shared(b) - shared(a))
     .slice(0, 6);
 }

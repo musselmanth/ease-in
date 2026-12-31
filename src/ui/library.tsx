@@ -52,7 +52,7 @@ export function WorkoutsScreen() {
         <ul class="menu">
           {[...state.templates].map(([id, t]) => {
             const targets = targetsFor(
-              customSlots(t.items, (e) => similar(e, place)),
+              customSlots(t.items, (e) => similar(e, placeOn(state, today))),
               state,
               today,
             );

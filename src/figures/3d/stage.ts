@@ -113,6 +113,7 @@ export class Stage {
           points.push([x - r, y], [x + r, y], [x, y - r]);
         }
         if (part.kind === 'shape' && part.paint === 'mat') points.push(...part.points);
+        if (part.kind === 'band') points.push(part.from, part.to);
         if (part.kind === 'bench') points.push([part.from, part.top], [part.to, part.top]);
       }
     }

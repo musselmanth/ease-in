@@ -31,7 +31,7 @@ export const LIBRARY: LibraryWorkout[] = [
     'core 2 plank knee-plank',
   ]),
   workout('arms', 'Arms', 'Biceps, triceps and shoulders', [
-    'small 3 cable-curl db-curl',
+    'small 3 cable-curl db-curl band-curl',
     'small 3 triceps-pushdown triceps-extension close-push-up',
     'small 2 hammer-curl',
     'small 2 triceps-extension pike-push-up',
@@ -59,9 +59,9 @@ export const LIBRARY: LibraryWorkout[] = [
     'small 2 triceps-pushdown triceps-extension',
   ]),
   workout('back', 'Back and posture', 'Good after a long day at a desk', [
-    'main 3 cable-row db-row table-row',
-    'main 3 lat-pulldown reverse-fly prone-w',
-    'small 2 face-pull prone-w',
+    'main 3 cable-row db-row band-row table-row',
+    'main 3 lat-pulldown band-pulldown reverse-fly prone-w',
+    'small 2 face-pull band-pull-apart prone-w',
     'core 2 bird-dog',
     'core 2 dead-bug',
   ]),
@@ -212,9 +212,9 @@ export function circuitSteps(c: Circuit): TimerStep[] {
 
 /** What a ready-made workout looks like with the equipment at hand, or null if most of it can't be done. */
 export function libraryTargets(item: LibraryWorkout, state: State, day: Day): Target[] | null {
-  const { place } = placeOn(state, day);
+  const kit = placeOn(state, day);
   // Its first exercises are what it's about, so they all need a match.
-  if (item.slots.slice(0, 2).some((s) => !s.options.some((id) => fits(id, place)))) return null;
+  if (item.slots.slice(0, 2).some((s) => !s.options.some((id) => fits(id, kit)))) return null;
   const targets = targetsFor(item.slots, state, day);
   return targets.length >= Math.min(4, item.slots.length) ? targets : null;
 }

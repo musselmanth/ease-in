@@ -44,6 +44,8 @@ export interface Profile {
   style?: PlanStyle;
   /** Where they work out. A full gym if not set. */
   place?: Place;
+  /** Has resistance bands to use at home. */
+  bands?: boolean;
   /** The heaviest dumbbell they have, for places with just dumbbells. No limit if not set. */
   heaviestLb?: number;
   /** Length of a whole workout, warm-up and cardio included. 45 if not set. */

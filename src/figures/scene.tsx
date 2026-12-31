@@ -15,6 +15,8 @@ export interface Scene {
   description: string;
   muscles: Muscle[];
   phases: Phase[];
+  /** For moves that never stop, like walking: this position looks just like 0. */
+  cycle?: number;
   draw: (p: number, effort: number) => JSX.Element;
 }
 

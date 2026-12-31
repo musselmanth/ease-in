@@ -252,6 +252,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
       quads: [[on(H, K, 0.12, 0, 0, 0.07), on(H, K, 0.88, 0, 0, 0.055), 0.085, 1]],
       hamstrings: [[on(H, K, 0.22, 0, 0, -0.07), on(H, K, 0.92, 0, 0, -0.05), 0.08, -1]],
       glutes: [[v(0.08, H.y + 0.06, -0.11), v(0.095, H.y - 0.07, -0.11), 0.135, -1]],
+      // Between the thighs, and around the side of the hip.
+      innerThighs: [[on(H, K, 0.12, -0.06, 0, 0.03), on(H, K, 0.8, -0.05, 0, 0.02), 0.07, 0]],
+      outerHips: [[v(H.x + 0.075, H.y + 0.06, 0.015), v(H.x + 0.08, H.y - 0.14, 0.02), 0.095, 0]],
       calves: [[on(K, A, 0.08, 0, 0, -0.05), on(K, A, 0.55, 0, 0, -0.045), 0.07, -1]],
       shoulders: [[on(S, E, -0.05, 0.02, 0.03, 0.02), on(S, E, 0.42, 0.03, 0, 0), 0.075, 0]],
       triceps: [[on(S, E, 0.2, 0, 0, -0.05), on(S, E, 0.85, 0, 0, -0.04), 0.055, -1]],
@@ -294,15 +297,16 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
   }
 
   /** Tips the hips forward by `pitch` degrees, then bends each part of the spine, the neck and the head. */
-  trunk(pitch: number, bends: [number, number, number], neck: number, head: number) {
+  trunk(pitch: number, bends: [number, number, number], neck: number, head: number, twist = 0) {
     this.set('pelvis', turnBy(X, pitch));
     let total = pitch;
     ['spine_01', 'spine_02', 'spine_03'].forEach((name, i) => {
       total += bends[i]!;
-      this.set(name, turnBy(X, total));
+      this.set(name, turnBy(Y, (twist * (i + 1)) / 3).multiply(turnBy(X, total)));
     });
-    this.set('neck_01', turnBy(X, total + neck));
-    this.set('head', turnBy(X, total + neck + head));
+    const facing = turnBy(Y, twist);
+    this.set('neck_01', facing.clone().multiply(turnBy(X, total + neck)));
+    this.set('head', facing.multiply(turnBy(X, total + neck + head)));
   }
 
   /** Bends the joint between two others so the end lands on a target. `pole` is where that joint points. */

@@ -168,7 +168,8 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       middle.y = Math.max(middle.y, facing(ankles[0]!).y + Math.sqrt((LEG * s * 0.992) ** 2 - apart ** 2));
     }
     person.begin(middle.sub(hipOffset));
-    person.trunk(0, [0, 0, 0], 0, 0);
+    const twist = at(tune.twist, p, 0);
+    person.trunk(0, [0, 0, 0], 0, 0, twist);
     const shoulderAt: Point = [0, neck[1] + 13];
     (['r', 'l'] as const).forEach((side, i) => {
       const joint: Point = [hip[0] + sign(side) * 13, hip[1]];
@@ -190,7 +191,18 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
         .sub(person.at(`upperarm_${side}`))
         .add(v(0, -0.04, -0.03));
       if (tune.hold === 'raise') elbow.set(sign(side) * 0.5, -0.35, -0.8);
-      if (tune.hold === 'front') {
+      if (tune.twist) {
+        // Both hands stay straight out from the chest, whichever way it faces.
+        const chest = person.rotation('spine_03');
+        const middle = person.at('upperarm_l').add(person.at('upperarm_r')).multiplyScalar(0.5);
+        wrist.copy(
+          v(sign(side) * 0.05, -0.1, 0.5)
+            .applyQuaternion(chest)
+            .add(middle),
+        );
+        elbow.copy(v(sign(side) * 0.8, -0.6, 0).applyQuaternion(chest));
+      }
+      if (tune.hold === 'front' || tune.hold === 'apart') {
         // Nearly straight arms swing around in front until the hands almost meet.
         const from = person.at(`upperarm_${side}`);
         const x = sign(side);
@@ -208,9 +220,20 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
         elbow,
         null,
         (d) =>
-          tune.hold === 'front' ? d.clone().cross(Y) : side === 'l' ? d.clone().cross(Z) : Z.clone().cross(d),
+          tune.twist
+            ? v(-sign(side), 0, 0).applyQuaternion(person.rotation('spine_03'))
+            : tune.hold === 'apart'
+              ? v(0, -1, 0)
+              : tune.hold === 'front'
+                ? d.clone().cross(Y)
+                : side === 'l'
+                  ? d.clone().cross(Z)
+                  : Z.clone().cross(d),
         // An empty hand stays open.
-        reading.parts.some((part) => 'at' in part && gap(part.at as Point, ends[i]!) < 30) ? 1 : 0.12,
+        reading.parts.some((part) => 'at' in part && gap(part.at as Point, ends[i]!) < 30) ||
+          tune.hold === 'apart'
+          ? 1
+          : 0.12,
       );
       hands.push([ends[i]!, side]);
     });
@@ -237,7 +260,7 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
     if (tune.anchor) {
       pelvis = pelvis.add(place(near.shoulder).sub(person.at('upperarm_l').setX(0)));
       // The bar is in the palm, and the drawing's hand is nearer the wrist.
-      if (tune.anchor === 'hands') pelvis.y -= 0.085 * size;
+      if (tune.anchor === 'hands') pelvis.y -= (tune.below ? -0.095 : 0.085) * size;
       hang(pelvis);
     }
     shift = person.at('upperarm_l').setX(0).sub(place(near.shoulder));
@@ -377,7 +400,7 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       const spread = at(tune.hands, p, 0.22) * size;
       const wrist = place(limb.hand, x * spread);
       if (!tune.fixed && !tune.anchor) wrist.add(shift);
-      if (tune.anchor === 'hands') wrist.y -= 0.085 * size;
+      if (tune.anchor === 'hands') wrist.y -= (tune.below ? -0.095 : 0.085) * size;
       wrist.z += at(tune.ahead, p, 0);
       if (tune.nudge) wrist.add(v(0, tune.nudge[1], tune.nudge[0]));
       // Hands go to a bar that stays put, instead of the bar going to them.
@@ -630,6 +653,37 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
           'pad',
         );
       }
+      case 'band': {
+        // From each hand to the foot or door it's around, or straight across between the hands.
+        if (front) return props.bar(palm.l, palm.r, 0.007, 'band');
+        const [end, foot] = [where(part.to), reading.pose!.ankle];
+        for (const side of SIDES) {
+          const to =
+            gap(part.to, foot) < 40
+              ? person
+                  .at(`ball_${side}`)
+                  .add(tune.feet && part.to[1] > 300 ? v(0, -0.03, 0) : v(0, 0.01, 0.03))
+              : end;
+          props.bar(palm[side], to, 0.007, 'band');
+          if (to !== end && side === 'l')
+            props.bar(to, person.at('ball_r').add(to.clone().sub(person.at('ball_l'))), 0.007, 'band');
+        }
+        return;
+      }
+      case 'kneepad': {
+        const side = part.at[0] < MIDDLE ? 'r' : 'l';
+        const [hip, knee] = [person.at(`thigh_${side}`), person.at(`calf_${side}`)];
+        const line = knee.clone().sub(hip).normalize();
+        const out = v(line.z, 0, -line.x).multiplyScalar(part.side).normalize();
+        const middle = hip.lerp(knee, 0.9).addScaledVector(out, 0.09);
+        props.block([0.05, 0.15, 0.2], middle, 'pad', new Quaternion().setFromUnitVectors(Z, line));
+        return props.bar(
+          middle.clone().addScaledVector(line, 0.08),
+          v(sign(side) * 0.04, 0.3, 0.22),
+          0.018,
+          'steel',
+        );
+      }
       case 'grip': {
         const sides = front ? held(part.at) : near(part.at);
         if (!sides.length) {
@@ -642,9 +696,10 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
         }
         for (const side of front ? sides.slice(0, 1) : sides)
           props.bar(
-            palm[side].clone().addScaledVector(grip[side], -0.075),
-            palm[side].clone().addScaledVector(grip[side], 0.075),
-            0.016,
+            // Handles to push down on are fixed to the machine, so they stay level.
+            palm[side].clone().addScaledVector(tune.below ? Z : grip[side], -0.075),
+            palm[side].clone().addScaledVector(tune.below ? Z : grip[side], 0.075),
+            tune.below ? 0.023 : 0.016,
             'grip',
           );
         return;
@@ -740,10 +795,11 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
           const [atA, atB] = [near(a), near(b)];
           const sides =
             front && (atA.length || atB.length) ? held(atA.length ? b : a, 400) : atA.length ? atA : atB;
-          if (!sides.length) props.bar(where(a), where(b), 0.02, paint);
+          const up = v(0, tune.platform ? shift.y : 0, 0);
+          if (!sides.length) props.bar(where(a).add(up), where(b).add(up), 0.02, paint);
           else
             for (const side of front ? sides.slice(0, 1) : sides) {
-              const apart = front ? 0 : palm[side].x + sign(side) * 0.09;
+              const apart = front ? 0 : palm[side].x + sign(side) * (tune.below ? 0 : 0.09);
               const end = (point: Point, held: boolean) =>
                 held ? (front ? palm[side].clone() : palm[side].clone().setX(apart)) : where(point, apart);
               props.bar(end(a, !!atA.length), end(b, !!atB.length), 0.02, paint);
@@ -775,13 +831,15 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
                     : 0.34
                   : tune.beside
                     ? 0.34
-                    : 0.06;
-        const paint = wall ? 'wall' : (PAINTS[part.paint] ?? 'steel');
+                    : tune.door && tall > 250
+                      ? tune.door
+                      : 0.06;
+        const paint = wall || (tune.door && tall > 250) ? 'wall' : (PAINTS[part.paint] ?? 'steel');
         const side =
           x + (wall ? (tune.wallAt?.[0] ?? 0) : part.paint === 'frame' && tune.beside ? tune.beside : 0);
         const moved =
           part.paint === 'pad'
-            ? v(0, tune.pad?.[1] ?? 0, tune.pad?.[0] ?? 0)
+            ? v(0, (tune.pad?.[1] ?? 0) + (tune.platform ? shift.y : 0), tune.pad?.[0] ?? 0)
             : v(0, 0, wall ? (tune.wallAt?.[1] ?? 0) : 0);
         const centre: Point = [
           (Math.max(...xs) + Math.min(...xs)) / 2,

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
 import { addDays, formatDay } from '../plan/dates';
 import { planDays } from '../plan/engine';
-import { EXERCISES } from '../plan/exercises';
+import { EXERCISES, isHelp, type Exercise } from '../plan/exercises';
 import { fits } from '../plan/program';
-import { LEAVE_OUT, lookAhead, placeOf, slotsFor, type Turn, type Upcoming } from '../plan/progress';
+import { LEAVE_OUT, lookAhead, slotsFor, type Turn, type Upcoming } from '../plan/progress';
 import { rotationFor, workoutName } from '../plan/styles';
 import type { Day } from '../plan/types';
 import { record, showToast, useApp } from '../store';
@@ -13,7 +13,10 @@ import { formatAim, formatWeight, GearIcon, HowTo, Segments, Sheet, whyText } fr
 const LOOK_AHEAD = 200;
 
 /** Even an exercise that stays never stays the same. */
-const GROWS = { weight: 'gets heavier', reps: 'adds reps', seconds: 'gets longer' };
+const grows = (exercise: Exercise) =>
+  isHelp(exercise)
+    ? 'needs less help'
+    : { weight: 'gets heavier', reps: 'adds reps', seconds: 'gets longer' }[exercise.load.kind];
 const around = (day: Day) => formatDay(day, { month: 'short', day: 'numeric' });
 
 /**
@@ -151,11 +154,11 @@ function Workout(props: {
     const pick = lasts(id);
     if (pick?.exercise === exercise)
       return pick.until === undefined || !turn
-        ? `Your pick, ${GROWS[EXERCISES[exercise]!.load.kind]}`
+        ? `Your pick, ${grows(EXERCISES[exercise]!)}`
         : `Your pick, until about ${around(turn.day)}`;
     return changes(turn, id)
       ? `Changes around ${around(turn!.day)}`
-      : `Stays, ${GROWS[EXERCISES[exercise]!.load.kind]}`;
+      : `Stays, ${grows(EXERCISES[exercise]!)}`;
   };
   const set = (id: string, exercise: string | null, forNow = false) => {
     record({ type: 'prefer', day: today, slot: id, exercise, ...(forNow && { until: block }) });
@@ -197,7 +200,7 @@ function Workout(props: {
           <ul class="results">
             {left.map((s) => (
               <li key={s.id}>
-                <span>{EXERCISES[s.options.find((id) => fits(id, placeOf(state.profile!)))!]!.name}</span>
+                <span>{EXERCISES[s.options.find((id) => fits(id, state.profile!))!]!.name}</span>
                 <button class="text" onClick={() => set(s.id, null)}>
                   Put it back
                 </button>

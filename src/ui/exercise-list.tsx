@@ -12,10 +12,10 @@ export function ExerciseList(props: { onPick: (id: string) => void; picked?: str
   const { state, today } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const { place } = placeOn(state, today);
+  const kit = placeOn(state, today);
   const words = search.toLowerCase().trim();
   const list = Object.values(EXERCISES)
-    .filter((e) => !props.here || (fits(e.id, place) && !state.missing.has(e.id)))
+    .filter((e) => !props.here || (fits(e.id, kit) && !state.missing.has(e.id)))
     .filter(
       (e) => filter === 'all' || FACTS[e.id]!.main.includes(filter) || !!FACTS[e.id]!.helps?.includes(filter),
     )
