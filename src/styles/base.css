@@ -1978,3 +1978,11 @@ summary h2 {
   margin: 0;
   font-size: 1.25rem;
 }
+
+/* Days that didn't happen are just quiet. Nobody needs a list of what they missed. */
+.grid .missed b {
+  visibility: hidden;
+}
+.coach p {
+  margin: 0;
+}

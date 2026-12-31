@@ -6,8 +6,15 @@ import { nextTarget, unitsOf, type Target } from './progress';
 import type { Day, DoneEvent } from './types';
 import { EXERCISES } from './exercises';
 
+export interface CoachNote {
+  text: string;
+  /** A version of today's workout that fits the note, one tap away. */
+  offer?: 'light' | 'short';
+}
+const say = (text: string, offer?: CoachNote['offer']): CoachNote => ({ text, offer });
+
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
-export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): string | null {
+export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): CoachNote | null {
   const count = planCount(state);
   const stage = stageCount(state, count);
   const last = state.done.at(-1);
@@ -15,29 +22,41 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
 
   if (lifting) {
     if (count === 0)
-      return state.profile!.experience === 'regular'
-        ? 'These first weights are guesses. Change them to match what you already lift, and the plan takes it from there.'
-        : "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.";
+      return say(
+        state.profile!.experience === 'regular'
+          ? 'These first weights are guesses. Change them to match what you already lift, and the plan takes it from there.'
+          : "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.",
+      );
     if (last && daysBetween(last.day, today) > 10)
-      return "Welcome back. Weights start a little lighter today, and they'll climb back quickly.";
+      return say(
+        "Welcome back. Weights start a little lighter today, and they'll climb back quickly. Just want to get through the door? Do the short version.",
+        'short',
+      );
     if (count > 0 && stage === PHASE_STARTS[2])
-      return "You've got the basics down. Your full plan starts now, with a few new exercises.";
+      return say("You've got the basics down. Your full plan starts now, with a few new exercises.");
     if (count > 0 && stage === PHASE_STARTS[3])
-      return 'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change now and then.';
+      return say(
+        'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change now and then.',
+      );
     if (
       !state.profile!.steady &&
       count > 0 &&
       blockAfter(stage) > 1 &&
       (stage - PHASE_STARTS[3]) % BLOCK === 0
     )
-      return 'Time for something fresh. Some of your smaller exercises change today, and your big lifts stay the same.';
+      return say(
+        'Time for something fresh. Some of your smaller exercises change today, and your big lifts stay the same.',
+      );
     const recent = state.done.slice(-2);
     const hard = recent.flatMap((e) => e.results).filter((r) => r.feel === 'hard').length;
     const all = recent.flatMap((e) => e.results).length;
     if (recent.length === 2 && all && hard / all >= 0.6)
-      return 'Your last two workouts felt hard. If you are tired today, "Go lighter today" is under Change plans.';
+      return say(
+        "Your last two workouts felt hard. If you're tired today, take it easier. It won't set you back.",
+        'light',
+      );
     const up = targets.find((t) => t.why === 'up' && t.exercise.load.kind === 'weight');
-    if (up) return `${up.exercise.name} goes up to ${up.weight} ${unitsOf(state.profile)} today.`;
+    if (up) return say(`${up.exercise.name} goes up to ${up.weight} ${unitsOf(state.profile)} today.`);
     return null;
   }
 
@@ -45,9 +64,13 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
   const goal = heartGoal(state, today);
   const left = goal - weekHeartMinutes(state, today);
   if (weekday(today) >= 4 && left > 0 && left <= 45 && now.status !== 'paused')
-    return `A ${Math.max(10, Math.ceil(left / 5) * 5)} minute brisk walk would finish your heart minutes for the week.`;
+    return say(
+      `A ${Math.max(10, Math.ceil(left / 5) * 5)} minute brisk walk would finish your heart minutes for the week.`,
+    );
   if (count === 0 && now.type === 'rest')
-    return `Want to do something today? A walk counts toward your heart minutes. The goal builds slowly to ${FULL_GOAL} a week.`;
+    return say(
+      `Want to do something today? A walk counts toward your heart minutes. The goal builds slowly to ${FULL_GOAL} a week.`,
+    );
   return null;
 }
 

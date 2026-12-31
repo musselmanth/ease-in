@@ -85,11 +85,12 @@ export function startExtra(name: string, targets: Target[], day: Day) {
 export function saveSession(session: Session, cardioMinutes: number): boolean {
   const results = session.items
     .filter((item) => item.sets.length)
-    .map(({ exercise, weight, aim, plannedSets, sets, feel }) => ({
+    .map(({ exercise, weight, aim, plannedSets, added = 0, sets, feel }) => ({
       exercise,
       weight,
       aim,
-      plannedSets,
+      // An extra set is a bonus, so leaving it out never counts as falling short.
+      plannedSets: plannedSets - added,
       sets,
       feel: feel ?? 'good',
     }));
@@ -480,9 +481,18 @@ function ExerciseStep(props: {
             Use something else
           </button>
         )}
-        <button class="text" onClick={finished ? props.onNext : props.onSkip}>
-          {finished ? 'Next' : 'Skip exercise'}
-        </button>
+        {finished ? (
+          <button
+            class="text"
+            onClick={() => update({ plannedSets: item.plannedSets + 1, added: (item.added ?? 0) + 1 })}
+          >
+            One more set
+          </button>
+        ) : (
+          <button class="text" onClick={props.partner >= 0 || item.sets.length ? props.onNext : props.onSkip}>
+            {item.added ? 'Move on' : 'Skip exercise'}
+          </button>
+        )}
       </div>
 
       <Note exercise={item.exercise} />

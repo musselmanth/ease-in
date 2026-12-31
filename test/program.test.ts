@@ -245,8 +245,13 @@ describe('cardio', () => {
   it('builds the weekly goal up to 150', () => {
     const state = stateWith({});
     expect(heartGoal(state, '2026-12-01')).toBe(60);
-    expect(heartGoal(state, '2026-12-08')).toBe(75);
-    expect(heartGoal(state, '2027-06-01')).toBe(150);
+    const weeks = ['01', '08', '15', '22'].map((d) => active(`2026-12-${d}`, 30, 1));
+    const busy = stateWith({}, 0, ...weeks, active('2026-12-29', 30, 1), active('2027-01-05', 30, 1));
+    expect(heartGoal(busy, '2026-12-08')).toBe(75);
+    expect(heartGoal(busy, '2027-01-12')).toBe(150);
+    // It eases off after time away, and starts over after a long one.
+    expect(heartGoal(busy, '2027-02-09')).toBe(120);
+    expect(heartGoal(busy, '2027-04-13')).toBe(60);
   });
 
   it('adds one interval session a week after some steady cardio, and makes them longer over time', () => {

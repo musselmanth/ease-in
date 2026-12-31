@@ -61,6 +61,11 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 - **Round 7** (Dec 31): someone using a screen reader. An accessibility check of 25 screens in both themes found two small things, now fixed. Finishing a set is announced out loud.
 
+- **Round 8** (Dec 31): someone back after a month. Missed days are quiet instead of crossed out, the heart goal follows recent weeks, and the short version is one tap away.
+
+- **Round 9** (Dec 31): something breaks. A calm screen with a way to save a copy replaces the blank page.
+- **Round 10** (Dec 31): a regular lifter. "One more set" adds a bonus set that never counts against progress.
+
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.

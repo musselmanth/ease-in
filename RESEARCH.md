@@ -73,7 +73,7 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 
 - **Starting weights.** Light estimates from body weight, sex, age and experience.
 - **Step sizes, the 18-workout rotation, and the lighter restart after a break.** Common coaching practice.
-- **How fast heart minutes build.** 15 minutes more each week, up to 150.
+- **How fast heart minutes build.** 15 minutes more for each active week in the last 8, up to 150.
 
 - **Slower lowering once a bodyweight exercise tops out.** A simple way to keep it hard without equipment.
 - **Barbell starting weights and the safety bar advice.** Common coaching practice.

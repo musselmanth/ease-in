@@ -5,11 +5,21 @@ import type { ActivityId, Day, Phase, Place, WorkoutId } from './types';
 
 /** Weekly heart minutes: moderate minutes count once and hard minutes count twice. */
 export const FULL_GOAL = 150;
+const RECENT_WEEKS = 8;
 
+/**
+ * Builds by 15 for each recent week with something in it, so it grows with what someone really does and eases
+ * off by itself after time away.
+ */
 export function heartGoal(state: State, day: Day): number {
-  const start = state.profiles[0]?.day ?? day;
-  const weeks = Math.max(0, daysBetween(weekStart(start), weekStart(day)) / 7);
-  return Math.min(FULL_GOAL, 60 + 15 * weeks);
+  const thisWeek = weekStart(day);
+  const from = addDays(thisWeek, -7 * RECENT_WEEKS);
+  const active = new Set(
+    [...state.active, ...state.done]
+      .filter((e) => e.day >= from && e.day < thisWeek)
+      .map((e) => weekStart(e.day)),
+  );
+  return Math.min(FULL_GOAL, 60 + 15 * active.size);
 }
 
 export function heartMinutes(state: State, from: Day, to: Day): number {

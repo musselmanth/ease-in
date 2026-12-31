@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
 import { Icon } from './ui/brand';
+import { SafetyNet } from './ui/crash';
 import { Toast } from './ui/celebrate';
 import { RoutineScreen } from './ui/routine';
 import { SetupScreen } from './ui/setup';
@@ -44,9 +45,11 @@ function useRoute() {
 }
 
 export const App = () => (
-  <Suspense fallback={null}>
-    <Screens />
-  </Suspense>
+  <SafetyNet>
+    <Suspense fallback={null}>
+      <Screens />
+    </Suspense>
+  </SafetyNet>
 );
 
 function Screens() {

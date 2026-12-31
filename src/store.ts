@@ -61,6 +61,8 @@ export interface SessionItem {
   weight: number;
   aim: number;
   plannedSets: number;
+  /** Sets added on top of the plan. */
+  added?: number;
   /** Reps shown for the set being done now. */
   reps: number;
   sets: number[];

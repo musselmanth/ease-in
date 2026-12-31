@@ -89,8 +89,8 @@ export function ProgressScreen() {
           </dd>
         </div>
         <div>
-          <dt>{weeks === 1 ? 'Week' : 'Weeks'} in a row</dt>
-          <dd>{weeks}</dd>
+          <dt>{weeks ? `${weeks === 1 ? 'Week' : 'Weeks'} in a row` : 'Workouts in all'}</dt>
+          <dd>{weeks || state.done.length}</dd>
         </div>
       </dl>
 

@@ -81,7 +81,7 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
           {Array.from({ length }, (_, i) => {
             const day = addDays(first, i);
             const d = byDay.get(day);
-            const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' ? '' : `, ${d.status}`}` : ''}`;
+            const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' || d.status === 'missed' ? '' : `, ${d.status}`}` : ''}`;
             return (
               <button
                 key={day}
@@ -101,7 +101,7 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
               >
                 <span>{i + 1}</span>
                 <b>
-                  {d && d.type !== 'rest'
+                  {d && d.type !== 'rest' && d.status !== 'missed'
                     ? dayLabel(d, profile)
                     : d?.status === 'paused'
                       ? 'Break'
@@ -333,7 +333,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
           {title(d, profile)}
           {d.type === 'rest'
             ? ''
-            : { done: ', done', missed: ', not logged', skipped: ', skipped', planned: '' }[d.status]}
+            : { done: ', done', missed: ' was planned', skipped: ', skipped', planned: '' }[d.status]}
           .
         </p>
         <button class="button quiet" onClick={() => logPast(d, state)}>

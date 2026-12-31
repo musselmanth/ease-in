@@ -91,7 +91,19 @@ export function TodayScreen() {
               {message}
             </p>
           )}
-          {note && <p class="coach">{note}</p>}
+          {note && (
+            <div class="coach">
+              <p>{note.text}</p>
+              {note.offer && (
+                <button
+                  class="text"
+                  onClick={() => startSession(now.workout!, now.phase, state, today, note.offer)}
+                >
+                  {note.offer === 'light' ? 'Go lighter today' : 'Start the short version'}
+                </button>
+              )}
+            </div>
+          )}
           {activity && now.status === 'planned' && (
             <ActivityToday activity={activity} onLog={() => setLogging(true)} />
           )}
@@ -344,8 +356,8 @@ function HeartRow({ onAdd }: { onAdd: () => void }) {
             </li>
           </ul>
           <p>
-            Health guidelines suggest 150 a week. Yours starts at 60 and grows by 15 each week, so your body
-            has time to get used to it.
+            Health guidelines suggest 150 a week. Yours starts at 60 and builds as you go, so your body has
+            time to get used to it. After time away, it eases off.
           </p>
         </Sheet>
       )}

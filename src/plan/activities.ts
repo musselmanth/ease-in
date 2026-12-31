@@ -93,7 +93,7 @@ const list: Activity[] = [
     effort: 0,
     fixed: false,
     guided: false,
-    note: 'A guided full-body routine, about 10 minutes.',
+    note: 'A guided full-body routine, about 8 minutes.',
   },
   {
     id: 'class',
