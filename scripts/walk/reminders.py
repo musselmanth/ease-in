@@ -8,7 +8,7 @@ with sync_playwright() as p:
     g.on('pageerror',lambda e:errs.append(str(e))); g.on('dialog',lambda d:d.accept())
     seed(g,{**P,'experience':'some'},'2026-12-30',[{"type":"done","id":"d","at":3,"day":"2026-12-30","workout":"A","results":[],"cardio":False}]); g.goto(U+'#/settings/reminders'); g.reload(); g.wait_for_selector('dialog'); g.evaluate('('+FAKE+')()'); g.wait_for_timeout(500); shot(g,'a',False)
     g.locator('input[type=time]').fill('05:00'); btn(g,'Turn on reminders'); g.wait_for_timeout(1800); shot(g,'b',False)
-    g.locator('.toggle input').nth(1).check(); g.wait_for_timeout(400); g.locator('dialog').evaluate('d=>d.scrollTo(0,9999)'); shot(g,'c',False)
+    btn(g,'Different time on weekends'); g.wait_for_timeout(500); shot(g,'e',False); g.locator('.toggle input').nth(1).check(); g.wait_for_timeout(400); g.locator('dialog').evaluate('d=>d.scrollTo(0,9999)'); shot(g,'c',False)
     print(g.evaluate("fetch('/api/me',{method:'POST',body:'{}'}).then(r=>r.json())"))
     w=c.service_workers[0]
     w.evaluate("""()=>{self.__n=[];self.registration.showNotification=async(t,o)=>{self.__n.push([t,o])}}""")
@@ -20,4 +20,4 @@ with sync_playwright() as p:
     print(w.evaluate("self.__n.map(([t,o])=>[t,o.body,o.actions.map(a=>a.title)])"))
     print('log', g.evaluate("JSON.parse(localStorage['ease-in-log-v1']).map(e=>e.type)"))
     btn(g,'Turn all off'); g.wait_for_timeout(600); shot(g,'d',False)
-    print(errs); montage(list('abcd'),'/tmp/m9.png')
+    print(errs); montage(list('abecd'),'/tmp/m9.png')

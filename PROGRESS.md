@@ -72,11 +72,11 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 13** (Dec 31): someone a year in. Repeats in an exercise's history fold together, long lists are shorter, and last week's recap leaves by Wednesday.
 - **Round 14** (Dec 31): a push/pull/legs lifter using kilograms, on a trip. Without equipment, push and pull days mix in legs instead of four kinds of push-up, and the calendar says when a day is somewhere else.
 - **Round 15** (Dec 31): a computer, a tablet and a sideways phone. The tabs move to the side on wide screens, and the tour leaves room for what it's pointing at.
+- **Round 16** (Dec 31): someone who's up early on weekdays only. Weekends can have their own reminder time.
 
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
-- Different reminder times for weekdays and weekends
 - Hand-picked videos for the rest of the exercises
 - Body weight and measurements over time, off unless wanted
 
@@ -91,7 +91,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 ## Waiting on the owner
 
-- **Name and branding.** The owner doesn't love "Ease In" and wants a new name, new branding and a domain before finalizing. They want the domain to be part of the name, such as a phrase ending in .fit. Not Slow Build. Suggested on Dec 31: As You See Fit (asyousee.fit was open, $2.06 then about $26 a year), also makesit.fit, thatll.fit, gonnaget.fit and helpmeget.fit. Don't change the name, mark or colors until they choose. Improvement rounds can carry on with everything else.
+- **Name and branding.** The owner doesn't love "Ease In" and wants a new name, new branding and a domain before finalizing. They want something short and fun, where the domain is part of the name if possible and doesn't cost much. Turned down so far: Slow Build, As You See Fit (too long), Mostly Fit and other .fit phrases, Lifting Day. Waiting to hear about the playful batch: Jackedalope (jackedalope.app), Hey Jim, Lats Go, Weight What, Noodle Arms, Buff Buffalo, Llift. Don't change the name, mark or colors until they choose. Improvement rounds can carry on with everything else.
 
 ## Design decisions
 

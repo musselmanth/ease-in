@@ -161,11 +161,35 @@ export function Reminders({ onClose }: { onClose: () => void }) {
                   />
                   {value.on && 'time' in value && (
                     <Time
-                      label="Time"
+                      label={key === 'day' && prefs.day.weekend ? 'Weekdays' : 'Time'}
                       value={value.time}
                       onChange={(time) => save({ ...prefs, [key]: { ...value, time } })}
                     />
                   )}
+                  {key === 'day' &&
+                    value.on &&
+                    (prefs.day.weekend ? (
+                      <>
+                        <Time
+                          label="Weekends"
+                          value={prefs.day.weekend}
+                          onChange={(weekend) => save({ ...prefs, day: { ...prefs.day, weekend } })}
+                        />
+                        <button
+                          class="text"
+                          onClick={() => save({ ...prefs, day: { on: true, time: prefs.day.time } })}
+                        >
+                          Same time every day
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        class="text"
+                        onClick={() => save({ ...prefs, day: { ...prefs.day, weekend: '09:00' } })}
+                      >
+                        Different time on weekends
+                      </button>
+                    ))}
                 </div>
               );
             })}

@@ -10,7 +10,7 @@ import type { Day } from './types';
 /** What someone wants to hear about. Times are 24-hour HH:MM. */
 export interface ReminderPrefs {
   /** The morning of a workout, or anything else on the plan. */
-  day: { on: boolean; time: string };
+  day: { on: boolean; time: string; weekend?: string };
   /** The night before. */
   before: { on: boolean; time: string };
   /** Later the same day, only if it isn't done. */
@@ -70,6 +70,10 @@ function preview(d: PlanDay, state: State): string {
   return `About ${workoutMinutes(targets, cardio.minutes)} minutes.${start}`;
 }
 
+/** The morning time for a day. Weekends can have their own. */
+const morning = (prefs: ReminderPrefs, day: Day) =>
+  [0, 6].includes(weekday(day)) ? (prefs.day.weekend ?? prefs.day.time) : prefs.day.time;
+
 /** Everything worth saying on one day. `today` is where the log stands, so later days are a forecast. */
 export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day: Day): Reminder[] {
   if (!state.profile) return [];
@@ -92,7 +96,7 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
     if (prefs.back.on && !paused && (away === QUIET_AFTER || away === SECOND_NOTE))
       list.push({
         kind: 'back',
-        time: prefs.day.time,
+        time: morning(prefs, day),
         title: away === QUIET_AFTER ? 'Your plan is right where you left it' : 'Whenever you are ready',
         body:
           away === QUIET_AFTER
@@ -117,7 +121,7 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
   if (prefs.day.on && due)
     list.push({
       kind: 'day',
-      time: prefs.day.time,
+      time: morning(prefs, day),
       title:
         now.type !== 'lift'
           ? `${name(now, state)} today`
@@ -128,7 +132,7 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
       url: '#/',
       actions,
     });
-  if (prefs.later.on && due && prefs.later.time > prefs.day.time)
+  if (prefs.later.on && due && prefs.later.time > morning(prefs, day))
     list.push({
       kind: 'later',
       time: prefs.later.time,
@@ -211,6 +215,9 @@ export function cleanPrefs(input: unknown): ReminderPrefs {
       const on = typeof given?.on === 'boolean' ? given.on : usual.on;
       if (!('time' in usual)) return [key, { on }];
       const time = typeof given?.time === 'string' && TIME.test(given.time) ? given.time : usual.time;
+      const { weekend } = (given ?? {}) as { weekend?: unknown };
+      if (key === 'day' && typeof weekend === 'string' && TIME.test(weekend))
+        return [key, { on, time, weekend }];
       return [key, { on, time }];
     }),
   ) as unknown as ReminderPrefs;

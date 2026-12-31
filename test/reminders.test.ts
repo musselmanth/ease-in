@@ -88,4 +88,15 @@ describe('clock', () => {
       expect(localTime(zone, momentOf(zone, day, time))).toEqual({ day, time });
     expect(momentOf('America/Denver', '2027-01-03', '05:00')).toBe(Date.parse('2027-01-03T12:00:00Z'));
   });
+
+  it('can use a later time on weekends', () => {
+    const prefs = cleanPrefs({ day: { on: true, time: '05:00', weekend: '09:00' } });
+    const time = (day: string) => remindersFor(state(), prefs, day, day).find((r) => r.kind === 'day')?.time;
+    expect(time('2027-01-03')).toBe('09:00'); // Sunday
+    expect(time('2027-01-05')).toBe('05:00'); // Tuesday
+    expect(cleanPrefs({ day: { on: true, time: '05:00', weekend: 'soon' } }).day).toEqual({
+      on: true,
+      time: '05:00',
+    });
+  });
 });
