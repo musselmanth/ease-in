@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { SCENES, type Scene } from './scenes';
+import type { Scene } from './scene';
+import { SCENES } from './scenes';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 

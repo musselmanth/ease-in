@@ -739,3 +739,22 @@ details h3:first-child {
 .how-to a:not(.button) {
   color: var(--green);
 }
+.figure .pad-line {
+  fill: none;
+  stroke: #2f3f3a;
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+.figure .lever {
+  fill: none;
+  stroke: light-dark(#7d918a, #6f8a81);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.figure .mat {
+  fill: light-dark(#8fa9c0, #54718a);
+}
+.figure .distant {
+  opacity: 0.5;
+}

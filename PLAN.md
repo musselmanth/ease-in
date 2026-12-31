@@ -141,7 +141,7 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 
 - [x] **0. Foundation.** Repo, app shell, Worker, storage, install support, offline, tests, automatic deploy.
 - [x] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and a YouTube search link for every exercise. Until milestone 3, data lives only on the device.
-- [ ] **2. Visuals.** Animations and embedded videos. Leg press and Romanian deadlift are done, to agree on the style. The other 30 come next.
+- [ ] **2. Visuals.** Animations and embedded videos. All 32 animations are done, and leg press and Romanian deadlift have videos. Still to do: pick videos for the other 30.
 - [ ] **3. Sync.** Codes, automatic sync, delete my data.
 - [ ] **4. Reminders.** Notifications, time setting, night-before option.
 - [ ] **5. Polish.** Progress charts, accessibility and iPhone pass, custom domain if wanted.

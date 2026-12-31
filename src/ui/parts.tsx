@@ -65,7 +65,6 @@ export function whyText({ exercise, why, lastWeight, aim }: Target): string {
 
 // Loaded only when an exercise is opened. The service worker keeps it for offline use.
 const Figure = lazy(() => import('../figures/figure'));
-const ANIMATED = ['leg-press', 'db-rdl'];
 
 function Video({ exercise }: { exercise: Exercise }) {
   const [playing, setPlaying] = useState(false);
@@ -104,11 +103,9 @@ function Video({ exercise }: { exercise: Exercise }) {
 export function HowTo({ exercise }: { exercise: Exercise }) {
   return (
     <div class="how-to">
-      {ANIMATED.includes(exercise.id) && (
-        <Suspense fallback={<div class="figure loading" />}>
-          <Figure id={exercise.id} muscles={exercise.muscles} />
-        </Suspense>
-      )}
+      <Suspense fallback={<div class="figure loading" />}>
+        <Figure id={exercise.id} muscles={exercise.muscles} />
+      </Suspense>
       <h3>Find it</h3>
       <p>{exercise.find}</p>
       <h3>Do it</h3>
