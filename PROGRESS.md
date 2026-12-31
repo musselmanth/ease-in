@@ -90,6 +90,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 31** (Dec 31): someone whose first language isn't English. Checked every word shown for rare ones. Instructions now say butt, backs of your thighs and so on, and the muscle names are explained.
 - **Round 32** (Dec 31): someone who wants to see a real person do it. Compared all 68 drawings with their steps, then added 27 short trainer videos from PureGym, matched by title and channel, with the button right under the drawing.
 - **Round 33** (Dec 31): someone training at home with a few dumbbells. They can say their heaviest one, and the plan adds reps instead of asking for weights they don't have. The workout screen loads separately, just after Today.
+- **Round 34** (Dec 31): videos for curls and planks, 33 in all.
 
 ### 3D figures (being tried)
 
@@ -98,7 +99,7 @@ The owner wants movement that looks more human, seen from any angle. A trial is 
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
-- Videos for the other 37 exercises. PureGym's channel (`youtube.com/@PureGymVideo`) has 5 to 60 second clips for most of them. Match the equipment too, not only the name.
+- Videos for the rest of the exercises. PureGym's channel (`youtube.com/@PureGymVideo`) has 5 to 60 second clips for most of them. Match the equipment and position too, not only the name. Its side plank, dead bug (short one) and one-leg calf raise don't match ours.
 - Body weight and measurements over time, off unless wanted
 - Two people sharing one phone (each would need their own plan)
 

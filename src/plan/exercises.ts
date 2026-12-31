@@ -1144,6 +1144,10 @@ export const VIDEOS: Record<string, { id: string; by: string }> = {
   'dead-bug': { id: 'ZSYRZKYOf28', by: 'PureGym' },
   'reverse-crunch': { id: 'XY8KzdDcMFg', by: 'PureGym' },
   'high-knees': { id: 'sTvekaq6vOU', by: 'PureGym' },
+  'hammer-curl': { id: 'B4RznoFvTl4', by: 'PureGym' },
+  'db-curl': { id: 'MtXdEcW3Eog', by: 'PureGym' },
+  plank: { id: 'q4rDeHYMcIg', by: 'PureGym' },
+  'knee-plank': { id: 'iDSHokfXqyA', by: 'PureGym' },
 };
 
 export const videoSearch = (exercise: Exercise) =>
