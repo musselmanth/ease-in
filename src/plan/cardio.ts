@@ -14,7 +14,10 @@ export function heartGoal(state: State, day: Day): number {
 
 export function heartMinutes(state: State, from: Day, to: Day): number {
   const within = (e: { day: Day }) => e.day >= from && e.day <= to;
-  const active = state.active.filter(within).reduce((sum, e) => sum + e.minutes * e.effort, 0);
+  // An interval session is part hard and part easy, so it counts one and a half times.
+  const active = state.active
+    .filter(within)
+    .reduce((sum, e) => sum + Math.round(e.minutes * (e.intervals ? 1.5 : e.effort)), 0);
   // Workouts logged by early versions didn't save how long the cardio was.
   const finishers = state.done
     .filter((e) => within(e) && e.cardio)

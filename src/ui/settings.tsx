@@ -1,55 +1,197 @@
 import { useState } from 'preact/hooks';
-import { EXERCISES, WORKOUTS } from '../plan/exercises';
-import { eraseEverything, record, useApp } from '../store';
-import { AboutFields, aboutProblem, toDraft, toProfile, WeekFields, weekProblem } from './profile-form';
+import { WEEKDAYS } from '../plan/dates';
+import { liftDays } from '../plan/engine';
+import { EXERCISES } from '../plan/exercises';
+import { ALL_SLOTS, fits } from '../plan/program';
+import { minutesOf, placeOf } from '../plan/progress';
+import type { Profile } from '../plan/types';
+import { eraseEverything, record, setSettings, useApp } from '../store';
+import { MenuItem, Segments, Sheet } from './parts';
+import {
+  AboutFields,
+  aboutProblem,
+  FOCUS_LABEL,
+  FocusFields,
+  MinutesFields,
+  PLACE_LABEL,
+  PlaceFields,
+  toDraft,
+  toProfile,
+  WeekFields,
+  weekProblem,
+  type Draft,
+} from './profile-form';
 
-const USUAL = [...new Set([...WORKOUTS.A, ...WORKOUTS.B].flatMap((slot) => slot.options))]
-  .map((id) => EXERCISES[id]!)
-  .filter((exercise) => exercise.gear !== 'floor')
-  .sort((a, b) => a.name.localeCompare(b.name));
+type Page =
+  'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'favorites' | 'sound';
+
+const joinDays = (days: string[]) =>
+  days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
 
 export function SettingsScreen() {
-  const { state, today } = useApp();
-  const [draft, setDraft] = useState(() => toDraft(state.profile!));
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const saveProfile = (event: Event) => {
-    event.preventDefault();
-    const problem = aboutProblem(draft) ?? weekProblem(draft);
-    if (problem) return setStatus({ ok: false, text: problem });
-    record({ type: 'profile', day: today, profile: toProfile(draft) });
-    setStatus({ ok: true, text: 'Saved. Your calendar is up to date.' });
-  };
-  const change = (next: typeof draft) => {
-    setDraft(next);
-    setStatus(null);
-  };
+  const { state, settings } = useApp();
+  const [page, setPage] = useState<Page | null>(null);
+  const profile = state.profile!;
+  const close = () => setPage(null);
+  const item = (label: string, value: string, to: Page) => (
+    <MenuItem label={label} value={value} onClick={() => setPage(to)} />
+  );
+  const lifting = profile.perWeek
+    ? `${profile.perWeek} times a week`
+    : joinDays(liftDays(profile.week, 2).map((i) => WEEKDAYS[i]!.slice(0, 3)));
 
   return (
     <>
       <h1>Settings</h1>
-      <form onSubmit={saveProfile} noValidate>
-        <h2>Your week</h2>
-        <WeekFields draft={draft} onChange={change} />
-        <h2>About you</h2>
-        <AboutFields draft={draft} onChange={change} />
-        <p class="muted">
-          These only affect exercises you haven't done yet. The rest follow your own progress.
-        </p>
-        {status && (
-          <p class={status.ok ? 'saved' : 'problem'} role="status">
-            {status.text}
+      <h2>Your plan</h2>
+      <ul class="menu">
+        {item('Where you work out', PLACE_LABEL[placeOf(profile)], 'place')}
+        {item('Workout length', `${minutesOf(profile)} min`, 'minutes')}
+        {item('Your week', lifting, 'week')}
+        {item('Extra focus', FOCUS_LABEL[profile.focus ?? 'balanced'], 'focus')}
+        {item('Variety', profile.steady ? 'Keep the same' : 'Some', 'variety')}
+      </ul>
+      <h2>Exercises</h2>
+      <ul class="menu">
+        {placeOf(profile) !== 'none' &&
+          item(
+            'Equipment',
+            state.missing.size ? `${state.missing.size} missing` : 'Has everything',
+            'equipment',
+          )}
+        {item('Favorites', state.prefers.size ? String(state.prefers.size) : 'None yet', 'favorites')}
+      </ul>
+      <h2>You and this phone</h2>
+      <ul class="menu">
+        {item('About you', `${profile.age}, ${profile.weightLb} lb`, 'about')}
+        {item('Timer sound', settings.sound ? 'Beep and buzz' : 'Buzz only', 'sound')}
+      </ul>
+      <p class="muted">
+        Everything is saved on this device only. Clearing your browser's data for this site erases it.
+      </p>
+      <button
+        class="text danger"
+        onClick={() =>
+          confirm("Erase your plan and all your workouts? This can't be undone.") && eraseEverything()
+        }
+      >
+        Erase everything
+      </button>
+      <p class="muted version">
+        Version from{' '}
+        {new Date(__BUILT_AT__).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+      </p>
+
+      {page === 'equipment' && <Equipment onClose={close} />}
+      {page === 'favorites' && <Favorites onClose={close} />}
+      {page === 'sound' && (
+        <Sheet title="Timer sound" onClose={close}>
+          <p>
+            When a rest or a timer step ends, your phone buzzes if it can. A beep helps when it's in your
+            pocket.
+          </p>
+          <Segments
+            legend="When time is up"
+            value={settings.sound ? 'beep' : 'buzz'}
+            onChange={(value) => setSettings({ ...settings, sound: value === 'beep' })}
+            options={[
+              { value: 'buzz', label: 'Buzz only' },
+              { value: 'beep', label: 'Beep and buzz' },
+            ]}
+          />
+        </Sheet>
+      )}
+      {page && !['equipment', 'favorites', 'sound'].includes(page) && (
+        <Editor key={page} page={page} profile={profile} onClose={close} />
+      )}
+    </>
+  );
+}
+
+const TITLES: Partial<Record<Page, string>> = {
+  place: 'Where you work out',
+  minutes: 'Workout length',
+  focus: 'Extra focus',
+  week: 'Your week',
+  about: 'About you',
+  variety: 'Variety',
+};
+
+function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onClose: () => void }) {
+  const { today } = useApp();
+  const [draft, setDraft] = useState<Draft>(() => toDraft(profile));
+  const [problem, setProblem] = useState<string | null>(null);
+  const fields = {
+    draft,
+    onChange: (next: Draft) => {
+      setDraft(next);
+      setProblem(null);
+    },
+  };
+  const save = (event: Event) => {
+    event.preventDefault();
+    const issue = page === 'about' ? aboutProblem(draft) : page === 'week' ? weekProblem(draft) : null;
+    if (issue) return setProblem(issue);
+    record({ type: 'profile', day: today, profile: toProfile(draft) });
+    onClose();
+  };
+  return (
+    <Sheet title={TITLES[page]!} onClose={onClose}>
+      <form onSubmit={save} noValidate>
+        {page === 'place' && <PlaceFields {...fields} />}
+        {page === 'minutes' && <MinutesFields {...fields} />}
+        {page === 'focus' && <FocusFields {...fields} />}
+        {page === 'week' && <WeekFields {...fields} />}
+        {page === 'about' && (
+          <>
+            <AboutFields {...fields} />
+            <p class="muted">
+              This only affects exercises you haven't done yet. The rest follow your own progress.
+            </p>
+          </>
+        )}
+        {page === 'variety' && (
+          <>
+            <p>
+              Your big lifts stay the same so you can see yourself get stronger. After your first 16 workouts,
+              some of the smaller exercises can change now and then, about every 18 workouts.
+            </p>
+            <Segments
+              legend="Smaller exercises"
+              value={draft.steady ? 'same' : 'some'}
+              onChange={(value) => fields.onChange({ ...draft, steady: value === 'same' || undefined })}
+              options={[
+                { value: 'some', label: 'Change sometimes' },
+                { value: 'same', label: 'Keep the same' },
+              ]}
+            />
+          </>
+        )}
+        {problem && (
+          <p class="problem" role="alert">
+            {problem}
           </p>
         )}
         <div class="actions">
-          <button class="button">Save changes</button>
+          <button class="button">Save</button>
         </div>
       </form>
+    </Sheet>
+  );
+}
 
-      <h2>Equipment</h2>
-      <p>Uncheck anything your gym doesn't have, and the plan will use an alternative.</p>
+function Equipment({ onClose }: { onClose: () => void }) {
+  const { state, today } = useApp();
+  const list = Object.values(EXERCISES)
+    .filter((e) => e.gear !== 'floor' && fits(e.id, placeOf(state.profile!)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <Sheet title="Equipment" onClose={onClose}>
+      <p>
+        Uncheck anything you can't do where you work out, and the plan uses something else for those muscles.
+      </p>
       <div class="checks">
-        {USUAL.map((exercise) => {
+        {list.map((exercise) => {
           const missing = state.missing.has(exercise.id);
           return (
             <label key={exercise.id}>
@@ -65,21 +207,37 @@ export function SettingsScreen() {
           );
         })}
       </div>
+    </Sheet>
+  );
+}
 
-      <h2>Your data</h2>
-      <p>Everything is stored on this device only.</p>
-      <button
-        class="button quiet danger"
-        onClick={() =>
-          confirm("Erase your plan and all your workouts? This can't be undone.") && eraseEverything()
-        }
-      >
-        Erase everything
-      </button>
-      <p class="muted version">
-        Version from{' '}
-        {new Date(__BUILT_AT__).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+function Favorites({ onClose }: { onClose: () => void }) {
+  const { state, today } = useApp();
+  const favorites = [...state.prefers].filter(([slot]) => ALL_SLOTS.some((s) => s.id === slot));
+  return (
+    <Sheet title="Favorites" onClose={onClose}>
+      <p>
+        During a workout, tap <b>Use something else</b> and choose <b>From now on</b> to make an exercise a
+        favorite.
       </p>
-    </>
+      <ul class="results">
+        {favorites.map(([slot, id]) => (
+          <li key={slot}>
+            <span>
+              {EXERCISES[id]?.name}
+              <small>
+                {slot.startsWith('F') ? 'Extra focus' : `Workout ${slot[0]}`}, instead of{' '}
+                {EXERCISES[
+                  ALL_SLOTS.find((s) => s.id === slot)!.options.find((o) => o !== id)!
+                ]!.name.toLowerCase()}
+              </small>
+            </span>
+            <button class="text" onClick={() => record({ type: 'prefer', day: today, slot, exercise: null })}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }

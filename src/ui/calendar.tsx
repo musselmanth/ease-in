@@ -1,24 +1,34 @@
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
+import { activityName, EFFORTS } from '../plan/activities';
 import { planDays, type PlanDay, type State } from '../plan/engine';
 import { workoutTargets } from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
-import type { Day } from '../plan/types';
+import type { Day, Profile } from '../plan/types';
 import { record, useApp } from '../store';
+import { LogActivity } from './activity';
 import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { formatWeight } from './parts';
+import { dayLabel } from './today';
 
-const CELL = { yoga: 'Yoga', cardio: 'Cardio', rest: '' };
-const NAME = { yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest day' };
-const title = (d: PlanDay) =>
-  d.status === 'paused' ? 'On a break' : d.type === 'lift' ? `Workout ${d.workout}` : NAME[d.type];
+const title = (d: PlanDay, profile: Profile) =>
+  d.status === 'paused'
+    ? 'On a break'
+    : d.type === 'lift'
+      ? `Workout ${d.workout}`
+      : d.type === 'rest'
+        ? 'Rest day'
+        : activityName(d.type, profile);
 
 export function CalendarScreen() {
   const { state, today } = useApp();
+  const profile = state.profile!;
+  const extra = new Set(state.active.map((e) => e.day));
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState<Day>(today);
   const [message, setMessage] = useState('');
   const [changing, setChanging] = useState(false);
+  const [logging, setLogging] = useState(false);
 
   const first = `${month}-01`;
   const lead = weekday(first);
@@ -55,12 +65,16 @@ export function CalendarScreen() {
         {Array.from({ length }, (_, i) => {
           const day = addDays(first, i);
           const d = byDay.get(day);
-          const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d)}${d.type === 'rest' || d.status === 'planned' ? '' : `, ${d.status}`}` : ''}`;
+          const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' ? '' : `, ${d.status}`}` : ''}`;
           return (
             <button
               key={day}
               style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-              class={d ? `${d.type} ${d.status}` : ''}
+              class={
+                d
+                  ? `${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.type === 'rest' && d.status !== 'paused' && extra.has(day) ? 'other done' : d.status}`
+                  : ''
+              }
               aria-label={label}
               aria-current={day === today ? 'date' : undefined}
               aria-pressed={day === selected}
@@ -70,7 +84,15 @@ export function CalendarScreen() {
               }}
             >
               <span>{i + 1}</span>
-              <b>{d && (d.status === 'paused' ? 'Break' : d.type === 'lift' ? d.workout : CELL[d.type])}</b>
+              <b>
+                {d && d.type !== 'rest'
+                  ? dayLabel(d, profile)
+                  : d?.status === 'paused'
+                    ? 'Break'
+                    : extra.has(day)
+                      ? 'Active'
+                      : ''}
+              </b>
             </button>
           );
         })}
@@ -92,7 +114,23 @@ export function CalendarScreen() {
           <p class="muted">Before your plan started.</p>
         )}
         {message && <p class="moved">{message}</p>}
+        <DayActivities day={selected} />
+        {selected <= today && (
+          <button class="text" onClick={() => setLogging(true)}>
+            Add an activity
+          </button>
+        )}
       </section>
+      {logging && (
+        <LogActivity
+          day={selected}
+          onClose={() => setLogging(false)}
+          onDone={(text) => {
+            setLogging(false);
+            setMessage(text);
+          }}
+        />
+      )}
       {changing && current && (
         <ChangePlans
           d={current}
@@ -107,13 +145,39 @@ export function CalendarScreen() {
   );
 }
 
+/** Everything besides lifting that was logged on a day. */
+function DayActivities({ day }: { day: Day }) {
+  const { state } = useApp();
+  const list = state.active.filter((e) => e.day === day);
+  if (!list.length) return null;
+  return (
+    <ul class="results">
+      {list.map((e) => (
+        <li key={e.id}>
+          <span>
+            {activityName(e.activity, state.profile)}
+            <small>
+              {e.minutes} min, {e.intervals ? 'intervals' : EFFORTS[e.effort]!.label.toLowerCase()}
+            </small>
+          </span>
+          <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
+            Delete
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo: () => void }) {
   const { d, today, onChange, onUndo } = props;
+
   const { state } = useApp();
+  const profile = state.profile!;
   if (d.event)
     return (
       <>
-        <p>{title(d)}, done.</p>
+        <p>{title(d, profile)}, done.</p>
         <ul class="results">
           {d.event.results.map((r) => {
             const exercise = EXERCISES[r.exercise];
@@ -158,7 +222,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
     return (
       <>
         <p>
-          {title(d)}
+          {title(d, profile)}
           {d.type === 'rest'
             ? ''
             : { done: ', done', missed: ', not logged', skipped: ', skipped', planned: '' }[d.status]}
@@ -169,12 +233,12 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
         </button>
       </>
     );
-  if (d.status === 'done') return <p>{title(d)}, done.</p>;
+  if (d.status === 'done') return <p>{title(d, profile)}, done.</p>;
   if (d.status === 'skipped')
     return (
       <>
         <p>
-          {title(d)}, {d.movedTo ? `moved to ${relativeDay(d.movedTo, today)}` : 'skipped'}.
+          {title(d, profile)}, {d.movedTo ? `moved to ${relativeDay(d.movedTo, today)}` : 'skipped'}.
         </p>
         <button class="button quiet" onClick={onUndo}>
           {d.movedTo ? 'Move it back' : 'Undo skip'}
@@ -184,7 +248,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
   return (
     <>
       <p>
-        {title(d)}
+        {title(d, profile)}
         {d.moved && ', moved from another day'}.
       </p>
       <button class="button quiet" onClick={onChange}>

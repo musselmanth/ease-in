@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
 import { CalendarScreen } from './ui/calendar';
+import { ProgressScreen } from './ui/progress';
 import { SettingsScreen } from './ui/settings';
 import { SetupScreen } from './ui/setup';
+import { SummaryScreen } from './ui/summary';
+import { TimerScreen } from './ui/timer';
 import { TodayScreen } from './ui/today';
 import { WorkoutScreen } from './ui/workout';
 
 const TABS = [
   { route: '', label: 'Today' },
   { route: 'calendar', label: 'Calendar' },
+  { route: 'progress', label: 'Progress' },
   { route: 'settings', label: 'Settings' },
 ];
 
@@ -27,11 +31,14 @@ function useRoute() {
 }
 
 export function App() {
-  const { state, session, saved } = useApp();
+  const { state, session, timer, saved } = useApp();
   const route = useRoute();
 
   if (!state.profile) return <SetupScreen />;
   if (route === 'workout' && session) return <WorkoutScreen session={session} />;
+
+  if (route === 'timer' && timer) return <TimerScreen timer={timer} />;
+  if (route === 'summary') return <SummaryScreen />;
 
   const current = TABS.some((tab) => tab.route === route) ? route : '';
   return (
@@ -43,13 +50,10 @@ export function App() {
             you close it.
           </p>
         )}
-        {current === 'calendar' ? (
-          <CalendarScreen />
-        ) : current === 'settings' ? (
-          <SettingsScreen />
-        ) : (
-          <TodayScreen />
-        )}
+        {current === 'calendar' && <CalendarScreen />}
+        {current === 'progress' && <ProgressScreen />}
+        {current === 'settings' && <SettingsScreen />}
+        {current === '' && <TodayScreen />}
       </main>
       <nav class="tabs" aria-label="Main">
         {TABS.map((tab) => (

@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import { liftDays, moveOptions, phaseAfter, planDays, weekStart, type PlanDay } from '../plan/engine';
-import { shortSlots, targetsFor, workoutMinutes } from '../plan/progress';
+import { workoutMinutes, workoutTargets, type Version } from '../plan/progress';
 import type { Day, DayType } from '../plan/types';
 import { latest, record, useApp } from '../store';
-import { Sheet } from './parts';
+import { MenuItem, Sheet } from './parts';
 import { weekProblem, WeekPicker } from './profile-form';
 import { startSession } from './workout';
 
@@ -16,7 +16,7 @@ export function relativeDay(day: Day, today: Day): string {
   return formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' });
 }
 /** For the middle of a sentence. */
-const inText = (day: Day, today: Day) =>
+export const inText = (day: Day, today: Day) =>
   relativeDay(day, today).replace(/^(Today|Tomorrow|Yesterday)$/, (w) => w.toLowerCase());
 
 /** Ends a break as of today, or cancels one that hasn't started. */
@@ -47,35 +47,44 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
     );
     onDone(lift && next ? `Workout ${d.workout} moved to ${inText(next.day, today)}.` : '');
   };
-  const start = () => startSession(d.workout!, d.phase, state, today, true);
+  const start = (version: Version) => startSession(d.workout!, d.phase, state, today, version);
+  const minutes = (version: Version) =>
+    workoutMinutes(workoutTargets(d.workout!, d.phase, state, today, version), 0);
 
   return (
     <Sheet title={TITLES[view]} onClose={props.onClose}>
       {view === 'menu' && (
         <ul class="menu">
           {lift && isToday && (
-            <Item
-              label="I'm short on time"
-              hint={`4 exercises, about ${workoutMinutes(targetsFor(shortSlots(d.workout!), state, today), 0)} minutes`}
-              onClick={start}
-            />
+            <>
+              <MenuItem
+                label="I'm short on time"
+                hint={`Just the 4 big lifts, about ${minutes('short')} minutes`}
+                onClick={() => start('short')}
+              />
+              <MenuItem
+                label="Go lighter today"
+                hint="For when you're tired or sore. It won't set you back."
+                onClick={() => start('light')}
+              />
+            </>
           )}
           {lift && (
-            <Item
+            <MenuItem
               label="Move to another day"
               hint="Pick from the days that fit"
               onClick={() => setView('move')}
             />
           )}
           {d.type !== 'rest' && (
-            <Item
+            <MenuItem
               label={isToday ? 'Skip today' : 'Skip this day'}
               hint={lift ? 'The plan finds the next good day' : 'Nothing else changes'}
               onClick={skip}
             />
           )}
           {!flexible && (
-            <Item
+            <MenuItem
               label={
                 weekStart(d.day) === weekStart(today) ? 'This week is different' : 'That week is different'
               }
@@ -83,7 +92,7 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
               onClick={() => setView('week')}
             />
           )}
-          <Item
+          <MenuItem
             label="Take a break"
             hint="For travel, illness or anything else"
             onClick={() => setView('break')}
@@ -96,15 +105,6 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
     </Sheet>
   );
 }
-
-const Item = ({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) => (
-  <li>
-    <button type="button" onClick={onClick}>
-      {label}
-      <small>{hint}</small>
-    </button>
-  </li>
-);
 
 function Move({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) {
   const { state, today } = useApp();

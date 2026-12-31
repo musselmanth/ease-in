@@ -1,7 +1,17 @@
 import { useState } from 'preact/hooks';
 import { localDay } from '../plan/dates';
 import { record } from '../store';
-import { AboutFields, aboutProblem, emptyDraft, toProfile, WeekFields, weekProblem } from './profile-form';
+import {
+  AboutFields,
+  aboutProblem,
+  emptyDraft,
+  FocusFields,
+  MinutesFields,
+  PlaceFields,
+  toProfile,
+  WeekFields,
+  weekProblem,
+} from './profile-form';
 
 const HEALTH = [
   'A doctor has told me I have a heart condition or high blood pressure',
@@ -9,6 +19,7 @@ const HEALTH = [
   'I have an injury or joint problem that exercise could make worse',
   'I am pregnant, recently had surgery, or was told to limit exercise',
 ];
+const LAST = 3;
 
 export function SetupScreen() {
   const [step, setStep] = useState(0);
@@ -16,6 +27,7 @@ export function SetupScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [flags, setFlags] = useState<number[]>([]);
   const [cleared, setCleared] = useState(false);
+  const fields = { draft, onChange: setDraft };
 
   const go = (to: number, issue: string | null = null) => {
     setProblem(issue);
@@ -26,38 +38,43 @@ export function SetupScreen() {
   const submit = (event: Event) => {
     event.preventDefault();
     if (step === 0) go(1, aboutProblem(draft));
-    else if (step === 1) go(2, weekProblem(draft));
+    else if (step === 1) go(2);
+    else if (step === 2) go(3, weekProblem(draft));
     else if (flags.length && !cleared) setProblem('Check the box above once a doctor has said it is OK.');
     else {
       record({ type: 'profile', day: localDay(), profile: toProfile(draft) });
       location.hash = '#/';
+      scrollTo(0, 0);
     }
   };
 
   return (
     <main class="setup">
+      <progress value={step + 1} max={LAST + 1} aria-label={`Step ${step + 1} of ${LAST + 1}`} />
       <form onSubmit={submit} noValidate>
         {step === 0 && (
           <>
             <h1>Know what you're doing before you walk in</h1>
-            <p>
-              A few questions, then you'll have a plan that starts light and builds with every workout you
-              finish.
-            </p>
-            <AboutFields draft={draft} onChange={setDraft} />
+            <p>Four quick steps, and you'll have a plan that starts light and builds with every workout.</p>
+            <AboutFields {...fields} />
           </>
         )}
         {step === 1 && (
           <>
-            <h1>Your week</h1>
-            <p>
-              You'll lift twice a week for the first four workouts to ease in. You can change any of this
-              later.
-            </p>
-            <WeekFields draft={draft} onChange={setDraft} />
+            <h1>Your workouts</h1>
+            <PlaceFields {...fields} />
+            <MinutesFields {...fields} />
+            <FocusFields {...fields} />
           </>
         )}
         {step === 2 && (
+          <>
+            <h1>Your week</h1>
+            <WeekFields {...fields} />
+            <p class="muted">You'll start with two lifting days a week, and add more after four workouts.</p>
+          </>
+        )}
+        {step === LAST && (
           <>
             <h1>A quick health check</h1>
             <p>Check anything that applies. Your answers aren't saved.</p>
@@ -96,7 +113,7 @@ export function SetupScreen() {
           </p>
         )}
         <div class="actions">
-          <button class="button">{step === 2 ? 'Make my plan' : 'Continue'}</button>
+          <button class="button">{step === LAST ? 'Make my plan' : 'Continue'}</button>
           {step > 0 && (
             <button type="button" class="button quiet" onClick={() => go(step - 1)}>
               Back

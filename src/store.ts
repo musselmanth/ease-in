@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'preact/compat';
 import { localDay } from './plan/dates';
 import { readLog, type State } from './plan/engine';
-import type { Day, Feel, LogEvent, NewEvent, WorkoutId } from './plan/types';
+import type { TimerStep } from './plan/cardio';
+import type { SlotKind } from './plan/program';
+import type { ActivityId, Day, Effort, Feel, LogEvent, NewEvent, WorkoutId } from './plan/types';
 
 const LOG_KEY = 'ease-in-log-v1';
 const SESSION_KEY = 'ease-in-session-v1';
+const TIMER_KEY = 'ease-in-timer-v1';
+const SETTINGS_KEY = 'ease-in-settings-v1';
 
 /** A workout in progress. Saved on every change, so closing the app loses nothing. */
 export interface Session {
@@ -15,11 +19,16 @@ export interface Session {
   items: SessionItem[];
   /** The short version, with no cardio at the end. */
   short?: boolean;
+  /** A lighter day, which doesn't affect later weights. */
+  light?: boolean;
   /** When the rest timer ends, in ms. */
   restUntil?: number;
 }
 
 export interface SessionItem {
+  /** The slot this fills. Missing in workouts started by early versions. */
+  slot?: string;
+  kind?: SlotKind;
   /** This exercise's alternatives, its usual one first. */
   options: string[];
   exercise: string;
@@ -32,10 +41,31 @@ export interface SessionItem {
   feel?: Feel;
 }
 
+/** A guided timer in progress. */
+export interface Timer {
+  day: Day;
+  activity: ActivityId;
+  title: string;
+  steps: TimerStep[];
+  effort: Effort;
+  intervals?: boolean;
+  /** Seconds counted before the last pause. */
+  elapsed: number;
+  /** When it was last started, in ms. Missing while paused. */
+  runningSince?: number;
+}
+
+export interface Settings {
+  /** Beep when a rest or timer step ends. */
+  sound: boolean;
+}
+
 interface Snapshot {
   log: LogEvent[];
   state: State;
   session: Session | null;
+  timer: Timer | null;
+  settings: Settings;
   today: Day;
   /** False when the browser refused to save. */
   saved: boolean;
@@ -64,6 +94,8 @@ let snapshot: Snapshot = {
   log: initial,
   state: readLog(initial),
   session: load<Session | null>(SESSION_KEY, null),
+  timer: load<Timer | null>(TIMER_KEY, null),
+  settings: load<Settings>(SETTINGS_KEY, { sound: false }),
   today: localDay(),
   saved: true,
 };
@@ -90,10 +122,19 @@ export function setSession(session: Session | null) {
   update({ saved: save(SESSION_KEY, session), session });
 }
 
+export function setTimer(timer: Timer | null) {
+  update({ saved: save(TIMER_KEY, timer), timer });
+}
+
+export function setSettings(settings: Settings) {
+  update({ saved: save(SETTINGS_KEY, settings), settings });
+}
+
 export function eraseEverything() {
+  save(TIMER_KEY, null);
   save(LOG_KEY, null);
   save(SESSION_KEY, null);
-  update({ log: [], state: readLog([]), session: null });
+  update({ log: [], state: readLog([]), session: null, timer: null });
 }
 
 // The app can stay open overnight, so check the date whenever it comes back into view.

@@ -20,8 +20,20 @@ export function frameAt(scene: Scene, seconds: number) {
   return { label: before.label, position: before.to, effort: before.effort };
 }
 
-export default function Figure({ id, muscles }: { id: string; muscles: string }) {
-  const scene = SCENES[id]!;
+export default function Figure({
+  id,
+  muscles,
+  stretching,
+}: {
+  id: string;
+  muscles: string;
+  stretching?: boolean;
+}) {
+  const scene = SCENES[id];
+  return scene ? <Animation scene={scene} muscles={muscles} stretching={stretching} /> : null;
+}
+
+function Animation({ scene, muscles, stretching }: { scene: Scene; muscles: string; stretching?: boolean }) {
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [seconds, setSeconds] = useState(0);
 
@@ -49,7 +61,9 @@ export default function Figure({ id, muscles }: { id: string; muscles: string })
         <button type="button" class="text" onClick={() => setPlaying(!playing)}>
           {playing ? 'Pause' : 'Play'}
         </button>
-        <span class="key">Working: {muscles.toLowerCase()}</span>
+        <span class="key">
+          {stretching ? 'Stretching' : 'Working'}: {muscles.toLowerCase()}
+        </span>
       </figcaption>
     </figure>
   );

@@ -1,22 +1,25 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { phaseAfter, type State } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
-import type { State } from '../plan/engine';
-import { phaseAfter } from '../plan/engine';
+import { WARM_UP_MINUTES } from '../plan/program';
 import {
   cardioFor,
   nextTarget,
-  slotsFor,
-  WARM_UP_MINUTES,
-  targetsFor,
-  shortSlots,
+  restSeconds,
+  warmUpSet,
+  workoutTargets,
   type Target,
+  type Version,
 } from '../plan/progress';
 import type { Day, Feel, Phase, WorkoutId } from '../plan/types';
-import { record, setSession, useApp, type Session, type SessionItem } from '../store';
-import { formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
+import { latest, record, setSession, useApp, type Session, type SessionItem } from '../store';
+import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
+import { signal, unlockSound, useWakeLock } from './signals';
 
-const toItem = (target: Target, options: string[]): SessionItem => ({
-  options,
+const toItem = (target: Target): SessionItem => ({
+  slot: target.slot,
+  kind: target.kind,
+  options: target.options,
   exercise: target.exercise.id,
   weight: target.weight,
   aim: target.aim,
@@ -25,15 +28,27 @@ const toItem = (target: Target, options: string[]): SessionItem => ({
   sets: [],
 });
 
-export function startSession(workout: WorkoutId, phase: Phase, state: State, day: Day, short = false) {
-  const slots = short ? shortSlots(workout) : slotsFor(workout, phase);
-  const items = targetsFor(slots, state, day).map((t, i) => toItem(t, slots[i]!.options));
-  setSession({ day, workout, step: 0, items, short });
+export function startSession(
+  workout: WorkoutId,
+  phase: Phase,
+  state: State,
+  day: Day,
+  version: Version = 'full',
+) {
+  const items = workoutTargets(workout, phase, state, day, version).map(toItem);
+  setSession({
+    day,
+    workout,
+    step: 0,
+    items,
+    short: version === 'short' || undefined,
+    light: version === 'light' || undefined,
+  });
   location.hash = '#/workout';
 }
 
-/** Saves the finished sets. A workout with no finished sets is dropped instead. */
-export function saveSession(session: Session, cardio: boolean) {
+/** Saves the finished sets, and says whether there were any. A workout with none is dropped. */
+export function saveSession(session: Session, cardioMinutes: number): boolean {
   const results = session.items
     .filter((item) => item.sets.length)
     .map(({ exercise, weight, aim, plannedSets, sets, feel }) => ({
@@ -44,32 +59,18 @@ export function saveSession(session: Session, cardio: boolean) {
       sets,
       feel: feel ?? 'good',
     }));
-  if (results.length) record({ type: 'done', day: session.day, workout: session.workout, results, cardio });
+  if (results.length)
+    record({
+      type: 'done',
+      day: session.day,
+      workout: session.workout,
+      results,
+      cardio: cardioMinutes > 0,
+      cardioMinutes,
+      light: session.light,
+    });
   setSession(null);
-}
-
-/** Keeps the screen on, where the browser supports it. */
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    let closed = false;
-    const request = async () => {
-      if (document.visibilityState !== 'visible') return;
-      try {
-        lock = await navigator.wakeLock?.request('screen');
-        if (closed) lock?.release();
-      } catch {
-        // Low battery or unsupported. The workout still works.
-      }
-    };
-    request();
-    document.addEventListener('visibilitychange', request);
-    return () => {
-      closed = true;
-      document.removeEventListener('visibilitychange', request);
-      lock?.release();
-    };
-  }, []);
+  return results.length > 0;
 }
 
 export function WorkoutScreen({ session }: { session: Session }) {
@@ -81,15 +82,17 @@ export function WorkoutScreen({ session }: { session: Session }) {
   const last = items.length + 1;
   const item = items[step - 1];
   const go = (to: number) => {
-    setSession({ ...session, step: to, restUntil: undefined });
+    setSession({ ...latest().session!, step: to, restUntil: undefined });
     scrollTo(0, 0);
   };
-  const leave = (action: () => void) => {
-    location.hash = '#/';
-    action();
+  const finish = (cardioMinutes: number) => {
+    location.hash = saveSession(session, cardioMinutes) ? '#/summary' : '#/';
+    scrollTo(0, 0);
   };
-  const cardio = cardioFor(session.workout, phaseAfter(state.done.length));
+  const cardio = cardioFor(session.workout, phaseAfter(state.done.length), state.profile!);
+  const noCardio = session.short || session.light || cardio.minutes === 0;
   const anySets = items.some((i) => i.sets.length);
+  const first = EXERCISES[items[0]!.exercise]!;
 
   return (
     <main class="workout">
@@ -104,7 +107,7 @@ export function WorkoutScreen({ session }: { session: Session }) {
               ? 'Warm-up'
               : item
                 ? `Exercise ${step} of ${items.length}`
-                : session.short
+                : noCardio
                   ? 'Done'
                   : 'Cardio'}
           </span>
@@ -118,17 +121,23 @@ export function WorkoutScreen({ session }: { session: Session }) {
         <>
           <h1>Warm up for {WARM_UP_MINUTES} minutes</h1>
           <p>
-            Get on any treadmill, bike or elliptical and go easy. Use the time to look around and spot your
-            first machine.
-          </p>
-          <p>
-            First up: <b>{EXERCISES[items[0]!.exercise]!.name}</b>. {EXERCISES[items[0]!.exercise]!.find}
+            {(state.profile!.place ?? 'gym') === 'gym'
+              ? 'Get on any treadmill, bike or elliptical and go easy. Use the time to look around and spot your first exercise.'
+              : 'March in place, climb some stairs or take a brisk walk. Then swing your arms and do a few easy squats.'}
           </p>
           <div class="actions">
-            <button class="button" onClick={() => go(1)}>
+            <button
+              class="button"
+              onClick={() => {
+                unlockSound();
+                go(1);
+              }}
+            >
               I'm warm
             </button>
           </div>
+          <h2>First up: {first.name}</h2>
+          <p>{first.find}</p>
         </>
       )}
       {item && (
@@ -141,30 +150,33 @@ export function WorkoutScreen({ session }: { session: Session }) {
           onNext={() => go(step + 1)}
         />
       )}
-      {step === last && session.short && (
+      {step === last && (
         <>
-          <h1>That's the short version</h1>
-          <p>It counts just like a full workout. Walk around for a minute or two before you leave.</p>
+          {noCardio ? (
+            <>
+              <h1>That's everything</h1>
+              <p>
+                {session.light
+                  ? 'Easy days keep you going. Your weights go back to normal next time.'
+                  : 'It counts just like a longer workout. Walk around for a minute or two before you leave.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>{cardio.minutes} minutes of cardio</h1>
+              <p>{cardio.how}</p>
+              <p>Slow down for the last two minutes.</p>
+            </>
+          )}
           <div class="actions">
-            <button class="button" onClick={() => leave(() => saveSession(session, false))}>
+            <button class="button" onClick={() => finish(noCardio ? 0 : cardio.minutes)}>
               Finish workout
             </button>
-          </div>
-          {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
-        </>
-      )}
-      {step === last && !session.short && (
-        <>
-          <h1>{cardio.minutes} minutes of cardio</h1>
-          <p>{cardio.how}</p>
-          <p>Slow down for the last two minutes. Then you're done.</p>
-          <div class="actions">
-            <button class="button" onClick={() => leave(() => saveSession(session, true))}>
-              Finish workout
-            </button>
-            <button class="button quiet" onClick={() => leave(() => saveSession(session, false))}>
-              Finish without cardio
-            </button>
+            {!noCardio && (
+              <button class="button quiet" onClick={() => finish(0)}>
+                Finish without cardio
+              </button>
+            )}
           </div>
           {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
         </>
@@ -173,15 +185,21 @@ export function WorkoutScreen({ session }: { session: Session }) {
       {leaving && (
         <Sheet title="Leave this workout?" onClose={() => setLeaving(false)}>
           <div class="actions stack">
-            <button class="button" onClick={() => leave(() => {})}>
+            <a class="button" href="#/">
               Pause and come back later
-            </button>
+            </a>
             {anySets && (
-              <button class="button quiet" onClick={() => leave(() => saveSession(session, false))}>
+              <button class="button quiet" onClick={() => finish(0)}>
                 End now and save what I did
               </button>
             )}
-            <button class="button quiet danger" onClick={() => leave(() => setSession(null))}>
+            <button
+              class="button quiet danger"
+              onClick={() => {
+                location.hash = '#/';
+                setSession(null);
+              }}
+            >
               Throw it away
             </button>
           </div>
@@ -192,9 +210,9 @@ export function WorkoutScreen({ session }: { session: Session }) {
 }
 
 const FEEL: { value: Feel; label: string; hint: string }[] = [
-  { value: 'easy', label: 'Easy', hint: '4 or more left' },
-  { value: 'good', label: 'Good', hint: '1 to 3 left' },
-  { value: 'hard', label: 'Hard', hint: 'None left' },
+  { value: 'easy', label: 'Easy', hint: '4 or more' },
+  { value: 'good', label: 'Good', hint: '1 to 3' },
+  { value: 'hard', label: 'Hard', hint: 'None' },
 ];
 const FEEL_BODYWEIGHT = { easy: 'Plenty left', good: 'A little left', hard: 'Nothing left' };
 
@@ -208,21 +226,27 @@ function ExerciseStep(props: {
   const { session, item, index, state } = props;
   const [swapping, setSwapping] = useState(false);
   const exercise = EXERCISES[item.exercise]!;
-  const target = nextTarget(item.exercise, item.plannedSets, state, session.day);
+  const target = nextTarget(item.exercise, state, session.day);
   const { load } = exercise;
   const weighted = load.kind === 'weight';
   const finished = item.sets.length >= item.plannedSets;
+  const kind = item.kind ?? 'main';
+  const easySet = warmUpSet(
+    session.items.map((i) => ({
+      exercise: EXERCISES[i.exercise]!,
+      weight: i.weight,
+      kind: i.kind ?? 'main',
+    })),
+    index,
+  );
 
   const update = (change: Partial<SessionItem>, more: Partial<Session> = {}) =>
     setSession({ ...session, ...more, items: session.items.with(index, { ...item, ...change }) });
   const finishSet = () => {
+    unlockSound();
     const sets = [...item.sets, item.reps];
-    const rest = sets.length < item.plannedSets ? Date.now() + (weighted ? 90_000 : 45_000) : undefined;
+    const rest = sets.length < item.plannedSets ? Date.now() + restSeconds(kind) * 1000 : undefined;
     update({ sets }, { restUntil: rest });
-  };
-  const swap = (id: string) => {
-    update(toItem(nextTarget(id, item.plannedSets, state, session.day), item.options));
-    setSwapping(false);
   };
 
   return (
@@ -235,7 +259,7 @@ function ExerciseStep(props: {
         </div>
       </div>
 
-      {weighted ? (
+      {weighted && (
         <Stepper
           label="weight"
           value={item.weight}
@@ -244,10 +268,14 @@ function ExerciseStep(props: {
           min={load.step}
           onChange={(weight) => update({ weight })}
         />
-      ) : (
-        <p class="big-weight">Bodyweight</p>
       )}
-      <p>{whyText(target)}</p>
+      <p>{whyText(session.light && weighted ? { ...target, why: 'light' } : target)}</p>
+      {easySet !== null && item.sets.length === 0 && !session.light && (
+        <p class="coach">
+          Do one easy set first to wake up the muscles: 8 reps with {formatWeight(exercise, easySet)}. It
+          doesn't count.
+        </p>
+      )}
 
       <ol class="sets">
         {Array.from({ length: item.plannedSets }, (_, i) => {
@@ -340,13 +368,26 @@ function ExerciseStep(props: {
           session={session}
           item={item}
           state={state}
-          onPick={swap}
+          onPick={(id) => {
+            const next = nextTarget(id, state, session.day);
+            update({
+              exercise: id,
+              weight: next.weight,
+              aim: next.aim,
+              reps: next.aim,
+              sets: [],
+              feel: undefined,
+            });
+            setSwapping(false);
+          }}
           onClose={() => setSwapping(false)}
         />
       )}
     </>
   );
 }
+
+type SwapFor = 'today' | 'always' | 'missing';
 
 function SwapSheet(props: {
   session: Session;
@@ -356,52 +397,77 @@ function SwapSheet(props: {
   onClose: () => void;
 }) {
   const { session, item, state } = props;
-  const [never, setNever] = useState(false);
+  const [until, setUntil] = useState<SwapFor>('today');
   const inUse = session.items.map((i) => i.exercise);
   const options = item.options.filter((id) => !inUse.includes(id));
-  const name = EXERCISES[item.exercise]!.name;
+  const { name } = EXERCISES[item.exercise]!;
+  const pick = (id: string) => {
+    if (until === 'missing')
+      record({ type: 'equipment', day: session.day, exercise: item.exercise, missing: true });
+    if (until === 'always' && item.slot)
+      record({ type: 'prefer', day: session.day, slot: item.slot, exercise: id });
+    props.onPick(id);
+  };
+  if (!options.length)
+    return (
+      <Sheet title="Use something else" onClose={props.onClose}>
+        <p>There's nothing else for these muscles with your equipment. You can skip this one instead.</p>
+      </Sheet>
+    );
   return (
     <Sheet title="Use something else" onClose={props.onClose}>
-      <p>These work the same muscles.</p>
+      <Choice
+        legend={`Instead of ${name.toLowerCase()}`}
+        value={until}
+        onChange={setUntil}
+        options={[
+          { value: 'today', label: 'Just today', hint: 'It is taken, or you want a change' },
+          ...(item.slot
+            ? [{ value: 'always' as const, label: 'From now on', hint: 'You like the other one better' }]
+            : []),
+          ...(EXERCISES[item.exercise]!.gear === 'floor'
+            ? []
+            : [{ value: 'missing' as const, label: "My gym doesn't have it" }]),
+        ]}
+      />
+      <p class="label">Pick one. They work the same muscles.</p>
       <ul class="targets">
         {options.map((id) => {
-          const target = nextTarget(id, item.plannedSets, state, session.day);
+          const target = nextTarget(id, state, session.day);
           return (
             <li key={id}>
-              <button
-                onClick={() => {
-                  if (never)
-                    record({ type: 'equipment', day: session.day, exercise: item.exercise, missing: true });
-                  props.onPick(id);
-                }}
-              >
+              <button onClick={() => pick(id)}>
                 <GearIcon gear={target.exercise.gear} />
                 <span>
                   {target.exercise.name}
                   {state.missing.has(id) && <small>Marked as not at your gym</small>}
                 </span>
-                <strong>{formatWeight(target.exercise, target.weight)}</strong>
+                {target.exercise.load.kind === 'weight' && (
+                  <strong>{formatWeight(target.exercise, target.weight)}</strong>
+                )}
               </button>
             </li>
           );
         })}
       </ul>
-      <label class="check">
-        <input type="checkbox" checked={never} onChange={() => setNever(!never)} />
-        <span>My gym doesn't have this ({name}). Always use an alternative.</span>
-      </label>
     </Sheet>
   );
 }
 
 function RestTimer({ until, onSkip }: { until: number; onSkip: () => void }) {
   const [now, setNow] = useState(Date.now());
+  const over = now >= until;
+  const wasRunning = useRef(!over);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (over && wasRunning.current) signal();
+    wasRunning.current = !over;
+  }, [over]);
   const left = Math.ceil((until - now) / 1000);
-  if (left <= 0)
+  if (over)
     return (
       <p class="rest-timer over" role="status">
         Rest is over. Start your next set when you're ready.

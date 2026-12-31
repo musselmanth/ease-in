@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
-import { MIN_REPS, type Target } from '../plan/progress';
+import { repRange, type Target } from '../plan/progress';
 
 /** A picture of the equipment to look for. The yellow part is what you hold or set. */
 export function GearIcon({ gear }: { gear: Gear }) {
@@ -51,14 +51,19 @@ export function formatAim(exercise: Exercise, aim: number) {
   return `${aim} ${unit}${isPerSide(exercise) ? ' per side' : ''}`;
 }
 
-export function whyText({ exercise, why, lastWeight, aim }: Target): string {
+type Numbers = Pick<Target, 'exercise' | 'why' | 'lastWeight' | 'aim'>;
+
+export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
   const weighted = exercise.load.kind === 'weight';
+  if (why === 'light') return 'Lighter on purpose today. It should feel easy the whole way.';
   if (why === 'first')
     return weighted
-      ? 'First time, so this is a light guess. Try it for a few reps and change it if it feels wrong.'
+      ? 'First time, so this is a light guess. Try a few reps and change it if it feels wrong.'
       : 'First time. Stop early if your form slips.';
-  if (why === 'up') return weighted ? `Up from ${lastWeight} lb last time.` : 'A little more than last time.';
-  if (why === 'down') return `Down from ${lastWeight} lb, so you can get at least ${MIN_REPS} good reps.`;
+  if (why === 'up')
+    return weighted ? `Up from ${lastWeight} lb last time. You earned it.` : 'A little more than last time.';
+  if (why === 'down')
+    return `Down from ${lastWeight} lb, so you can get at least ${repRange(exercise)[0]} good reps.`;
   if (why === 'break') return `A bit lighter than ${lastWeight} lb, since it's been a while.`;
   return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';
 }
@@ -202,3 +207,48 @@ export function Choice<T extends string>(props: {
     </fieldset>
   );
 }
+
+/** A row of buttons for picking one short option. */
+export function Segments<T extends string | number>(props: {
+  legend: string;
+  hint?: string;
+  value: T;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset class={`segments ${props.options.length > 3 ? 'wrap' : ''}`}>
+      <legend>{props.legend}</legend>
+      {props.hint && <p class="muted">{props.hint}</p>}
+      <div>
+        {props.options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              name={props.legend}
+              checked={props.value === option.value}
+              onChange={() => props.onChange(option.value)}
+            />
+            <span>
+              {option.label}
+              {option.hint && <small>{option.hint}</small>}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** One line of a menu: a title, a short explanation, and an optional current value. */
+export const MenuItem = (props: { label: string; hint?: string; value?: string; onClick: () => void }) => (
+  <li>
+    <button type="button" onClick={props.onClick}>
+      <span>
+        {props.label}
+        {props.hint && <small>{props.hint}</small>}
+      </span>
+      {props.value && <span class="value">{props.value}</span>}
+    </button>
+  </li>
+);

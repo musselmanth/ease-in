@@ -1,39 +1,59 @@
 import { useState } from 'preact/hooks';
+import { ACTIVITIES, activityName } from '../plan/activities';
+import { heartGoal, weekHeartMinutes } from '../plan/cardio';
+import { coachNote } from '../plan/coach';
 import { addDays, formatDay } from '../plan/dates';
-import { liftDays, PHASE_STARTS, phaseAfter, planDays, type PlanDay } from '../plan/engine';
+import { planDays, type PlanDay } from '../plan/engine';
 import { cardioFor, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
+import type { Profile } from '../plan/types';
 import { record, useApp } from '../store';
-import { ChangePlans, endBreak, relativeDay } from './change-plans';
+import { ActivityToday, LogActivity, startStretch } from './activity';
+import { ChangePlans, endBreak, inText } from './change-plans';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
 import { saveSession, startSession } from './workout';
 
-const TITLES = { yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest day' };
-
 export function TodayScreen() {
-  const { state, session, today } = useApp();
+  const { state, session, timer, today } = useApp();
   const [open, setOpen] = useState<Target | null>(null);
   const [changing, setChanging] = useState(false);
+  const [logging, setLogging] = useState(false);
   const [message, setMessage] = useState('');
 
+  const profile = state.profile!;
   const days = planDays(state, today, addDays(today, 60));
   const index = days.findIndex((d) => d.day === today);
   const now = days[index]!;
   const nextLift = days.slice(index + 1).find((d) => d.type === 'lift' && d.status === 'planned');
-  const shown = now.type === 'lift' && now.status === 'planned' ? now : nextLift;
+  const liftToday = now.type === 'lift' && now.status === 'planned';
+  const shown = liftToday ? now : nextLift;
   const targets = shown ? workoutTargets(shown.workout!, shown.phase, state, shown.day) : [];
-  const cardio = shown && cardioFor(shown.workout!, shown.phase);
-  const isToday = shown?.day === today;
+  const cardio = shown && cardioFor(shown.workout!, shown.phase, profile);
+  const minutes = cardio ? workoutMinutes(targets, cardio.minutes) : 0;
   const lifted = now.type === 'lift' && now.status === 'done';
-
+  const activity = now.type !== 'lift' && now.type !== 'rest' ? now.type : null;
+  const note = session ? null : coachNote(state, now, targets, today);
   const start = () => startSession(shown!.workout!, shown!.phase, state, today);
+  const finish = (text: string) => {
+    setChanging(false);
+    setLogging(false);
+    setMessage(text);
+  };
 
   return (
     <>
-      <WeekStrip days={days.slice(index, index + 7)} today={today} />
+      <WeekStrip days={days.slice(index, index + 7)} today={today} profile={profile} />
+
+      {timer && (
+        <a class="resume-bar" href="#/timer">
+          <span>{timer.title} in progress</span>
+          <b>Open timer</b>
+        </a>
+      )}
+
       {session ? (
-        <section class="resume">
+        <section>
           <h1>Workout {session.workout} in progress</h1>
-          {session.day !== today && <p>You started it {relativeDay(session.day, today).toLowerCase()}.</p>}
+          {session.day !== today && <p>You started it {inText(session.day, today)}.</p>}
           <div class="actions">
             {session.day === today ? (
               <a class="button" href="#/workout">
@@ -41,7 +61,7 @@ export function TodayScreen() {
               </a>
             ) : (
               <>
-                <button class="button" onClick={() => saveSession(session, false)}>
+                <button class="button" onClick={() => saveSession(session, 0)}>
                   Save what I did
                 </button>
                 <a class="button quiet" href="#/workout">
@@ -55,16 +75,20 @@ export function TodayScreen() {
         <>
           <Heading
             now={now}
-            minutes={cardio ? workoutMinutes(targets, cardio.minutes) : 0}
-            flexible={!!state.profile!.perWeek}
-            back={now.pausedFrom && relativeDay(addDays(state.pauses.get(now.pausedFrom)!, 1), today)}
+            minutes={minutes}
+            profile={profile}
+            back={now.pausedFrom && inText(addDays(state.pauses.get(now.pausedFrom)!, 1), today)}
           />
           {message && (
             <p class="moved" role="status">
               {message}
             </p>
           )}
-          <NowActions
+          {note && <p class="coach">{note}</p>}
+          {activity && now.status === 'planned' && (
+            <ActivityToday activity={activity} onLog={() => setLogging(true)} />
+          )}
+          <Actions
             now={now}
             today={today}
             onStart={start}
@@ -74,45 +98,51 @@ export function TodayScreen() {
               setMessage('');
             }}
           />
+          {lifted && (
+            <button class="button quiet" onClick={() => startStretch(today, true)}>
+              Stretch for 4 minutes
+            </button>
+          )}
         </>
       )}
 
-      {shown && cardio && !session && now.status !== 'paused' && (
+      {liftToday && !session && cardio && (
         <section>
-          {!isToday && (
-            <>
-              <h2>
-                {relativeDay(shown.day, today)}: Workout {shown.workout}
-              </h2>
-              <p class="muted">
-                About {workoutMinutes(targets, cardio.minutes)} minutes. Tap an exercise to see how it's done
-                before you go.
-              </p>
-            </>
-          )}
           <TargetList targets={targets} onOpen={setOpen} />
-          <p class="cardio-line">
-            <b>Then {cardio.minutes} minutes of cardio.</b> {cardio.how}
-          </p>
-          {!isToday && !lifted && (
+          {cardio.minutes > 0 && (
+            <p class="muted">
+              Then {cardio.minutes} minutes of cardio. {cardio.how}
+            </p>
+          )}
+        </section>
+      )}
+
+      {now.status !== 'paused' && <HeartRow onAdd={() => setLogging(true)} />}
+
+      {!liftToday && shown && cardio && !session && now.status !== 'paused' && (
+        <section>
+          <h2>
+            Next lift: Workout {shown.workout}, {inText(shown.day, today)}
+          </h2>
+          <p class="muted">About {minutes} minutes. Tap an exercise to see how it's done before you go.</p>
+          <TargetList targets={targets} onOpen={setOpen} />
+          {!lifted && (
             <button class="button quiet" onClick={start}>
               Do this workout today
             </button>
           )}
         </section>
       )}
-      {!session && <PhaseNote />}
 
-      {changing && (
-        <ChangePlans
-          d={now}
-          onClose={() => setChanging(false)}
-          onDone={(text) => {
-            setChanging(false);
-            setMessage(text);
-          }}
+      {logging && (
+        <LogActivity
+          day={today}
+          activity={activity ?? undefined}
+          onClose={() => setLogging(false)}
+          onDone={finish}
         />
       )}
+      {changing && <ChangePlans d={now} onClose={() => setChanging(false)} onDone={finish} />}
       {open && (
         <Sheet title={open.exercise.name} onClose={() => setOpen(null)}>
           <p class="big-weight">{formatWeight(open.exercise, open.weight)}</p>
@@ -126,66 +156,41 @@ export function TodayScreen() {
   );
 }
 
-function Heading(props: { now: PlanDay; minutes: number; flexible: boolean; back?: string }) {
-  const { now, minutes, flexible, back } = props;
-  if (now.status === 'paused')
-    return (
-      <>
-        <h1>On a break</h1>
-        <p>
-          Your plan picks up again {back?.replace('Tomorrow', 'tomorrow')}. After a long break, weights start
-          a little lighter.
-        </p>
-      </>
-    );
-  if (now.type !== 'lift') {
-    const text = {
-      rest: 'Nothing to do today. This is when your muscles recover and grow.',
-      yoga:
-        now.phase === 1
-          ? 'Your usual yoga is plenty today.'
-          : 'If you have energy left, add 20 easy minutes on a bike or a walk.',
-      cardio: '20 to 30 minutes on any machine, or outside. You should be able to talk the whole time.',
-    }[now.type];
-    return (
-      <>
-        <h1>
-          {now.status === 'done'
-            ? `${TITLES[now.type]} done`
-            : now.status === 'skipped'
-              ? `${TITLES[now.type]} skipped`
-              : TITLES[now.type]}
-        </h1>
-        <p>{text}</p>
-      </>
-    );
-  }
-  if (now.status === 'done')
-    return (
-      <>
-        <h1>Workout {now.workout} done</h1>
-        <p>That's it for today. Tomorrow is for recovery.</p>
-      </>
-    );
-  if (now.status === 'skipped')
-    return (
-      <>
-        <h1>Not today</h1>
-        <p>No problem. Your calendar has been rearranged.</p>
-      </>
-    );
-  return (
+function Heading(props: { now: PlanDay; minutes: number; profile: Profile; back?: string }) {
+  const { now, minutes, profile, back } = props;
+  const say = (title: string, text: string) => (
     <>
-      <h1>Workout {now.workout}</h1>
-      <p>
-        {now.moved ? 'Moved from another day. ' : flexible ? 'Ready whenever you are. ' : ''}About {minutes}{' '}
-        minutes, starting with a 5 minute warm-up. Tap an exercise to see how it's done.
-      </p>
+      <h1>{title}</h1>
+      <p>{text}</p>
     </>
   );
+  if (now.status === 'paused')
+    return say(
+      'On a break',
+      `Your plan picks up again ${back}. After a long break, weights start a little lighter.`,
+    );
+  if (now.type === 'lift') {
+    if (now.status === 'done')
+      return say(
+        `Workout ${now.workout} done`,
+        "That's your lifting for today. Eat well, sleep well, and let it work.",
+      );
+    if (now.status === 'skipped') return say('Not today', 'No problem. Your calendar has been rearranged.');
+    const lead = now.moved ? 'Moved from another day. ' : profile.perWeek ? 'Ready whenever you are. ' : '';
+    return say(
+      `Workout ${now.workout}`,
+      `${lead}About ${minutes} minutes. Tap an exercise to see how it's done.`,
+    );
+  }
+  if (now.type === 'rest')
+    return say('Rest day', 'Nothing you have to do today. This is when your muscles recover and grow.');
+  const name = activityName(now.type, profile);
+  if (now.status === 'done') return say(`${name} done`, 'Nice. That all adds up.');
+  if (now.status === 'skipped') return say(`${name} skipped`, 'No problem. Tomorrow is a new day.');
+  return say(name, ACTIVITIES[now.type].note);
 }
 
-function NowActions(props: {
+function Actions(props: {
   now: PlanDay;
   today: string;
   onStart: () => void;
@@ -193,11 +198,6 @@ function NowActions(props: {
   onUndo: () => void;
 }) {
   const { now, today, onStart, onChange, onUndo } = props;
-  const change = (
-    <button class="button quiet" onClick={onChange}>
-      Change plans
-    </button>
-  );
   if (now.status === 'paused')
     return (
       <div class="actions">
@@ -214,32 +214,68 @@ function NowActions(props: {
         </button>
       </div>
     );
-  if (now.type === 'lift' && now.status === 'done') return null;
-  if (now.type === 'rest') return <div class="actions">{change}</div>;
+  if (now.status === 'done') return null;
   if (now.type === 'lift')
     return (
       <div class="actions">
         <button class="button" onClick={onStart}>
           Start workout
         </button>
-        {change}
+        <button class="button quiet" onClick={onChange}>
+          Change plans
+        </button>
       </div>
     );
-  const done = now.status === 'done';
   return (
-    <div class="actions">
-      <button
-        class={`button ${done ? 'quiet' : ''}`}
-        onClick={() => record({ type: 'activity', day: now.day, done: !done })}
-      >
-        {done ? 'Undo' : 'Mark done'}
-      </button>
-      {!done && change}
-    </div>
+    <button class="text" onClick={onChange}>
+      Change plans
+    </button>
   );
 }
 
-function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: Target) => void }) {
+/** This week's heart minutes, and the way to add more. */
+function HeartRow({ onAdd }: { onAdd: () => void }) {
+  const { state, today } = useApp();
+  const [explaining, setExplaining] = useState(false);
+  const goal = heartGoal(state, today);
+  const done = weekHeartMinutes(state, today);
+  return (
+    <section class="heart">
+      <button class="heart-text" onClick={() => setExplaining(true)}>
+        <b>
+          {done} of {goal}
+        </b>{' '}
+        heart minutes this week
+      </button>
+      <button class="button quiet small" onClick={onAdd}>
+        Add activity
+      </button>
+      <progress value={Math.min(done, goal)} max={goal} aria-label="Heart minutes this week" />
+      {explaining && (
+        <Sheet title="Heart minutes" onClose={() => setExplaining(false)}>
+          <p>
+            Lifting builds muscle. Heart minutes keep your heart and lungs in shape. Anything that gets you
+            breathing harder counts: a brisk walk, a bike ride, a class, or the cardio after a workout.
+          </p>
+          <ul>
+            <li>
+              <b>Moderate:</b> you can talk but not sing. Each minute counts once.
+            </li>
+            <li>
+              <b>Hard:</b> you can only say a few words. Each minute counts twice.
+            </li>
+          </ul>
+          <p>
+            Health guidelines suggest 150 a week. Yours starts at 60 and grows by 15 each week, so your body
+            has time to get used to it.
+          </p>
+        </Sheet>
+      )}
+    </section>
+  );
+}
+
+export function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: Target) => void }) {
   return (
     <ul class="targets">
       {targets.map((target) => (
@@ -252,7 +288,9 @@ function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: T
                 {target.sets} sets of {formatAim(target.exercise, target.aim)}
               </small>
             </span>
-            <strong>{formatWeight(target.exercise, target.weight)}</strong>
+            {target.exercise.load.kind === 'weight' && (
+              <strong>{formatWeight(target.exercise, target.weight)}</strong>
+            )}
           </button>
         </li>
       ))}
@@ -260,48 +298,33 @@ function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: T
   );
 }
 
-const SHORT = { lift: '', yoga: 'Yoga', cardio: 'Cardio', rest: 'Rest' };
-export const dayLabel = (d: PlanDay) =>
-  d.status === 'paused' ? 'Break' : d.type === 'lift' ? `${d.workout}` : SHORT[d.type];
+/** Short enough for a narrow calendar cell. */
+export function dayLabel(d: PlanDay, profile: Profile): string {
+  if (d.status === 'paused') return 'Break';
+  if (d.type === 'lift') return d.workout!;
+  if (d.type === 'rest') return 'Rest';
+  if (d.type === 'stretch') return 'Stretch';
+  const name = activityName(d.type, profile);
+  return name.length > 7 ? ACTIVITIES[d.type].name : name;
+}
 
-function WeekStrip({ days, today }: { days: PlanDay[]; today: string }) {
+function WeekStrip({ days, today, profile }: { days: PlanDay[]; today: string; profile: Profile }) {
   return (
     <ol class="strip" aria-label="The next 7 days">
       {days.map((d) => (
-        <li key={d.day} class={`${d.type} ${d.status}`} aria-current={d.day === today ? 'date' : undefined}>
-          <span>{formatDay(d.day, { weekday: 'short' })}</span>
+        <li
+          key={d.day}
+          class={`${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.status}`}
+          aria-current={d.day === today ? 'date' : undefined}
+        >
+          <span>{d.day === today ? 'Today' : formatDay(d.day, { weekday: 'short' })}</span>
           <b
-            aria-label={`${d.type === 'lift' ? `Workout ${d.workout}` : SHORT[d.type]}${d.status === 'planned' ? '' : `, ${d.status}`}`}
+            aria-label={`${d.type === 'lift' ? 'Workout ' : ''}${dayLabel(d, profile)}${d.status === 'planned' ? '' : `, ${d.status}`}`}
           >
-            {dayLabel(d)}
+            {dayLabel(d, profile)}
           </b>
         </li>
       ))}
     </ol>
-  );
-}
-
-function PhaseNote() {
-  const { state } = useApp();
-  const count = state.done.length;
-  const phase = phaseAfter(count);
-  if (phase === 3) return <p class="phase muted">{count} workouts finished.</p>;
-  const goal = PHASE_STARTS[phase === 1 ? 2 : 3];
-  const left = goal - count;
-  const { perWeek, week } = state.profile!;
-  const more = (perWeek ?? liftDays(week, 2).length) > 2;
-  return (
-    <div class="phase">
-      <progress value={count} max={goal} aria-label="Workouts toward the next stage" />
-      <p class="muted">
-        {left} more {left === 1 ? 'workout' : 'workouts'} until{' '}
-        {phase === 2
-          ? 'arm and shoulder exercises join in'
-          : more
-            ? 'you go to three days a week'
-            : 'some exercises get a third set'}
-        .
-      </p>
-    </div>
   );
 }

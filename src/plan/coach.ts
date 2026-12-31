@@ -1,0 +1,67 @@
+import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
+import { daysBetween, weekday } from './dates';
+import { PHASE_STARTS, type PlanDay, type State } from './engine';
+import { BLOCK, blockAfter } from './program';
+import { nextTarget, type Target } from './progress';
+import type { Day, DoneEvent } from './types';
+import { EXERCISES } from './exercises';
+
+/** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
+export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): string | null {
+  const count = state.done.length;
+  const last = state.done.at(-1);
+  const lifting = now.type === 'lift' && now.status === 'planned';
+
+  if (lifting) {
+    if (count === 0)
+      return "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.";
+    if (last && daysBetween(last.day, today) > 10)
+      return "Welcome back. Weights start a little lighter today, and they'll climb back quickly.";
+    if (count === PHASE_STARTS[2])
+      return "You've got the basics down. Workout C starts today, and a couple of smaller exercises join in.";
+    if (count === PHASE_STARTS[3])
+      return 'Sixteen workouts done. From here, you get third sets when there is time, and smaller exercises change now and then.';
+    if (!state.profile!.steady && blockAfter(count) > 1 && (count - PHASE_STARTS[3]) % BLOCK === 0)
+      return 'Time for something fresh. Some of your smaller exercises change today, and your big lifts stay the same.';
+    const recent = state.done.slice(-2);
+    const hard = recent.flatMap((e) => e.results).filter((r) => r.feel === 'hard').length;
+    const all = recent.flatMap((e) => e.results).length;
+    if (recent.length === 2 && all && hard / all >= 0.6)
+      return 'Your last two workouts felt hard. If you are tired today, "Go lighter today" is under Change plans.';
+    const up = targets.find((t) => t.why === 'up' && t.exercise.load.kind === 'weight');
+    if (up) return `${up.exercise.name} goes up to ${up.weight} lb today.`;
+    return null;
+  }
+
+  // Toward the end of the week, point out an easy way to reach the heart goal.
+  const goal = heartGoal(state, today);
+  const left = goal - weekHeartMinutes(state, today);
+  if (weekday(today) >= 4 && left > 0 && left <= 45 && now.status !== 'paused')
+    return `A ${Math.max(10, Math.ceil(left / 5) * 5)} minute brisk walk would finish your heart minutes for the week.`;
+  if (count === 0 && now.type === 'rest')
+    return `Want to do something today? A walk counts toward your heart minutes. The goal builds slowly to ${FULL_GOAL} a week.`;
+  return null;
+}
+
+export interface Change {
+  name: string;
+  text: string;
+  direction: 'up' | 'same' | 'down';
+}
+
+/** What a finished workout changes about next time, for the summary screen. */
+export function nextChanges(state: State, event: DoneEvent): Change[] {
+  return event.results.map((result) => {
+    const next = nextTarget(result.exercise, state, event.day);
+    const { name, load } = EXERCISES[result.exercise]!;
+    const unit = load.kind === 'seconds' ? 'seconds' : 'reps';
+    if (event.light) return { name, text: 'Back to normal next time', direction: 'same' };
+    if (next.weight > result.weight)
+      return { name, text: `${next.weight} lb next time, up from ${result.weight}`, direction: 'up' };
+    if (next.weight < result.weight)
+      return { name, text: `${next.weight} lb next time, a bit lighter`, direction: 'down' };
+    if (next.aim > result.aim)
+      return { name, text: `Aim for ${next.aim} ${unit} next time`, direction: 'up' };
+    return { name, text: 'Same again next time', direction: 'same' };
+  });
+}

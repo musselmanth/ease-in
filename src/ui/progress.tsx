@@ -1,0 +1,225 @@
+import { useState } from 'preact/hooks';
+import { heartGoal, weekHeartMinutes } from '../plan/cardio';
+import { addDays, formatDay } from '../plan/dates';
+import { planDays, weekStart, type State } from '../plan/engine';
+import { EXERCISES } from '../plan/exercises';
+import { countSets, MUSCLES, type MuscleGroup } from '../plan/program';
+import { workoutTargets } from '../plan/progress';
+import type { Day } from '../plan/types';
+import { useApp } from '../store';
+import { formatWeight, Sheet } from './parts';
+
+interface Point {
+  day: Day;
+  value: number;
+}
+
+/** Each exercise's working weight (or reps) over time. */
+function histories(state: State) {
+  const map = new Map<string, Point[]>();
+  for (const event of state.done) {
+    if (event.light) continue;
+    for (const r of event.results) {
+      if (!r.sets.length || !EXERCISES[r.exercise]) continue;
+      const weighted = EXERCISES[r.exercise]!.load.kind === 'weight';
+      const points = map.get(r.exercise) ?? [];
+      points.push({ day: event.day, value: weighted ? r.weight : Math.max(...r.sets) });
+      map.set(r.exercise, points);
+    }
+  }
+  return [...map].sort((a, b) => b[1].length - a[1].length);
+}
+
+/** Weeks in a row with a workout or activity, counting this one only once something is done. */
+function weeksInARow(state: State, today: Day): number {
+  const active = new Set([...state.done, ...state.active].map((e) => weekStart(e.day)));
+  let week = weekStart(today);
+  let count = active.has(week) ? 1 : 0;
+  while (active.has((week = addDays(week, -7)))) count++;
+  return count;
+}
+
+const unit = (id: string) => {
+  const { load } = EXERCISES[id]!;
+  return load.kind === 'weight' ? 'lb' : load.kind === 'seconds' ? 'sec' : 'reps';
+};
+
+export function ProgressScreen() {
+  const { state, today } = useApp();
+  const [open, setOpen] = useState<string | null>(null);
+  const start = weekStart(today);
+  const week = planDays(state, today, addDays(start, 6)).filter((d) => d.day >= start);
+  const lifts = week.filter((d) => d.type === 'lift' && (d.status === 'done' || d.status === 'planned'));
+  const liftsDone = lifts.filter((d) => d.status === 'done').length;
+  const goal = heartGoal(state, today);
+  const heart = weekHeartMinutes(state, today);
+  const streak = weeksInARow(state, today);
+
+  const done = countSets(
+    state.done
+      .filter((e) => e.day >= start && e.day <= addDays(start, 6))
+      .flatMap((e) => e.results.map((r) => ({ exercise: r.exercise, sets: r.sets.length }))),
+  );
+  const coming = countSets(
+    lifts
+      .filter((d) => d.status === 'planned')
+      .flatMap((d) =>
+        workoutTargets(d.workout!, d.phase, state, d.day).map((t) => ({
+          exercise: t.exercise.id,
+          sets: t.sets,
+        })),
+      ),
+  );
+  const muscles = Object.keys(MUSCLES) as MuscleGroup[];
+  const most = Math.max(10, ...muscles.map((m) => done[m] + coming[m]));
+  const exercises = histories(state);
+
+  return (
+    <>
+      <h1>Progress</h1>
+      <dl class="stats">
+        <div>
+          <dt>Workouts this week</dt>
+          <dd>
+            {liftsDone} of {Math.max(liftsDone, lifts.length)}
+          </dd>
+        </div>
+        <div>
+          <dt>Heart minutes</dt>
+          <dd>
+            {heart} of {goal}
+          </dd>
+        </div>
+        <div>
+          <dt>{streak === 1 ? 'Week' : 'Weeks'} in a row</dt>
+          <dd>{streak}</dd>
+        </div>
+      </dl>
+
+      <h2>Muscles this week</h2>
+      <p class="muted">
+        Hard sets for each muscle. Solid is done and pale is still planned. More than about 10 has less and
+        less payoff.
+      </p>
+      <ul class="bars">
+        {muscles.map((m) => {
+          const [a, b] = [done[m], coming[m]];
+          return (
+            <li key={m} aria-label={`${MUSCLES[m]}: ${a} sets done, ${b} planned`}>
+              <span>{MUSCLES[m]}</span>
+              <div aria-hidden="true">
+                {a > 0 && <i style={{ width: `${(a / most) * 100}%` }} />}
+                {b > 0 && <i class="planned" style={{ width: `${(b / most) * 100}%` }} />}
+              </div>
+              <b aria-hidden="true">{+(a + b).toFixed(1)}</b>
+            </li>
+          );
+        })}
+      </ul>
+
+      <h2>Getting stronger</h2>
+      {exercises.length === 0 ? (
+        <p class="muted">Finish a workout, and every exercise shows up here with how far you've come.</p>
+      ) : (
+        <ul class="targets strength">
+          {exercises.map(([id, points]) => {
+            const [from, to] = [points[0]!.value, points.at(-1)!.value];
+            const { name } = EXERCISES[id]!;
+            return (
+              <li key={id}>
+                <button onClick={() => setOpen(id)}>
+                  <span>
+                    {name}
+                    <small>
+                      {points.length === 1
+                        ? 'Done once'
+                        : to > from
+                          ? `Up ${+(to - from).toFixed(1)} ${unit(id)} since you started`
+                          : `${points.length} times`}
+                    </small>
+                  </span>
+                  {points.length > 1 && <Spark points={points} />}
+                  <strong>
+                    {EXERCISES[id]!.load.kind === 'weight'
+                      ? formatWeight(EXERCISES[id]!, to)
+                      : `${to} ${unit(id)}`}
+                  </strong>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open && (
+        <History id={open} points={exercises.find(([id]) => id === open)![1]} onClose={() => setOpen(null)} />
+      )}
+    </>
+  );
+}
+
+function path(points: Point[], width: number, height: number) {
+  const values = points.map((p) => p.value);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  return points.map((p, i): [number, number] => [
+    points.length === 1 ? width / 2 : (i / (points.length - 1)) * width,
+    high === low ? height / 2 : height - ((p.value - low) / (high - low)) * height,
+  ]);
+}
+
+function Spark({ points }: { points: Point[] }) {
+  const line = path(points.slice(-12), 56, 20);
+  const [x, y] = line.at(-1)!;
+  return (
+    <svg class="spark" viewBox="-4 -4 64 28" aria-hidden="true">
+      <polyline points={line.map((p) => p.join(',')).join(' ')} />
+      <circle cx={x} cy={y} r="3.5" />
+    </svg>
+  );
+}
+
+function History({ id, points, onClose }: { id: string; points: Point[]; onClose: () => void }) {
+  const [picked, setPicked] = useState(points.length - 1);
+  const [width, height] = [320, 130];
+  const line = path(points, width, height);
+  const point = points[picked]!;
+  const [x, y] = line[picked]!;
+  const pick = (event: PointerEvent) => {
+    const box = (event.currentTarget as SVGElement).getBoundingClientRect();
+    const at = ((event.clientX - box.left) / box.width) * (width + 24) - 12;
+    setPicked(
+      line.reduce((best, p, i) => (Math.abs(p[0] - at) < Math.abs(line[best]![0] - at) ? i : best), 0),
+    );
+  };
+  const show = (p: Point) => `${p.value} ${unit(id)}`;
+  return (
+    <Sheet title={EXERCISES[id]!.name} onClose={onClose}>
+      <p class="big-weight">{show(point)}</p>
+      <p class="muted">{formatDay(point.day, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      {points.length > 1 && (
+        <svg
+          class="history"
+          viewBox={`-12 -12 ${width + 24} ${height + 24}`}
+          role="img"
+          aria-label={`From ${show(points[0]!)} to ${show(points.at(-1)!)} over ${points.length} workouts`}
+          onPointerDown={pick}
+          onPointerMove={pick}
+        >
+          <line class="base" x1="0" x2={width} y1={height + 8} y2={height + 8} />
+          <line class="cross" x1={x} x2={x} y1="-8" y2={height + 8} />
+          <polyline points={line.map((p) => p.join(',')).join(' ')} />
+          <circle cx={x} cy={y} r="6" />
+        </svg>
+      )}
+      <ul class="results">
+        {points
+          .map((p, i) => (
+            <li key={i}>
+              <span>{formatDay(p.day, { month: 'short', day: 'numeric' })}</span>
+              <span>{show(p)}</span>
+            </li>
+          ))
+          .reverse()}
+      </ul>
+    </Sheet>
+  );
+}

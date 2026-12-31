@@ -1,7 +1,8 @@
 import { WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
-import type { DayType, Profile } from '../plan/types';
-import { Choice } from './parts';
+import type { DayType, Focus, Place, Profile } from '../plan/types';
+import { ACTIVITY_LIST } from '../plan/activities';
+import { Choice, Segments } from './parts';
 
 export type Draft = Omit<Profile, 'age' | 'weightLb'> & { age: string; weightLb: string };
 
@@ -68,14 +69,15 @@ export function AboutFields({ draft, onChange }: Props) {
           />
         </label>
       </div>
-      <Choice
-        legend="Sex, for estimating starting weights"
+      <Segments
+        legend="Sex"
+        hint="Only used to guess your first weights."
         value={draft.sex}
         onChange={(sex) => set({ sex })}
         options={[
           { value: 'male', label: 'Male' },
           { value: 'female', label: 'Female' },
-          { value: 'unspecified', label: 'Prefer not to say' },
+          { value: 'unspecified', label: 'Skip' },
         ]}
       />
       <Choice
@@ -92,17 +94,11 @@ export function AboutFields({ draft, onChange }: Props) {
   );
 }
 
-const TYPES: { value: DayType; label: string }[] = [
-  { value: 'lift', label: 'Lifting' },
-  { value: 'yoga', label: 'Yoga' },
-  { value: 'cardio', label: 'Cardio' },
-  { value: 'rest', label: 'Rest' },
-];
-const OTHER_TYPES: typeof TYPES = [
-  { value: 'rest', label: 'Open' },
-  { value: 'yoga', label: 'Yoga' },
-  { value: 'cardio', label: 'Cardio' },
-];
+const activityOptions = ACTIVITY_LIST.map((a) => (
+  <option key={a.id} value={a.id}>
+    {a.name}
+  </option>
+));
 
 /** A choice for each weekday. `first` leaves out days that have passed. */
 export function WeekPicker(props: {
@@ -121,11 +117,9 @@ export function WeekPicker(props: {
           <label key={name} class={value}>
             {name}
             <select value={value} onChange={(e) => onChange(week.with(i, e.currentTarget.value as DayType))}>
-              {(flexible ? OTHER_TYPES : TYPES).map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
+              {!flexible && <option value="lift">Lifting</option>}
+              <option value="rest">{flexible ? 'Open' : 'Rest'}</option>
+              <optgroup label="Something else">{activityOptions}</optgroup>
             </select>
           </label>
         );
@@ -137,42 +131,120 @@ export function WeekPicker(props: {
 export function WeekFields({ draft, onChange }: Props) {
   const { week, perWeek } = draft;
   const picker = (
-    <WeekPicker week={week} flexible={!!perWeek} onChange={(next) => onChange({ ...draft, week: next })} />
+    <>
+      <WeekPicker week={week} flexible={!!perWeek} onChange={(next) => onChange({ ...draft, week: next })} />
+      {week.includes('class') && (
+        <label class="field">
+          What's your class called?
+          <input
+            maxLength={24}
+            placeholder="Spin, kickboxing, dance"
+            value={draft.className ?? ''}
+            onInput={(e) => onChange({ ...draft, className: e.currentTarget.value })}
+          />
+        </label>
+      )}
+    </>
   );
   return (
     <>
-      <Choice
+      <Segments
         legend="When do you lift?"
         value={perWeek ? 'open' : 'fixed'}
         onChange={(value) => onChange({ ...draft, perWeek: value === 'open' ? 3 : undefined })}
         options={[
           { value: 'fixed', label: 'On set days' },
-          {
-            value: 'open',
-            label: 'It changes every week',
-            hint: 'Your next workout is ready whenever you are',
-          },
+          { value: 'open', label: 'It changes' },
         ]}
       />
       {perWeek ? (
         <>
-          <Choice
+          <p class="muted">
+            Your next workout will be ready whenever you are, until you reach your number for the week.
+          </p>
+          <Segments
             legend="How many times a week?"
-            value={String(perWeek)}
-            onChange={(value) => onChange({ ...draft, perWeek: Number(value) as 2 | 3 })}
+            value={perWeek}
+            onChange={(value) => onChange({ ...draft, perWeek: value })}
             options={[
-              { value: '2', label: 'Twice' },
-              { value: '3', label: 'Three times' },
+              { value: 2, label: 'Twice' },
+              { value: 3, label: 'Three times' },
             ]}
           />
-          <details>
-            <summary>Yoga or cardio on set days</summary>
+          <details open={week.some((d) => d !== 'lift' && d !== 'rest')}>
+            <summary>Add yoga, cardio or a class on set days</summary>
             {picker}
           </details>
         </>
       ) : (
-        picker
+        <>
+          <p class="muted">
+            Two or three lifting days work best, with a day between. Add anything else you like to do.
+          </p>
+          {picker}
+        </>
       )}
     </>
+  );
+}
+
+export const PLACE_LABEL: Record<Place, string> = {
+  gym: 'Full gym',
+  dumbbells: 'Dumbbells',
+  none: 'No equipment',
+};
+export const FOCUS_LABEL: Record<Focus, string> = {
+  balanced: 'Balanced',
+  arms: 'Arms and shoulders',
+  chest: 'Chest',
+  back: 'Back',
+  legs: 'Legs and glutes',
+  core: 'Abs',
+};
+
+export function PlaceFields({ draft, onChange }: Props) {
+  return (
+    <Choice
+      legend="Where will you work out?"
+      value={draft.place ?? 'gym'}
+      onChange={(place) => onChange({ ...draft, place })}
+      options={[
+        { value: 'gym', label: 'Full gym', hint: 'Machines, cables and dumbbells' },
+        {
+          value: 'dumbbells',
+          label: 'Dumbbells',
+          hint: 'At home or a small gym, with a sturdy chair or bench',
+        },
+        { value: 'none', label: 'No equipment', hint: 'Just you, some floor and a solid table' },
+      ]}
+    />
+  );
+}
+
+export function MinutesFields({ draft, onChange }: Props) {
+  return (
+    <Segments
+      legend="How long do you have?"
+      hint="Warm-up and cardio included."
+      value={draft.minutes ?? 45}
+      onChange={(minutes) => onChange({ ...draft, minutes })}
+      options={[
+        { value: 30, label: '30 min' },
+        { value: 45, label: '45 min' },
+        { value: 60, label: '60 min' },
+      ]}
+    />
+  );
+}
+
+export function FocusFields({ draft, onChange }: Props) {
+  return (
+    <Segments
+      legend="Want extra work on anything?"
+      hint="You'll still train your whole body. This starts after the first four workouts."
+      value={draft.focus ?? 'balanced'}
+      onChange={(focus) => onChange({ ...draft, focus })}
+      options={(Object.keys(FOCUS_LABEL) as Focus[]).map((value) => ({ value, label: FOCUS_LABEL[value] }))}
+    />
   );
 }
