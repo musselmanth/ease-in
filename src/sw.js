@@ -44,6 +44,27 @@ const show = (message) =>
     actions: message.actions ?? [],
   });
 
+/** After a trip, this is how the server learns the new time zone without the app being opened. */
+async function tellZone(zone) {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  if (zone && timeZone && zone !== timeZone) await post('zone', { zone: timeZone }).catch(() => {});
+}
+
+async function remind(message) {
+  const working = await (await (await caches.open('now')).match('/now'))?.text();
+  const about = ['day', 'later', 'heart', 'before'].includes(message.kind);
+  if (!about || !message.day || working !== message.day) return show(message);
+  // They're already working out, so there's nothing to remind them of. If the app is in view, stay quiet.
+  if ((await windows()).some((client) => client.visibilityState === 'visible')) return;
+  return show({
+    ...message,
+    title: 'Your workout is still open',
+    body: 'Tap to pick up where you left off.',
+    url: '#/workout',
+    actions: [],
+  });
+}
+
 self.addEventListener('push', (event) => {
   let message = { title: 'Ease In', body: 'Open the app to see your plan.' };
   try {
@@ -51,22 +72,7 @@ self.addEventListener('push', (event) => {
   } catch {
     // Browsers require something to be shown for every message.
   }
-  event.waitUntil(
-    (async () => {
-      const working = await (await (await caches.open('now')).match('/now'))?.text();
-      const about = ['day', 'later', 'heart', 'before'].includes(message.kind);
-      if (!about || !message.day || working !== message.day) return show(message);
-      // They're already working out, so there's nothing to remind them of. If the app is in view, stay quiet.
-      if ((await windows()).some((client) => client.visibilityState === 'visible')) return;
-      return show({
-        ...message,
-        title: 'Your workout is still open',
-        body: 'Tap to pick up where you left off.',
-        url: '#/workout',
-        actions: [],
-      });
-    })(),
-  );
+  event.waitUntil(Promise.all([remind(message), tellZone(message.zone)]));
 });
 
 const post = (path, body) =>

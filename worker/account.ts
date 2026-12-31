@@ -117,7 +117,11 @@ export class Account extends DurableObject<Env> {
 
     switch (action) {
       case 'sync':
-        return ok(await this.sync(body));
+        return ok(await this.sync(body, device));
+      case 'zone':
+        await this.setZone(body.zone, device);
+        await this.schedule();
+        return ok();
       case 'me':
         return ok(await this.me(device));
       case 'passkey-options': {
@@ -169,6 +173,7 @@ export class Account extends DurableObject<Env> {
       case 'prefs':
         // Only from now on, so turning something on doesn't send what it would have said earlier.
         await this.ctx.storage.put({ prefs: cleanPrefs(body.prefs), told: Date.now() });
+        await this.ctx.storage.delete('heard');
         await this.schedule();
         return ok(await this.me(device));
       case 'push': {
@@ -307,7 +312,7 @@ export class Account extends DurableObject<Env> {
    * The log only ever grows, so two devices are merged by keeping every event from both. A new generation means
    * everything was replaced, so devices start over from the server's copy.
    */
-  private async sync(body: any) {
+  private async sync(body: any, device?: string) {
     let generation = (await this.ctx.storage.get<number>('generation')) ?? 1;
     const events: unknown[] = Array.isArray(body.events) ? body.events : [];
     if (!events.every(isEvent)) throw new Problem(400, "That plan couldn't be read.");
@@ -322,7 +327,7 @@ export class Account extends DurableObject<Env> {
       if (text.length > LONGEST_EVENT) throw new Problem(413, 'There is too much to save.');
       this.sql.exec('INSERT OR IGNORE INTO events (id, body) VALUES (?, ?)', event.id, text);
     }
-    if (isZone(body.zone)) await this.ctx.storage.put('zone', body.zone);
+    await this.setZone(body.zone, device);
 
     const fresh = body.generation === generation && !body.replace;
     const cursor = fresh && Number.isInteger(body.cursor) ? body.cursor : 0;
@@ -337,6 +342,13 @@ export class Account extends DurableObject<Env> {
       whole: !fresh,
       events: rows.map((r) => JSON.parse(r.body) as LogEvent),
     };
+  }
+
+  /** Reminders follow the phone that gets them, not a computer left at home. */
+  private async setZone(zone: unknown, device?: string) {
+    if (!isZone(zone)) return;
+    const pushes = this.sql.exec<{ device: string }>('SELECT device FROM pushes').toArray();
+    if (!pushes.length || pushes.some((p) => p.device === device)) await this.ctx.storage.put('zone', zone);
   }
 
   private log() {
@@ -381,6 +393,12 @@ export class Account extends DurableObject<Env> {
     return { zone, prefs, state: readLog(this.log()), today: localTime(zone, Date.now()).day };
   }
 
+  /** What was already sent on a day. Flying west makes the same morning come around twice. */
+  private async heard(day: string): Promise<string[]> {
+    const heard = await this.ctx.storage.get<{ day: string; kinds: string[] }>('heard');
+    return heard?.day === day ? heard.kinds : [];
+  }
+
   /** Sets the alarm for the next thing worth saying. */
   private async schedule() {
     const plan = await this.upcoming();
@@ -388,7 +406,9 @@ export class Account extends DurableObject<Env> {
     const from = Math.max(Date.now(), (await this.ctx.storage.get<number>('told')) ?? 0);
     for (let i = 0; i <= 30; i++) {
       const day = addDays(plan.today, i);
+      const heard = await this.heard(day);
       for (const reminder of remindersFor(plan.state, plan.prefs, plan.today, day)) {
+        if (heard.includes(reminder.kind)) continue;
         const at = momentOf(plan.zone, day, reminder.time);
         if (at > from) return this.ctx.storage.setAlarm(at);
       }
@@ -407,12 +427,15 @@ export class Account extends DurableObject<Env> {
     // Worked out again right now, so a workout that was just finished or moved isn't mentioned.
     for (const reminder of remindersFor(plan.state, plan.prefs, plan.today, plan.today)) {
       const at = momentOf(plan.zone, plan.today, reminder.time);
-      if (at > told && at <= now && now - at < TOO_LATE) await this.tell({ ...reminder, day: plan.today });
+      const heard = await this.heard(plan.today);
+      if (heard.includes(reminder.kind) || at <= told || at > now || now - at >= TOO_LATE) continue;
+      await this.ctx.storage.put('heard', { day: plan.today, kinds: [...heard, reminder.kind] });
+      await this.tell({ ...reminder, day: plan.today, zone: plan.zone });
     }
     await this.schedule();
   }
 
-  private async tell(message: Partial<Reminder> & { day?: string }, only?: string) {
+  private async tell(message: Partial<Reminder> & { day?: string; zone?: string }, only?: string) {
     const site = await this.ctx.storage.get<Site>('site');
     const vapid = await this.env.KEYS.getByName('keys').vapid();
     const rows = this.sql.exec('SELECT * FROM pushes').toArray() as unknown as (Subscription & {

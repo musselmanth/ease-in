@@ -184,6 +184,37 @@ describe('reminders', () => {
     expect(await next()).toBeGreaterThan(Date.parse('2027-01-04T12:00:00Z'));
   });
 
+  it('follows the phone to a new time zone, and never repeats a morning', async () => {
+    vi.useFakeTimers({ now: Date.parse('2027-01-03T11:00:00Z'), toFake: ['Date'] });
+    const calls = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(null, { status: 201 }));
+    const a = await saved();
+    await a.post('prefs', { prefs: { day: { on: true, time: '05:00' } } });
+    const link = (await a.post('link')).body.link.split('/join/')[1];
+    const laptop = browser();
+    await laptop.post('join', { link });
+    await subscribe(a);
+    const stub = account(a);
+    const next = () =>
+      (runInDurableObject as any)(stub, (_: any, state: DurableObjectState) => state.storage.getAlarm());
+    expect(await next()).toBe(Date.parse('2027-01-03T12:00:00Z'));
+
+    // 5 AM at home, but the phone is in Los Angeles, where it's 4.
+    vi.setSystemTime(Date.parse('2027-01-03T12:00:01Z'));
+    await runDurableObjectAlarm(stub);
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect((await a.post('zone', { zone: 'America/Los_Angeles' })).status).toBe(200);
+    // Nothing more today. A beginner's next workout is Thursday, at 5 in Los Angeles.
+    expect(await next()).toBe(Date.parse('2027-01-07T13:00:00Z'));
+
+    // A laptop at home doesn't get reminders, so it has no say.
+    await laptop.post('sync', { generation: 1, cursor: 0, events: [], zone: 'America/Denver' });
+    expect(await next()).toBe(Date.parse('2027-01-07T13:00:00Z'));
+    await a.post('zone', { zone: 'Nowhere/Real' });
+    expect(await next()).toBe(Date.parse('2027-01-07T13:00:00Z'));
+  });
+
   it('forgets a browser that unsubscribed', async () => {
     vi.spyOn(globalThis as any, 'fetch').mockImplementation(async () => new Response(null, { status: 410 }));
     const a = await saved();

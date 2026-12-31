@@ -215,7 +215,23 @@ export function applySync(
   });
   if (!fresh.length && keep.length === mine.length) return;
   const log = [...keep, ...fresh];
-  update({ saved: save(LOG_KEY, log), log, state: readLog(log) });
+  const state = readLog(log);
+  const session = sessionIn(state);
+  update({ saved: save(LOG_KEY, log), log, state, session });
+}
+
+/** The workout under way, in the plan's units. They can change partway, in Settings or from another device. */
+function sessionIn(state: State): Session | null {
+  const { session } = snapshot;
+  const [from, to] = [unitsOf(snapshot.state.profile), unitsOf(state.profile)];
+  if (!session || from === to) return session;
+  const items = session.items.map((item) => ({
+    ...item,
+    weight: convert(item.weight, from, to, EXERCISES[item.exercise]!),
+  }));
+  const converted = { ...session, items };
+  save(SESSION_KEY, converted);
+  return converted;
 }
 
 export function record(...events: NewEvent[]) {
@@ -270,17 +286,7 @@ export function record(...events: NewEvent[]) {
         };
     }
   }
-  // Switching between pounds and kilograms also changes a workout that's under way.
-  const [from, to] = [unitsOf(snapshot.state.profile), unitsOf(state.profile)];
-  if (from !== to && snapshot.session) {
-    const items = snapshot.session.items.map((item) => ({
-      ...item,
-      weight: convert(item.weight, from, to, EXERCISES[item.exercise]!),
-    }));
-    change.session = { ...snapshot.session, items };
-    save(SESSION_KEY, change.session);
-  }
-  update(change);
+  update({ ...change, session: sessionIn(state) });
   recorded();
 }
 

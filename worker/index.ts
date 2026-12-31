@@ -30,6 +30,7 @@ const ACTIONS: Record<string, string> = {
   '/api/passkey/options': 'passkey-options',
   '/api/passkey': 'passkey',
   '/api/link': 'link',
+  '/api/zone': 'zone',
   '/api/prefs': 'prefs',
   '/api/push': 'push',
   '/api/push/test': 'test',
