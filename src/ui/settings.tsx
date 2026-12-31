@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { localDay, WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
-import { EXERCISES } from '../plan/exercises';
+import { EXERCISES, type Exercise } from '../plan/exercises';
 import { fits } from '../plan/program';
 import { minutesOf, placeOf, unitsOf } from '../plan/progress';
 import { STYLES, styleFor } from '../plan/styles';
@@ -299,9 +299,21 @@ function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onCl
   );
 }
 
+/** Where things are in a gym, so that one tap covers a gym with no cables or no barbells. */
+const KIT: { name: string; has: (e: Exercise) => boolean }[] = [
+  { name: 'Cables', has: (e) => e.gear === 'stack' && /\bcable\b/i.test(e.find) },
+  { name: 'Machines', has: (e) => e.gear === 'stack' && !/\bcable\b/i.test(e.find) },
+  { name: 'Dumbbells', has: (e) => e.gear === 'dumbbell' || e.gear === 'dumbbells' },
+  { name: 'Barbells', has: (e) => e.gear === 'barbell' },
+  { name: 'Other', has: (e) => e.gear === 'bar' || e.gear === 'kettlebell' },
+];
+
 function Equipment({ onClose }: { onClose: () => void }) {
   const { state, today } = useApp();
-  const list = Object.values(EXERCISES)
+  const set = (exercise: string, missing: boolean) => {
+    if (state.missing.has(exercise) !== missing) record({ type: 'equipment', day: today, exercise, missing });
+  };
+  const here = Object.values(EXERCISES)
     .filter((e) => e.gear !== 'floor' && fits(e.id, placeOf(state.profile!)))
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
@@ -309,23 +321,38 @@ function Equipment({ onClose }: { onClose: () => void }) {
       <p>
         Uncheck anything you can't do where you work out, and the plan uses something else for those muscles.
       </p>
-      <div class="checks">
-        {list.map((exercise) => {
-          const missing = state.missing.has(exercise.id);
-          return (
-            <label key={exercise.id}>
+      {KIT.map((kit) => {
+        const list = here.filter(kit.has);
+        const have = list.filter((e) => !state.missing.has(e.id)).length;
+        if (!list.length) return null;
+        return (
+          <div key={kit.name} class="checks kit" role="group" aria-label={kit.name}>
+            <label class="all">
               <input
                 type="checkbox"
-                checked={!missing}
-                onChange={() =>
-                  record({ type: 'equipment', day: today, exercise: exercise.id, missing: !missing })
-                }
+                checked={have === list.length}
+                // A line instead of a check, when it has only some.
+                ref={(el) => {
+                  if (el) el.indeterminate = have > 0 && have < list.length;
+                }}
+                onChange={() => list.forEach((e) => set(e.id, have === list.length))}
               />
-              <span>{exercise.name}</span>
+              <span>{kit.name}</span>
+              <small>{have === list.length ? 'All' : have ? `${have} of ${list.length}` : 'None'}</small>
             </label>
-          );
-        })}
-      </div>
+            {list.map((e) => (
+              <label key={e.id}>
+                <input
+                  type="checkbox"
+                  checked={!state.missing.has(e.id)}
+                  onChange={() => set(e.id, !state.missing.has(e.id))}
+                />
+                <span>{e.name}</span>
+              </label>
+            ))}
+          </div>
+        );
+      })}
     </Sheet>
   );
 }

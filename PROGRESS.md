@@ -73,6 +73,8 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 14** (Dec 31): a push/pull/legs lifter using kilograms, on a trip. Without equipment, push and pull days mix in legs instead of four kinds of push-up, and the calendar says when a day is somewhere else.
 - **Round 15** (Dec 31): a computer, a tablet and a sideways phone. The tabs move to the side on wide screens, and the tour leaves room for what it's pointing at.
 - **Round 16** (Dec 31): someone who's up early on weekdays only. Weekends can have their own reminder time.
+- **Round 17** (Dec 31): a workout with the phone sideways. The exercise scrolls on the left, and the button and rest timer stay put on the right.
+- **Round 18** (Dec 31): a small, basic gym. Equipment is grouped, so "no cables" is one tap. Anything marked missing goes last when swapping, and picking it unmarks it.
 
 ### Ideas
 

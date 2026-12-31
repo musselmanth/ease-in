@@ -637,13 +637,17 @@ function SwapSheet(props: {
   const { session, item, state } = props;
   const [until, setUntil] = useState<SwapFor>('today');
   const inUse = session.items.map((i) => i.exercise);
-  const options = item.options.filter((id) => !inUse.includes(id));
+  // Anything marked as not at this gym goes to the end, in case it turns up after all.
+  const options = item.options
+    .filter((id) => !inUse.includes(id))
+    .sort((a, b) => Number(state.missing.has(a)) - Number(state.missing.has(b)));
   const { name } = EXERCISES[item.exercise]!;
   const pick = (id: string) => {
     if (until === 'missing')
       record({ type: 'equipment', day: session.day, exercise: item.exercise, missing: true });
     if (until === 'always' && item.slot)
       record({ type: 'prefer', day: session.day, slot: item.slot, exercise: id });
+    if (state.missing.has(id)) record({ type: 'equipment', day: session.day, exercise: id, missing: false });
     props.onPick(id);
   };
   if (!options.length)
