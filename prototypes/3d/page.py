@@ -1,7 +1,7 @@
 import base64,json,re
 b=lambda f:base64.b64encode(open(f,'rb').read()).decode()
 js=open('iife.js').read().replace('</script','<\\/script')
-html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D exercise preview</title><meta name="claude:search" content="A preview of turnable 3D exercise demonstrations. A person does a chest press on a machine, a push-up, a goblet squat, a dumbbell Romanian deadlift and a standing shoulder press. Drag to turn, pick a view, slow it down, or switch between a man and a woman. Working muscles glow red."><style>
+html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D exercise preview</title><meta name="claude:search" content="A preview of turnable 3D exercise demonstrations. A person does a chest press on a machine, a lat pulldown, a push-up, a goblet squat, a dumbbell Romanian deadlift and a standing shoulder press. Drag to turn, pick a view, slow it down, or switch between a man and a woman. Working muscles glow red."><style>
 :root{--bg:#eef3ef;--text:#14312a;--muted:#5a6f68;--line:#cbd8d1;--green:#1d6b57;--card:#fff;--stage:#dce7e1;--pin:#f5b82e}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10201b;--text:#e9f1ec;--muted:#9db3aa;--line:#2f463e;--green:#66c5a8;--card:#1a2e27;--stage:#29443b}}
 
@@ -14,7 +14,7 @@ button:focus-visible{outline:3px solid var(--pin);outline-offset:2px}</style></h
 <script>'''+js+'''</script><script type="module">
 const D={faces:"'''+b('faces.bin')+'''",male:{info:'''+open('male.json').read()+''',b:"'''+b('male.bin')+'''"},female:{info:'''+open('female.json').read()+''',b:"'''+b('female.bin')+'''"}};
 const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,$=i=>document.getElementById(i),{start,MOVES}=F3;
-const CUES={machine:{top:'Shoulders down, back on the pad',down:'Let the handles come back slowly',hold:'Elbows a little below your shoulders',up:'Press forward, no locking out hard'},pushup:{top:'One straight line, head to heels',down:'Lower your chest between your hands',hold:'Belly tight, hips level',up:'Push the floor away'},squat:{top:'Stand tall, dumbbell at your chest',down:'Sit down between your knees',hold:'Heels flat, chest up',up:'Push the floor away'},rdl:{top:'Stand tall, knees soft',down:'Push your hips back',hold:'Feel the back of your legs stretch',up:'Drive your hips forward'},press:{top:'Arms straight, ribs down',down:'Lower slowly to your ears',hold:'Wrists over elbows',up:'Press up and slightly in'}};
+const CUES={machine:{top:'Shoulders down, back on the pad',down:'Let the handles come back slowly',hold:'Elbows a little below your shoulders',up:'Press forward, no locking out hard'},pulldown:{top:'Arms long, thighs under the pads',down:'Pull your elbows down to your ribs',hold:'Bar at your upper chest',up:'Let it rise slowly'},pushup:{top:'One straight line, head to heels',down:'Lower your chest between your hands',hold:'Belly tight, hips level',up:'Push the floor away'},squat:{top:'Stand tall, dumbbell at your chest',down:'Sit down between your knees',hold:'Heels flat, chest up',up:'Push the floor away'},rdl:{top:'Stand tall, knees soft',down:'Push your hips back',hold:'Feel the back of your legs stretch',up:'Drive your hips forward'},press:{top:'Arms straight, ribs down',down:'Lower slowly to your ears',hold:'Wrists over elbows',up:'Press up and slightly in'}};
 let who='male',move='squat',speed=1,api,yaw=-55,want=null,last=0,loading=0;
 async function person(s){who=s;const id=++loading;let old=$('c'),c=old;if(api){c=old.cloneNode();}
  const next=await start(c,{sex:s,info:D[s].info,buf:buf(D[s].b),faces:buf(D.faces)});if(id!==loading)return;if(c!==old){old.replaceWith(c);}bind(c);const t=api?.state.time??0;api=next;api.setMove(move);api.state.time=t;fit()}
@@ -23,7 +23,7 @@ function bind(c){let x=null;c.addEventListener('pointerdown',e=>{x=e.clientX;wan
 const V={'Front':0,'Corner':-45,'Side':-90,'Back':180};
 function chips(id,list,get,set){$(id).innerHTML='';for(const[label,val]of list){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{set(val);mark()};b._on=()=>get(val);$(id).append(b)}}
 const near=(a,b)=>Math.abs(((a-b)%360+540)%360-180)<8;
-chips('moves',Object.entries(MOVES).map(([k,m])=>[m.name,k]),k=>k===move,k=>{move=k;api.setMove(k);$('name').textContent=MOVES[k].name});
+chips('moves',Object.entries(MOVES).map(([k,m])=>[m.name,k]),k=>k===move,k=>{const was=MOVES[move].view??-55,is=MOVES[k].view??-55;move=k;api.setMove(k);if(was!==is)want=yaw+(((is-yaw)%360+540)%360-180);$('name').textContent=MOVES[k].name});
 chips('views',Object.entries(V),v=>near(want??yaw,v),v=>{want=yaw+(((v-yaw)%360+540)%360-180)});
 chips('speed',[['Normal',1],['Slow',.4],['Pause',0]],v=>v===speed,v=>speed=v);chips('who',[['Man','male'],['Woman','female']],v=>v===who,v=>person(v));
 function mark(){document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',b._on()))}

@@ -68,7 +68,7 @@ export class Body{
 }
 const MUS=B=>{const t=B.thigh_l,k=B.calf_l,s=B.upperarm_l,e=B.lowerarm_l,L=(a,b,x,dx,dy,dz)=>a.clone().lerp(b,x).add(v(dx,dy,dz));return{
   quads:[[L(t,k,.12,.0,0,.07),L(t,k,.88,0,0,.055),.085,1]],glutes:[[v(.085,t.y+.05,-.11),v(.10,t.y-.06,-.10),.105,-1]],hamstrings:[[L(t,k,.22,0,0,-.07),L(t,k,.92,0,0,-.05),.08,-1]],
-  shoulders:[[L(s,e,-.05,.02,.03,.02),L(s,e,.42,.03,.0,.0),.075,.0]],triceps:[[L(s,e,.2,0,0,-.05),L(s,e,.85,0,0,-.04),.055,-1]],chest:[[v(.035,s.y-.085,.10),v(.14,s.y-.045,.06),.105,1]],lowerBack:[[v(.035,1.0,-.1),v(.04,1.2,-.11),.05,-1]]}};
+  shoulders:[[L(s,e,-.05,.02,.03,.02),L(s,e,.42,.03,.0,.0),.075,.0]],triceps:[[L(s,e,.2,0,0,-.05),L(s,e,.85,0,0,-.04),.055,-1]],chest:[[v(.035,s.y-.085,.10),v(.14,s.y-.045,.06),.105,1]],lats:[[v(.13,s.y-.10,-.07),v(.08,s.y-.31,-.085),.112,-1]],biceps:[[L(s,e,.25,0,0,.045),L(s,e,.85,0,0,.04),.055,1]],lowerBack:[[v(.035,1.0,-.1),v(.04,1.2,-.11),.05,-1]]}};
 
 const metal=()=>new MeshStandardMaterial({color:0x35443f,roughness:.5,metalness:.25});
 export function dumbbell(r=.058,w=.05,g=.13){const d=new Group(),grip=new Mesh(new CylinderGeometry(.015,.015,g+.02,16),new MeshStandardMaterial({color:0xF5B82E,roughness:.5}));grip.rotation.z=Math.PI/2;d.add(grip);for(const s of[-1,1]){const h=new Mesh(new CylinderGeometry(r,r,w,8),metal());h.rotation.z=Math.PI/2;h.rotation.x=Math.PI/8;h.position.x=s*(g/2+w/2);d.add(h)}d.traverse(o=>{o.castShadow=true});return d}
@@ -92,6 +92,27 @@ export const MOVES={
         b.arm(s,w,v(q1*1,-.62,-.35),v(-q1*.05,.10,1),v(-q1*.12,-1,.1),.95,2);const p=b.palm[s];m.grips[i].position.copy(p);m.grips[i].quaternion.setFromUnitVectors(Y,v(1,0,-q1*.12).normalize());
         const a=m.arms[i],end=p.clone().add(v(q1*.085,0,0)),d=end.clone().sub(a.position);a.quaternion.setFromUnitVectors(v(0,-1,0),d.clone().normalize());a.scale.set(1,d.length(),1)});
       m.up.position.y=.30*u+.0}},
+  pulldown:{name:'Lat pulldown',muscles:['lats','biceps'],tempo:[1.3,.35,2.1,.5],view:148,mid:.98,far:5.3,cz:.16,
+    props:b=>{const g=new Group(),pad=new MeshStandardMaterial({color:0x26352f,roughness:.75}),steel=new MeshStandardMaterial({color:0x8fa39a,roughness:.45,metalness:.3}),pin=new MeshStandardMaterial({color:0xF5B82E,roughness:.5}),k=b.k;
+      const box=(w,h,d,x,y,z,m,to=g)=>{const o=new Mesh(new BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;to.add(o);return o};
+      const rod=(r,l,m,to=g)=>{const o=new Mesh(new CylinderGeometry(r,r,l,16),m);o.castShadow=true;to.add(o);return o};
+      box(.34,.07,.36,0,.445*k,-.02,pad);box(.07,.41,.07,0,.205,0,steel);box(.07,.05,1.0,0,.025,.36,steel);box(.6,.05,.07,0,.025,-.12,steel);box(.62,.05,.07,0,.025,.84,steel);
+      // Two rollers hold the thighs down, so the weight can't lift you off the seat.
+      const post=box(.05,.62*k,.05,0,.33*k,.40,steel);const roll=rod(.052,.50,pad);roll.rotation.z=Math.PI/2;roll.position.set(0,.690*k,.235);box(.05,.05,.20,0,.655*k,.32,steel);
+      for(const x of[-.16,.16])box(.045,2.12,.045,x,1.08,.84,steel);box(.37,.05,.07,0,2.13,.84,steel);box(.05,.05,.72,0,2.13,.50,steel);
+      const wheel=rod(.05,.03,pad);wheel.rotation.z=Math.PI/2;wheel.position.set(0,2.08,.17);
+      const low=new Group(),up=new Group();g.add(low,up);for(let i=0;i<11;i++)box(.25,.050,.11,0,.09+i*.058,.84,i<5?steel:pad,i<5?low:up);box(.10,.018,.03,0,.352,.77,pin,up);box(.018,.88,.018,0,1.15,.84,steel,up);
+      const bar=new Group();g.add(bar);const mid=rod(.0145,.78,pin,bar);mid.rotation.z=Math.PI/2;for(const x of[-1,1]){const e=rod(.0145,.17,pin,bar);e.position.set(x*.463,-.036,0);e.rotation.z=Math.PI/2-x*.45}
+      const cable=rod(.005,1,steel);return[g,{up,bar,cable}]},
+    pose(b,t,[g,m]){const B=b.bind,k=b.k,seat=.48*k,lean=-mix(5,15,smooth(t));
+      b.begin(v(0,seat+.095*k,-.045));b.trunk(lean,[0,mix(1,-2,t),mix(1,-4,t)],mix(-2,6,t),mix(-10,2,t));
+      for(const s of['l','r'])b.leg(s,v((s=='l'?1:-1)*.15*k,B.foot_l.y,.33*k),8,0,2);
+      const L=b.len('upperarm_l','lowerarm_l')+b.len('lowerarm_l','hand_l'),x=.315*k;
+      // The shoulder blades drop first, then the elbows come down to the ribs.
+      const drop=mix(27,-3,smooth(clamp(t*1.5)));const c0=b.at('spine_03'),sh=c0.y+(B.upperarm_l.y-B.spine_03.y);
+      const y=mix(sh+L+.105*k,sh+.075*k,t),z=mix(.135,.185*k,Math.sin(Math.PI*t)*.25+t*.75);
+      for(const s of['l','r']){const q1=s=='l'?1:-1;b.arm(s,v(q1*x,y-.075,z-.018),v(q1*mix(.8,.75,t),-1,mix(.35,-.55,t)),v(q1*.10,1,mix(.05,.22,t)),v(0,mix(-.05,-.22,t),1),1,drop)}
+      const p=b.palm.l.clone().add(b.palm.r).multiplyScalar(.5);m.bar.position.copy(p);const top=v(0,2.04,.17),d=top.clone().sub(p);m.cable.position.copy(p).addScaledVector(d,.5);m.cable.scale.set(1,d.length(),1);m.cable.quaternion.setFromUnitVectors(Y,d.normalize());m.up.position.y=.50*t}},
   pushup:{name:'Push-up',muscles:['chest','triceps'],tempo:[1.9,.2,1.1,.5],mid:.36,far:5.1,cz:-.16,props:()=>[],
     pose(b,t){const B=b.bind,off=B.thigh_l.clone().sub(B.pelvis),L=b.len('upperarm_l','lowerarm_l')+b.len('lowerarm_l','hand_l'),leg=b.len('thigh_l','calf_l')+b.len('calf_l','foot_l');
       // One straight line from ankles to shoulders, turning about the toes.
