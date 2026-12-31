@@ -7,11 +7,11 @@ import { placeOf, placeOn, unitsOf, workoutTargets } from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
 import { lightest, stepOf } from '../plan/units';
 import type { Day, DoneEvent, Profile, Result } from '../plan/types';
-import { record, showToast, useApp } from '../store';
+import { record, remove, showToast, useApp } from '../store';
 import { LogActivity } from './activity';
 import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { useSwipe } from './gestures';
-import { formatWeight, Sheet, Stepper } from './parts';
+import { feelOptions, feelQuestion, formatWeight, Segments, Sheet, Stepper } from './parts';
 import { PLACE_LABEL } from './profile-form';
 import { dayLabel } from './today';
 
@@ -184,7 +184,7 @@ function DayActivities({ day }: { day: Day }) {
           </span>
           <div>
             <FixWorkout event={e} />
-            <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
+            <button class="text danger" onClick={() => remove(day, e.id)}>
               Delete
             </button>
           </div>
@@ -198,7 +198,7 @@ function DayActivities({ day }: { day: Day }) {
               {e.minutes} min, {e.intervals ? 'intervals' : EFFORTS[e.effort]!.label.toLowerCase()}
             </small>
           </span>
-          <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
+          <button class="text danger" onClick={() => remove(day, e.id)}>
             Delete
           </button>
         </li>
@@ -206,6 +206,9 @@ function DayActivities({ day }: { day: Day }) {
     </ul>
   );
 }
+
+/** More than anyone does of one exercise, so a stuck finger can't add a hundred. */
+const MOST_SETS = 10;
 
 /** Corrects the numbers in a finished workout, for when a tap went wrong. */
 function FixWorkout({ event }: { event: DoneEvent }) {
@@ -279,6 +282,24 @@ function FixWorkout({ event }: { event: DoneEvent }) {
                     onChange={(value) => change(i, { sets: r.sets.with(n, value) })}
                   />
                 ))}
+                {r.sets.length < MOST_SETS && (
+                  <button
+                    class="text"
+                    aria-label={`Add a set of ${exercise.name}`}
+                    onClick={() => change(i, { sets: [...r.sets, r.sets.at(-1) || r.aim] })}
+                  >
+                    Add a set
+                  </button>
+                )}
+                {!event.light && (
+                  <Segments
+                    legend={feelQuestion(kind === 'weight')}
+                    name={r.exercise}
+                    value={r.feel}
+                    options={feelOptions(kind === 'weight')}
+                    onChange={(feel) => change(i, { feel })}
+                  />
+                )}
               </section>
             );
           })}
@@ -344,7 +365,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
           onClick={() =>
             confirm(
               'Delete this workout? Your weights and calendar will go back to how they were before it.',
-            ) && record({ type: 'delete', day: d.day, target: d.event!.id })
+            ) && remove(d.day, d.event!.id)
           }
         >
           Delete this workout

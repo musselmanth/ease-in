@@ -75,10 +75,19 @@ export function Toast() {
   const { toast } = useApp();
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(clearToast, toast.badge ? 5000 : 3000);
+    const timer = setTimeout(clearToast, toast.undo ? 8000 : toast.badge ? 5000 : 3000);
     return () => clearTimeout(timer);
   }, [toast]);
   if (!toast) return null;
+  if (toast.undo)
+    return (
+      <div key={toast.id} class="toast" role="status">
+        <b>{toast.title}</b>
+        <button class="text" onClick={toast.undo}>
+          Undo
+        </button>
+      </div>
+    );
   return (
     <button key={toast.id} class="toast" onClick={clearToast} aria-live="polite">
       {toast.party && <Burst count={18} />}

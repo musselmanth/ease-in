@@ -99,6 +99,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 40** (Dec 31): someone restoring a copy. Restoring says how many workouts here aren't in the copy before replacing them, and a damaged copy keeps every entry that can still be used (`src/plan/mend.ts`).
 - **Round 41** (Dec 31): someone sent a link by a friend. Links show a picture in chats, installing on Android shows real screens, and holding the app's icon offers Add activity, Calendar and Library. `scripts/pictures.py` makes the pictures. On phones 360 pixels wide, Start workout and Change plans now sit side by side.
 - **Round 42** (Dec 31): someone who travels, and someone with two phones. Reminders move to the new time zone after the first one, without opening the app, and never repeat on the same day when flying west. Only a device that gets reminders sets the time zone, so a laptop at home can't. A workout under way changes units when another phone switches between pounds and kilograms.
+- **Round 43** (Dec 31): someone whose thumb slipped. Anything deleted from the calendar can be undone for a few seconds, and fixing a workout can add a forgotten set or change how hard it felt.
 
 ### 3D figures (being tried)
 

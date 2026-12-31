@@ -48,7 +48,9 @@ function inUnits(event: DoneEvent, from: Units, to: Units): DoneEvent {
 /** Reads the log, oldest first, into the current state. */
 export function readLog(log: LogEvent[]): State {
   const events = [...log].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-  const deleted = new Set(events.flatMap((e) => (e.type === 'delete' ? [e.target] : [])));
+  const deletes = events.filter((e) => e.type === 'delete');
+  const undone = new Set(deletes.map((e) => e.target));
+  const deleted = new Set(deletes.filter((e) => !undone.has(e.id)).map((e) => e.target));
   const state: State = {
     profile: null,
     profiles: [],

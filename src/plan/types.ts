@@ -91,6 +91,7 @@ export type LogEvent = Base &
         /** How long it took. */
         minutes?: number;
       }
+    /** Takes back an entry. Its target can be another delete, which undoes that one. */
     | { type: 'delete'; target: string }
     | { type: 'skip'; skipped: boolean }
     /** Moves this day's workout to another day. */

@@ -108,6 +108,8 @@ export interface ToastMessage {
   text?: string;
   badge?: Badge;
   party?: boolean;
+  /** Shows an Undo button. */
+  undo?: () => void;
 }
 
 interface Snapshot {
@@ -288,6 +290,17 @@ export function record(...events: NewEvent[]) {
   }
   update({ ...change, session: sessionIn(state) });
   recorded();
+}
+
+/** Takes something out of the log, with a moment to change your mind. */
+export function remove(day: Day, target: string) {
+  record({ type: 'delete', day, target });
+  const deletion = snapshot.log.at(-1)!.id;
+  const undo = () => {
+    record({ type: 'delete', day, target: deletion });
+    update({ toast: { id: Date.now(), title: "It's back" } });
+  };
+  update({ toast: { id: Date.now(), title: 'Deleted', undo } });
 }
 
 export const clearToast = () => update({ toast: null });

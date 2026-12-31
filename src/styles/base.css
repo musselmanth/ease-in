@@ -1351,6 +1351,12 @@ details h3:first-child {
   text-align: left;
   box-shadow: 0 6px 24px rgb(5 20 15 / 0.35);
 }
+.toast .text {
+  margin: -0.5rem -0.25rem -0.5rem auto;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .toast small {
   color: #cfe3db;
 }
@@ -1825,6 +1831,9 @@ h1 + .field {
 }
 .fix .stepper {
   padding: 0.25rem 0;
+}
+.fix .segments {
+  margin: 0.75rem 0 0;
 }
 
 .day-detail > .text {

@@ -5,6 +5,7 @@ import { useHold } from './gestures';
 import { latest } from '../store';
 import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
 import { heaviest, placeOn, repRange, unitsOf, type Target } from '../plan/progress';
+import type { Feel } from '../plan/types';
 
 /** A picture of the equipment to look for. The yellow part is what you hold or set. */
 export function GearIcon({ gear }: { gear: Gear }) {
@@ -272,6 +273,14 @@ export function Stepper(props: {
   );
 }
 
+export const feelQuestion = (weighted: boolean) =>
+  weighted ? 'How many more reps could you have done?' : 'How did that feel?';
+export const feelOptions = (weighted: boolean): { value: Feel; label: string; hint: string }[] => [
+  { value: 'easy', label: 'Easy', hint: weighted ? '4 or more' : 'Plenty left' },
+  { value: 'good', label: 'Good', hint: weighted ? '1 to 3' : 'A little left' },
+  { value: 'hard', label: 'Hard', hint: weighted ? 'None' : 'Nothing left' },
+];
+
 export function Choice<T extends string>(props: {
   legend: string;
   value: T | undefined;
@@ -302,6 +311,8 @@ export function Choice<T extends string>(props: {
 /** A row of buttons for picking one short option. */
 export function Segments<T extends string | number>(props: {
   legend: string;
+  /** Needed when the same question is on the screen more than once. */
+  name?: string;
   hint?: string;
   value: T;
   options: { value: T; label: string; hint?: string }[];
@@ -316,7 +327,7 @@ export function Segments<T extends string | number>(props: {
           <label key={option.value}>
             <input
               type="radio"
-              name={props.legend}
+              name={props.name ?? props.legend}
               checked={props.value === option.value}
               onChange={() => props.onChange(option.value)}
             />

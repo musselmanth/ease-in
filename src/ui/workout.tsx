@@ -15,7 +15,6 @@ import {
 } from '../plan/progress';
 import { restOver } from '../notify';
 import { setBest, setPraise, type Best } from '../plan/rewards';
-import type { Feel } from '../plan/types';
 import { lightest, platesFor, stepOf } from '../plan/units';
 import { latest, record, setSession, useApp, type Session, type SessionItem } from '../store';
 import { Burst } from './celebrate';
@@ -31,6 +30,8 @@ import {
   Sheet,
   Stepper,
   whyText,
+  feelOptions,
+  feelQuestion,
 } from './parts';
 import { Info } from './info';
 import { saveSession, toItem } from './session';
@@ -226,13 +227,6 @@ export function WorkoutScreen({ session }: { session: Session }) {
     </main>
   );
 }
-
-const FEEL: { value: Feel; label: string; hint: string }[] = [
-  { value: 'easy', label: 'Easy', hint: '4 or more' },
-  { value: 'good', label: 'Good', hint: '1 to 3' },
-  { value: 'hard', label: 'Hard', hint: 'None' },
-];
-const FEEL_BODYWEIGHT = { easy: 'Plenty left', good: 'A little left', hard: 'Nothing left' };
 
 function ExerciseStep(props: {
   session: Session;
@@ -469,10 +463,10 @@ function ExerciseStep(props: {
         {finished ? (
           <fieldset class="feel">
             <legend>
-              {weighted ? 'How many more reps could you have done?' : 'How did that feel?'}
+              {feelQuestion(weighted)}
               <Info about="effort" />
             </legend>
-            {FEEL.map((option) => (
+            {feelOptions(weighted).map((option) => (
               <button
                 key={option.value}
                 type="button"
@@ -483,7 +477,7 @@ function ExerciseStep(props: {
                 }}
               >
                 {option.label}
-                <small>{weighted ? option.hint : FEEL_BODYWEIGHT[option.value]}</small>
+                <small>{option.hint}</small>
               </button>
             ))}
           </fieldset>

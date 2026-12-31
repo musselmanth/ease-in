@@ -85,6 +85,17 @@ describe('calendar', () => {
     expect(lifts(events, START, '2026-12-31')).toEqual(['2026-12-31 A']);
   });
 
+  it('undoing a delete brings the workout back exactly as it was', () => {
+    const events = log(begin(), done('2026-12-31'));
+    const before = readLog(events).done;
+    events.push(...log({ type: 'delete', day: '2026-12-31', target: before[0]!.id }));
+    expect(readLog(events).done).toEqual([]);
+    events.push(...log({ type: 'delete', day: '2026-12-31', target: events.at(-1)!.id }));
+    expect(readLog(events).done).toEqual(before);
+    events.push(...log({ type: 'delete', day: '2026-12-31', target: before[0]!.id }));
+    expect(readLog(events).done).toEqual([]);
+  });
+
   it('changing the week affects the future, not the past', () => {
     const newWeek: DayType[] = ['rest', 'lift', 'rest', 'lift', 'rest', 'lift', 'rest'];
     const events = log(begin(), done('2026-12-31'), {
