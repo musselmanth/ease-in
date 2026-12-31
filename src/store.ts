@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from 'preact/compat';
+import { heartGoal, weekHeartMinutes } from './plan/cardio';
 import { localDay } from './plan/dates';
+import { EXERCISES } from './plan/exercises';
+import { unitsOf } from './plan/progress';
+import { convert } from './plan/units';
+import { BADGES, earnedIds, type Badge } from './plan/rewards';
 import { readLog, type State } from './plan/engine';
 import type { TimerStep } from './plan/cardio';
 import type { SlotKind } from './plan/program';
@@ -14,6 +19,8 @@ const SETTINGS_KEY = 'ease-in-settings-v1';
 export interface Session {
   day: Day;
   workout: WorkoutId;
+  /** When it was started, in ms. */
+  startedAt?: number;
   /** 0 is the warm-up, then one step per exercise, then cardio. */
   step: number;
   items: SessionItem[];
@@ -60,6 +67,16 @@ export interface Settings {
   sound: boolean;
   /** They don't want to be asked about the home screen again. */
   hideInstall?: boolean;
+  /** The last week whose recap was closed. */
+  recapSeen?: Day;
+}
+
+export interface ToastMessage {
+  id: number;
+  title: string;
+  text?: string;
+  badge?: Badge;
+  party?: boolean;
 }
 
 interface Snapshot {
@@ -71,6 +88,9 @@ interface Snapshot {
   today: Day;
   /** False when the browser refused to save. */
   saved: boolean;
+  toast: ToastMessage | null;
+  /** Badges earned by the latest workout, for the finish screen. */
+  freshBadges: Badge[];
 }
 
 function load<T>(key: string, fallback: T): T {
@@ -100,6 +120,8 @@ let snapshot: Snapshot = {
   settings: load<Settings>(SETTINGS_KEY, { sound: false }),
   today: localDay(),
   saved: true,
+  toast: null,
+  freshBadges: [],
 };
 const listeners = new Set<() => void>();
 
@@ -117,7 +139,81 @@ export function record(...events: NewEvent[]) {
     ...before,
     ...events.map((event, i) => ({ ...event, id: crypto.randomUUID(), at: at + i }) as LogEvent),
   ];
-  update({ saved: save(LOG_KEY, log), log, state: readLog(log) });
+  const state = readLog(log);
+  const change: Partial<Snapshot> = { saved: save(LOG_KEY, log), log, state };
+
+  const added = events.find((event) => event.type === 'done' || event.type === 'active');
+  if (added && state.profile) {
+    const had = new Set(earnedIds(snapshot.state, snapshot.today));
+    const has = new Set(earnedIds(state, snapshot.today));
+    const fresh = BADGES.filter(({ id }) => has.has(id) && !had.has(id));
+    // A workout has its own finish screen. Anything else gets a quick message.
+    if (added.type === 'done') change.freshBadges = fresh;
+    else {
+      const goal = heartGoal(state, snapshot.today);
+      const before = weekHeartMinutes(snapshot.state, snapshot.today);
+      const now = weekHeartMinutes(state, snapshot.today);
+      const [first] = fresh;
+      if (first)
+        change.toast = {
+          id: at,
+          title: `New badge: ${first.name}`,
+          text: first.praise,
+          badge: first,
+          party: true,
+        };
+      else if (before < goal && now >= goal)
+        change.toast = {
+          id: at,
+          title: 'Heart goal reached',
+          text: `${now} heart minutes this week.`,
+          party: true,
+        };
+      else
+        change.toast = {
+          id: at,
+          title: 'Added',
+          text:
+            now > before
+              ? `${now - before} more heart minutes. ${now} this week.`
+              : 'Every bit of movement helps.',
+        };
+    }
+  }
+  // Switching between pounds and kilograms also changes a workout that's under way.
+  const [from, to] = [unitsOf(snapshot.state.profile), unitsOf(state.profile)];
+  if (from !== to && snapshot.session) {
+    const items = snapshot.session.items.map((item) => ({
+      ...item,
+      weight: convert(item.weight, from, to, EXERCISES[item.exercise]!),
+    }));
+    change.session = { ...snapshot.session, items };
+    save(SESSION_KEY, change.session);
+  }
+  update(change);
+}
+
+export const clearToast = () => update({ toast: null });
+export const showToast = (title: string, text?: string, party = false) =>
+  update({ toast: { id: Date.now(), title, text, party } });
+
+/** Everything needed to move to another phone or start over from a saved copy. */
+export const backup = () => JSON.stringify({ app: 'ease-in', version: 1, log: snapshot.log }, null, 1);
+
+/** Replaces everything with a saved copy. Returns false if the file isn't one. */
+export function restore(text: string): boolean {
+  try {
+    const data = JSON.parse(text) as { app?: string; log?: LogEvent[] };
+    if (data.app !== 'ease-in' || !Array.isArray(data.log)) return false;
+    const state = readLog(data.log);
+    if (!state.profile) return false;
+    save(SESSION_KEY, null);
+    save(TIMER_KEY, null);
+    update({ saved: save(LOG_KEY, data.log), log: data.log, state, session: null, timer: null });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function setSession(session: Session | null) {

@@ -1,6 +1,7 @@
 import { WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
-import type { DayType, Focus, Place, Profile } from '../plan/types';
+import type { DayType, Focus, Place, Profile, Units } from '../plan/types';
+import { fromPounds, toPounds } from '../plan/units';
 import { ACTIVITY_LIST } from '../plan/activities';
 import { Choice, Segments } from './parts';
 
@@ -14,14 +15,26 @@ export const emptyDraft: Draft = {
   week: ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'rest'],
 };
 
-export const toDraft = (p: Profile): Draft => ({ ...p, age: String(p.age), weightLb: String(p.weightLb) });
+const shown = (pounds: number, units: Units = 'lb') =>
+  String(units === 'kg' ? Math.round(fromPounds(pounds, 'kg') * 10) / 10 : pounds);
+
+/** While editing, `weightLb` holds whatever was typed, in the chosen units. */
+export const toDraft = (p: Profile): Draft => ({
+  ...p,
+  age: String(p.age),
+  weightLb: shown(p.weightLb, p.units),
+});
 
 export function aboutProblem(draft: Draft): string | null {
   const age = Number(draft.age);
   const weight = Number(draft.weightLb);
   if (!Number.isInteger(age) || age < 1 || age > 110) return 'Enter your age in years.';
   if (age < 18) return 'This plan is made for adults 18 and over.';
-  if (!(weight >= 70 && weight <= 700)) return 'Enter your weight in pounds, between 70 and 700.';
+  const pounds = toPounds(weight, draft.units ?? 'lb');
+  if (!(pounds >= 70 && pounds <= 700))
+    return draft.units === 'kg'
+      ? 'Enter your weight in kilograms, between 32 and 317.'
+      : 'Enter your weight in pounds, between 70 and 700.';
   return null;
 }
 
@@ -37,7 +50,7 @@ export function weekProblem(draft: Pick<Draft, 'week' | 'perWeek'>): string | nu
 export const toProfile = (draft: Draft): Profile => ({
   ...draft,
   age: Number(draft.age),
-  weightLb: Number(draft.weightLb),
+  weightLb: Math.round(toPounds(Number(draft.weightLb), draft.units ?? 'lb') * 10) / 10,
 });
 
 interface Props {
@@ -60,7 +73,7 @@ export function AboutFields({ draft, onChange }: Props) {
           />
         </label>
         <label class="field">
-          Weight in pounds
+          Weight in {draft.units === 'kg' ? 'kilograms' : 'pounds'}
           <input
             inputMode="decimal"
             autocomplete="off"
@@ -69,6 +82,21 @@ export function AboutFields({ draft, onChange }: Props) {
           />
         </label>
       </div>
+      <Segments
+        legend="Weights in"
+        value={draft.units ?? 'lb'}
+        onChange={(units) => {
+          const pounds = toPounds(Number(draft.weightLb), draft.units ?? 'lb');
+          set({
+            units,
+            weightLb: draft.weightLb && pounds ? shown(Math.round(pounds), units) : draft.weightLb,
+          });
+        }}
+        options={[
+          { value: 'lb', label: 'Pounds' },
+          { value: 'kg', label: 'Kilograms' },
+        ]}
+      />
       <Segments
         legend="Sex"
         hint="Only used to guess your first weights."

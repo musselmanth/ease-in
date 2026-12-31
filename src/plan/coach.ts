@@ -2,7 +2,7 @@ import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
 import { daysBetween, weekday } from './dates';
 import { PHASE_STARTS, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
-import { nextTarget, type Target } from './progress';
+import { nextTarget, unitsOf, type Target } from './progress';
 import type { Day, DoneEvent } from './types';
 import { EXERCISES } from './exercises';
 
@@ -37,7 +37,7 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
     if (recent.length === 2 && all && hard / all >= 0.6)
       return 'Your last two workouts felt hard. If you are tired today, "Go lighter today" is under Change plans.';
     const up = targets.find((t) => t.why === 'up' && t.exercise.load.kind === 'weight');
-    if (up) return `${up.exercise.name} goes up to ${up.weight} lb today.`;
+    if (up) return `${up.exercise.name} goes up to ${up.weight} ${unitsOf(state.profile)} today.`;
     return null;
   }
 
@@ -62,12 +62,13 @@ export function nextChanges(state: State, event: DoneEvent): Change[] {
   return event.results.map((result) => {
     const next = nextTarget(result.exercise, state, event.day);
     const { name, load } = EXERCISES[result.exercise]!;
+    const lb = unitsOf(state.profile);
     const unit = load.kind === 'seconds' ? 'seconds' : 'reps';
     if (event.light) return { name, text: 'Back to normal next time', direction: 'same' };
     if (next.weight > result.weight)
-      return { name, text: `${next.weight} lb next time, up from ${result.weight}`, direction: 'up' };
+      return { name, text: `${next.weight} ${lb} next time, up from ${result.weight}`, direction: 'up' };
     if (next.weight < result.weight)
-      return { name, text: `${next.weight} lb next time, a bit lighter`, direction: 'down' };
+      return { name, text: `${next.weight} ${lb} next time, a bit lighter`, direction: 'down' };
     if (next.aim > result.aim)
       return { name, text: `Aim for ${next.aim} ${unit} next time`, direction: 'up' };
     return { name, text: 'Same again next time', direction: 'same' };

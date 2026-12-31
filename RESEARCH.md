@@ -30,6 +30,21 @@ Checked December 31, 2026, mostly from abstracts and summaries rather than full 
 
 Lifting with weights through a full range improves flexibility about as much as stretching does. [19] For extra flexibility, at least 5 minutes a week per muscle, spread over most days, is a reasonable target. [20] So stretching is optional in the app: a short guided routine you can do any time or put on a set day.
 
+## What people say about other apps
+
+A 2024 review of why people quit health apps found about 70% stop within 100 days. [21] Its reasons, plus themes from reviews of Hevy, Strong and Fitbod, and what this app does about each:
+
+| People leave over                           | What the app does                                                                   |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Lost data, forced accounts, privacy worries | No account. Works offline. Saves after every tap. Copies can be saved and restored. |
+| Slow or confusing logging                   | One big button per set. Last time's numbers are filled in and shown.                |
+| Poor fit, too little variety                | Place, time, focus, plan style, swaps, notes, pounds or kilograms.                  |
+| No guidance on what to do next              | The app picks the weight and says why.                                              |
+| Annoying notifications                      | None unless asked for.                                                              |
+| Boredom, fading motivation                  | Personal bests, badges, weekly streaks and recaps.                                  |
+
+An experiment found competition in fitness apps raised stress, while exploring at your own pace didn't have that problem. [22] So there are no leaderboards or feeds, and every badge is about beating your own past.
+
 ## How the workouts cover the body
 
 With three workouts a week in a full gym. Tests in `test/program.test.ts` check every combination of place, time and focus, so no plan leaves out a big muscle.
@@ -74,3 +89,5 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 18. [Review of 17 studies: how hard yoga is](https://pubmed.ncbi.nlm.nih.gov/27433961/)
 19. [Lifting and flexibility](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9935664/)
 20. [Stretching time and range of motion, 2018](https://pubmed.ncbi.nlm.nih.gov/29506306/)
+21. [Why people abandon health apps, 2024](https://www.jmir.org/2024/1/e56897)
+22. [The dark side of gamification](https://eprints.lancs.ac.uk/id/eprint/236648/)

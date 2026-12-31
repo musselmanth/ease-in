@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
-import { WEEKDAYS } from '../plan/dates';
+import { localDay, WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { fits } from '../plan/program';
-import { minutesOf, placeOf } from '../plan/progress';
+import { minutesOf, placeOf, unitsOf } from '../plan/progress';
 import type { Profile } from '../plan/types';
-import { eraseEverything, record, setSettings, useApp } from '../store';
+import { backup, eraseEverything, record, restore, setSettings, showToast, useApp } from '../store';
 import { MenuItem, Segments, Sheet } from './parts';
 import {
   AboutFields,
@@ -22,7 +22,7 @@ import {
   type Draft,
 } from './profile-form';
 
-type Page = 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound';
+type Page = 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound' | 'backup';
 
 const joinDays = (days: string[]) =>
   days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
@@ -66,11 +66,13 @@ export function SettingsScreen() {
       </ul>
       <h2>You and this phone</h2>
       <ul class="menu">
-        {item('About you', `${profile.age}, ${profile.weightLb} lb`, 'about')}
+        {item('About you', `${profile.age}, ${toDraft(profile).weightLb} ${unitsOf(profile)}`, 'about')}
         {item('Timer sound', settings.sound ? 'Beep and buzz' : 'Buzz only', 'sound')}
+        {item('Save or restore a copy', '', 'backup')}
       </ul>
       <p class="muted">
-        Everything is saved on this device only. Clearing your browser's data for this site erases it.
+        No account, no ads, and nothing leaves this phone. Clearing your browser's data for this site erases
+        it, so save a copy now and then.
       </p>
       <button
         class="text danger"
@@ -86,6 +88,7 @@ export function SettingsScreen() {
       </p>
 
       {page === 'equipment' && <Equipment onClose={close} />}
+      {page === 'backup' && <Backup onClose={close} />}
       {page === 'sound' && (
         <Sheet title="Timer sound" onClose={close}>
           <p>
@@ -103,10 +106,57 @@ export function SettingsScreen() {
           />
         </Sheet>
       )}
-      {page && !['equipment', 'sound'].includes(page) && (
+      {page && !['equipment', 'sound', 'backup'].includes(page) && (
         <Editor key={page} page={page} profile={profile} onClose={close} />
       )}
     </>
+  );
+}
+
+/** Downloads everything as one file. */
+function saveCopy() {
+  const file = new File([backup()], `ease-in-${localDay()}.json`, { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+function Backup({ onClose }: { onClose: () => void }) {
+  const [problem, setProblem] = useState('');
+  return (
+    <Sheet title="Save or restore a copy" onClose={onClose}>
+      <p>A copy holds your plan and every workout. Use it to move to another phone, or to be safe.</p>
+      <div class="actions stack">
+        <button class="button" onClick={saveCopy}>
+          Save a copy
+        </button>
+        <label class="button quiet">
+          Restore from a copy
+          <input
+            class="hidden"
+            type="file"
+            accept=".json,application/json"
+            onChange={async (event) => {
+              const input = event.currentTarget;
+              const text = await input.files?.[0]?.text();
+              input.value = '';
+              if (!text || !confirm('Replace everything here with this copy?')) return;
+              if (restore(text)) {
+                onClose();
+                showToast('Copy restored');
+              } else setProblem("That file isn't an Ease In copy.");
+            }}
+          />
+        </label>
+      </div>
+      {problem && (
+        <p class="problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </Sheet>
   );
 }
 

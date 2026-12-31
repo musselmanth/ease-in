@@ -4,9 +4,12 @@ import { addDays, formatDay } from '../plan/dates';
 import { planDays, weekStart, type State } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { countSets, MUSCLES, type MuscleGroup } from '../plan/program';
-import { workoutTargets } from '../plan/progress';
+import { unitsOf, workoutTargets } from '../plan/progress';
+import { asHeavyAs, badges, streak, totalLifted, type BadgeState } from '../plan/rewards';
 import type { Day } from '../plan/types';
-import { useApp } from '../store';
+import { toPounds } from '../plan/units';
+import { latest, useApp } from '../store';
+import { Plate } from './celebrate';
 import { formatWeight, Sheet } from './parts';
 
 interface Point {
@@ -30,18 +33,9 @@ function histories(state: State) {
   return [...map].sort((a, b) => b[1].length - a[1].length);
 }
 
-/** Weeks in a row with a workout or activity, counting this one only once something is done. */
-function weeksInARow(state: State, today: Day): number {
-  const active = new Set([...state.done, ...state.active].map((e) => weekStart(e.day)));
-  let week = weekStart(today);
-  let count = active.has(week) ? 1 : 0;
-  while (active.has((week = addDays(week, -7)))) count++;
-  return count;
-}
-
 const unit = (id: string) => {
   const { load } = EXERCISES[id]!;
-  return load.kind === 'weight' ? 'lb' : load.kind === 'seconds' ? 'sec' : 'reps';
+  return load.kind === 'weight' ? unitsOf(latest().state.profile) : load.kind === 'seconds' ? 'sec' : 'reps';
 };
 
 export function ProgressScreen() {
@@ -53,7 +47,11 @@ export function ProgressScreen() {
   const liftsDone = lifts.filter((d) => d.status === 'done').length;
   const goal = heartGoal(state, today);
   const heart = weekHeartMinutes(state, today);
-  const streak = weeksInARow(state, today);
+  const weeks = streak(state, today);
+  const all = badges(state, today);
+  const units = unitsOf(state.profile);
+  const lifted = state.done.reduce((sum, e) => sum + totalLifted(e.results), 0);
+  const heavy = asHeavyAs(toPounds(lifted, units));
 
   const done = countSets(
     state.done
@@ -91,10 +89,22 @@ export function ProgressScreen() {
           </dd>
         </div>
         <div>
-          <dt>{streak === 1 ? 'Week' : 'Weeks'} in a row</dt>
-          <dd>{streak}</dd>
+          <dt>{weeks === 1 ? 'Week' : 'Weeks'} in a row</dt>
+          <dd>{weeks}</dd>
         </div>
       </dl>
+
+      {lifted > 0 && (
+        <p class="lifted">
+          You've lifted{' '}
+          <b>
+            {Math.round(lifted).toLocaleString('en-US')} {units}
+          </b>{' '}
+          in total{heavy ? `, more than ${heavy}` : ''}.
+        </p>
+      )}
+
+      <Shelf all={all} />
 
       <h2>Muscles this week</h2>
       <p class="muted">
@@ -154,6 +164,57 @@ export function ProgressScreen() {
         <History id={open} points={exercises.find(([id]) => id === open)![1]} onClose={() => setOpen(null)} />
       )}
     </>
+  );
+}
+
+/** Badges earned so far, and the closest one still to come. */
+function Shelf({ all }: { all: BadgeState[] }) {
+  const [open, setOpen] = useState<BadgeState | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const earned = all.filter((b) => b.earned);
+  const next = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal);
+  const list = showAll ? [...earned, ...next] : [...earned.slice(-5), ...next].slice(0, 6);
+  return (
+    <section>
+      <h2>Badges</h2>
+      <p class="muted">
+        {earned.length ? `${earned.length} of ${all.length} earned.` : 'Your first one is one workout away.'}
+      </p>
+      <ul class="shelf">
+        {list.map((b) => (
+          <li key={b.id}>
+            <button onClick={() => setOpen(b)}>
+              <Plate badge={b} earned={b.earned} />
+              <span>{b.name}</span>
+              {!b.earned && <span class="hidden">Not earned yet</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button class="text" onClick={() => setShowAll(!showAll)}>
+        {showAll ? 'Show fewer' : 'See all badges'}
+      </button>
+      {open && (
+        <Sheet title={open.name} onClose={() => setOpen(null)}>
+          <div class="badge-detail">
+            <Plate badge={open} earned={open.earned} />
+            <p>{open.earned ? open.praise : `${open.how}.`}</p>
+            {open.earned ? (
+              <p class="muted">{open.how}.</p>
+            ) : (
+              open.goal > 1 && (
+                <>
+                  <progress value={open.value} max={open.goal} aria-label="How close you are" />
+                  <p class="muted">
+                    {Math.floor(open.value).toLocaleString('en-US')} of {open.goal.toLocaleString('en-US')}
+                  </p>
+                </>
+              )
+            )}
+          </div>
+        </Sheet>
+      )}
+    </section>
   );
 }
 

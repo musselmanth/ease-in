@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { latest } from '../store';
 import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
-import { repRange, type Target } from '../plan/progress';
+import { repRange, unitsOf, type Target } from '../plan/progress';
 
 /** A picture of the equipment to look for. The yellow part is what you hold or set. */
 export function GearIcon({ gear }: { gear: Gear }) {
@@ -44,7 +45,9 @@ const Dumbbell = ({ y }: { y: number }) => (
 );
 
 export const formatWeight = (exercise: Exercise, weight: number) =>
-  exercise.load.kind !== 'weight' ? 'Bodyweight' : `${weight} lb${exercise.load.each ? ' each' : ''}`;
+  exercise.load.kind !== 'weight'
+    ? 'Bodyweight'
+    : `${weight} ${unitsOf(latest().state.profile)}${exercise.load.each ? ' each' : ''}`;
 
 export function formatAim(exercise: Exercise, aim: number) {
   const unit = exercise.load.kind === 'seconds' ? 'seconds' : 'reps';
@@ -61,10 +64,13 @@ export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
       ? 'First time, so this is a light guess. Try a few reps and change it if it feels wrong.'
       : 'First time. Stop early if your form slips.';
   if (why === 'up')
-    return weighted ? `Up from ${lastWeight} lb last time. You earned it.` : 'A little more than last time.';
+    return weighted
+      ? `Up from ${lastWeight} ${unitsOf(latest().state.profile)} last time. You earned it.`
+      : 'A little more than last time.';
   if (why === 'down')
-    return `Down from ${lastWeight} lb, so you can get at least ${repRange(exercise)[0]} good reps.`;
-  if (why === 'break') return `A bit lighter than ${lastWeight} lb, since it's been a while.`;
+    return `Down from ${lastWeight} ${unitsOf(latest().state.profile)}, so you can get at least ${repRange(exercise)[0]} good reps.`;
+  if (why === 'break')
+    return `A bit lighter than ${lastWeight} ${unitsOf(latest().state.profile)}, since it's been a while.`;
   return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';
 }
 

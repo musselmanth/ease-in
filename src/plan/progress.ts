@@ -12,7 +12,8 @@ import {
   type PlannedSlot,
   type SlotKind,
 } from './program';
-import type { Day, Phase, Profile, WorkoutId } from './types';
+import type { Day, Phase, Profile, Units, WorkoutId } from './types';
+import { fromPounds, stepOf } from './units';
 
 export interface Target {
   exercise: Exercise;
@@ -42,7 +43,8 @@ function startingWeight(exercise: Exercise, profile: Profile) {
     profile.sex
   ];
   const age = profile.age >= 65 ? 0.7 : profile.age >= 50 ? 0.85 : 1;
-  return round(load.start * body * sex * age * EXPERIENCE[profile.experience], load.step);
+  const pounds = load.start * body * sex * age * EXPERIENCE[profile.experience];
+  return round(fromPounds(pounds, unitsOf(profile)), stepOf(exercise, unitsOf(profile)));
 }
 
 /** Rounds to the nearest step the equipment allows, never below one step. */
@@ -55,6 +57,7 @@ type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'
 export function nextTarget(id: string, state: State, day: Day): Numbers {
   const exercise = EXERCISES[id]!;
   const { load } = exercise;
+  const step = stepOf(exercise, unitsOf(state.profile!));
   const weighted = load.kind === 'weight';
   const [lowReps, highReps] = repRange(exercise);
   const startReps = lowReps + 2;
@@ -86,7 +89,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     }
     if (lowest < lowReps) {
       if (++misses >= 2) {
-        weight = roundDown(weight * 0.9, load.step);
+        weight = roundDown(weight * 0.9, step);
         aim = startReps;
         misses = 0;
         why = 'down';
@@ -96,7 +99,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     misses = 0;
     const steps = (lowest >= highReps ? 1 : 0) + (result.feel === 'easy' && lowest >= aim ? 1 : 0);
     if (complete && steps) {
-      weight += load.step * steps;
+      weight += step * steps;
       aim = startReps;
       why = 'up';
     } else if (complete && lowest >= aim) {
@@ -107,13 +110,14 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
   const last = state.done.findLast((e) => e.day <= day);
   const away = last ? daysBetween(last.day, day) : 0;
   if (weighted && lastWeight !== undefined && away > 10) {
-    weight = roundDown(weight * (away > 21 ? 0.8 : 0.9), load.step);
+    weight = roundDown(weight * (away > 21 ? 0.8 : 0.9), step);
     aim = startReps;
     why = 'break';
   }
   return { exercise, weight, aim, why, lastWeight };
 }
 
+export const unitsOf = (profile: Profile | null) => profile?.units ?? 'lb';
 export const placeOf = (profile: Profile) => profile.place ?? 'gym';
 export const minutesOf = (profile: Profile) => profile.minutes ?? 45;
 
@@ -215,7 +219,7 @@ export function workoutTargets(
     const slot = slots[i]!;
     const numbers = nextTarget(id, state, day);
     if (version === 'light' && numbers.exercise.load.kind === 'weight') {
-      numbers.weight = roundDown(numbers.weight * 0.8, numbers.exercise.load.step);
+      numbers.weight = roundDown(numbers.weight * 0.8, stepOf(numbers.exercise, unitsOf(state.profile!)));
       numbers.why = 'light';
     }
     return {
@@ -235,10 +239,11 @@ export const restSeconds = (kind: SlotKind) => ({ main: 90, small: 75, core: 45 
 export function warmUpSet(
   targets: Pick<Target, 'exercise' | 'weight' | 'kind'>[],
   index: number,
+  units: Units,
 ): number | null {
   const { exercise, weight, kind } = targets[index]!;
   if (index > 1 || kind !== 'main' || exercise.load.kind !== 'weight') return null;
-  const half = roundDown(weight / 2, exercise.load.step);
+  const half = roundDown(weight / 2, stepOf(exercise, units));
   return half < weight ? half : null;
 }
 

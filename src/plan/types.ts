@@ -12,6 +12,8 @@ export type Focus = 'balanced' | 'arms' | 'chest' | 'back' | 'legs' | 'core';
 /** 0 is light, 1 is moderate (can talk, can't sing), 2 is hard (only a few words at a time). */
 export type Effort = 0 | 1 | 2;
 
+export type Units = 'lb' | 'kg';
+
 export interface Profile {
   sex: 'male' | 'female' | 'unspecified';
   age: number;
@@ -28,6 +30,8 @@ export interface Profile {
   focus?: Focus;
   /** Keeps the same exercises instead of rotating the smaller ones. */
   steady?: boolean;
+  /** Units for lifting weights. Pounds if not set. */
+  units?: Units;
   /** What they call their class, such as "Spin" or "Kickboxing". */
   className?: string;
 }
@@ -61,6 +65,8 @@ export type LogEvent = Base &
         cardio: boolean;
         cardioMinutes?: number;
         light?: boolean;
+        /** How long it took. */
+        minutes?: number;
       }
     | { type: 'delete'; target: string }
     | { type: 'skip'; skipped: boolean }
@@ -76,6 +82,8 @@ export type LogEvent = Base &
     | { type: 'active'; activity: ActivityId; minutes: number; effort: Effort; intervals?: boolean }
     /** Always use this exercise in a slot. Null goes back to the plan's choice. */
     | { type: 'prefer'; slot: string; exercise: string | null }
+    /** Their own reminder for an exercise, such as a seat setting. */
+    | { type: 'note'; exercise: string; text: string }
     | { type: 'equipment'; exercise: string; missing: boolean }
   );
 

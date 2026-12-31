@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
 import { Icon } from './ui/brand';
+import { Toast } from './ui/celebrate';
 import { CalendarScreen } from './ui/calendar';
 import { ProgressScreen } from './ui/progress';
 import { RoutineScreen } from './ui/routine';
@@ -52,7 +53,7 @@ export function App() {
   const current = TABS.some((tab) => tab.route === route) ? route : '';
   return (
     <>
-      <main>
+      <main key={current} class="arrive">
         {!saved && (
           <p class="notice" role="alert">
             Your browser isn't letting the app save. Turn off private browsing, or progress will be lost when
@@ -64,6 +65,7 @@ export function App() {
         {current === 'settings' && <SettingsScreen />}
         {current === '' && <TodayScreen />}
       </main>
+      <Toast />
       <nav class="tabs" aria-label="Main">
         {TABS.map((tab) => (
           <a

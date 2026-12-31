@@ -3,10 +3,12 @@ import { ACTIVITIES, activityName } from '../plan/activities';
 import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { coachNote } from '../plan/coach';
 import { addDays, formatDay } from '../plan/dates';
-import { planDays, type PlanDay } from '../plan/engine';
-import { cardioFor, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
+import { planDays, weekStart, type PlanDay } from '../plan/engine';
+import { cardioFor, unitsOf, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
 import type { Profile } from '../plan/types';
-import { record, useApp } from '../store';
+import { fromPounds } from '../plan/units';
+import { streak, weekSummary } from '../plan/rewards';
+import { record, setSettings, useApp } from '../store';
 import { ActivityToday, LogActivity, startStretch } from './activity';
 import { ChangePlans, endBreak, inText } from './change-plans';
 import { InstallCard } from './install';
@@ -50,6 +52,8 @@ export function TodayScreen() {
           <b>Open timer</b>
         </a>
       )}
+
+      {!session && <Recap />}
 
       {session ? (
         <section>
@@ -235,6 +239,34 @@ function Actions(props: {
   );
 }
 
+/** Last week in a few numbers, shown at the start of a new one until it's closed. */
+function Recap() {
+  const { state, settings, today } = useApp();
+  const last = addDays(weekStart(today), -7);
+  const week = weekSummary(state, last);
+  if (settings.recapSeen === last || (!week.workouts && !week.activities)) return null;
+  const weeks = streak(state, today);
+  const units = unitsOf(state.profile);
+  const count = (n: number, one: string, many = `${one}s`) =>
+    `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+  const lines = [
+    week.workouts && count(week.workouts, 'workout'),
+    week.activities && count(week.activities, 'activity', 'activities'),
+    week.heart && count(week.heart, 'heart minute'),
+    week.bests && count(week.bests, 'personal best'),
+    week.pounds && `${Math.round(fromPounds(week.pounds, units)).toLocaleString('en-US')} ${units} lifted`,
+  ].filter(Boolean);
+  return (
+    <section class="recap">
+      <h2>{weeks > 1 ? `${weeks} weeks in a row` : 'Your last week'}</h2>
+      <p>Last week: {lines.join(', ')}.</p>
+      <button class="text" onClick={() => setSettings({ ...settings, recapSeen: last })}>
+        On to the next one
+      </button>
+    </section>
+  );
+}
+
 /** This week's heart minutes, and the way to add more. */
 function HeartRow({ onAdd }: { onAdd: () => void }) {
   const { state, today } = useApp();
@@ -247,7 +279,7 @@ function HeartRow({ onAdd }: { onAdd: () => void }) {
         <b>
           {done} of {goal}
         </b>{' '}
-        heart minutes this week
+        heart minutes{done >= goal ? '. Goal reached!' : ' this week'}
       </button>
       <button class="button quiet small" onClick={onAdd}>
         Add activity

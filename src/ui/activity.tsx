@@ -50,7 +50,7 @@ export function LogActivity(props: {
           class="button"
           onClick={() => {
             record({ type: 'active', day: props.day, activity, minutes, effort });
-            props.onDone(`${activityName(activity, state.profile)} added.`);
+            props.onDone('');
           }}
         >
           Add it

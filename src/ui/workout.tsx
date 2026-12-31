@@ -6,13 +6,18 @@ import {
   cardioFor,
   nextTarget,
   restSeconds,
+  unitsOf,
   warmUpSet,
   workoutTargets,
   type Target,
   type Version,
 } from '../plan/progress';
+import { setBest, setPraise, type Best } from '../plan/rewards';
 import type { Day, Feel, Phase, WorkoutId } from '../plan/types';
+import { stepOf } from '../plan/units';
 import { latest, record, setSession, useApp, type Session, type SessionItem } from '../store';
+import { Burst } from './celebrate';
+import { bestText } from './summary';
 import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
 import { signal, unlockSound, useWakeLock } from './signals';
 
@@ -40,6 +45,7 @@ export function startSession(
     day,
     workout,
     step: 0,
+    startedAt: Date.now(),
     items,
     short: version === 'short' || undefined,
     light: version === 'light' || undefined,
@@ -68,6 +74,9 @@ export function saveSession(session: Session, cardioMinutes: number): boolean {
       cardio: cardioMinutes > 0,
       cardioMinutes,
       light: session.light,
+      minutes: session.startedAt
+        ? Math.min(180, Math.round((Date.now() - session.startedAt) / 60_000))
+        : undefined,
     });
   setSession(null);
   return results.length > 0;
@@ -231,6 +240,10 @@ function ExerciseStep(props: {
   const weighted = load.kind === 'weight';
   const finished = item.sets.length >= item.plannedSets;
   const kind = item.kind ?? 'main';
+  const units = unitsOf(state.profile);
+  const [cheer, setCheer] = useState<{ word: string; best?: Best } | null>(null);
+  const last = state.done.findLast((e) => !e.light && e.results.some((r) => r.exercise === item.exercise));
+  const lastTime = last?.results.find((r) => r.exercise === item.exercise);
   const easySet = warmUpSet(
     session.items.map((i) => ({
       exercise: EXERCISES[i.exercise]!,
@@ -238,6 +251,7 @@ function ExerciseStep(props: {
       kind: i.kind ?? 'main',
     })),
     index,
+    units,
   );
 
   const update = (change: Partial<SessionItem>, more: Partial<Session> = {}) =>
@@ -245,6 +259,12 @@ function ExerciseStep(props: {
   const finishSet = () => {
     unlockSound();
     const sets = [...item.sets, item.reps];
+    // Only call out a best the first time it happens in this workout.
+    const best = session.light ? null : setBest(state.done, item.exercise, item.weight, item.reps);
+    const already = item.sets.some((reps) => setBest(state.done, item.exercise, item.weight, reps));
+    const count = session.items.reduce((sum, i) => sum + i.sets.length, 0);
+    setCheer({ word: setPraise(count), best: best && !already ? best : undefined });
+    navigator.vibrate?.(best && !already ? [40, 60, 40, 60, 90] : 35);
     const rest = sets.length < item.plannedSets ? Date.now() + restSeconds(kind) * 1000 : undefined;
     update({ sets }, { restUntil: rest });
   };
@@ -264,10 +284,16 @@ function ExerciseStep(props: {
           label="weight"
           value={item.weight}
           text={formatWeight(exercise, item.weight)}
-          step={load.step}
-          min={load.step}
+          step={stepOf(exercise, units)}
+          min={stepOf(exercise, units)}
           onChange={(weight) => update({ weight })}
         />
+      )}
+      {lastTime && (
+        <p class="last-time">
+          Last time: {weighted && `${formatWeight(exercise, lastTime.weight)}, `}
+          {lastTime.sets.join(', ')} {load.kind === 'seconds' ? 'seconds' : 'reps'}
+        </p>
       )}
       <p>{whyText(session.light && weighted ? { ...target, why: 'light' } : target)}</p>
       {easySet !== null && item.sets.length === 0 && !session.light && (
@@ -283,7 +309,14 @@ function ExerciseStep(props: {
           const current = i === item.sets.length;
           return (
             <li key={i} class={done !== undefined ? 'done' : current ? 'current' : ''}>
-              <span>Set {i + 1}</span>
+              <span>
+                {done !== undefined && (
+                  <svg class="tick" viewBox="0 0 24 24" aria-label="Done">
+                    <path d="M5 12.5 10 17.5 19 7" />
+                  </svg>
+                )}
+                Set {i + 1}
+              </span>
               {done !== undefined ? (
                 <b>{formatAim(exercise, done)}</b>
               ) : current ? (
@@ -326,15 +359,28 @@ function ExerciseStep(props: {
         </button>
       </div>
 
+      <Note exercise={item.exercise} />
+
       <details open={target.why === 'first'}>
         <summary>How to do it</summary>
         <HowTo exercise={exercise} />
       </details>
 
       <div class="dock">
+        {cheer?.best && (
+          <p class="best" role="status">
+            {cheer.best.kind === 'weight' && <Burst />}
+            <b>New best.</b> {bestText(cheer.best)}
+          </p>
+        )}
         {session.restUntil && !finished && (
           <RestTimer
+            key={item.sets.length}
             until={session.restUntil}
+            cheer={cheer?.word}
+            onMore={() =>
+              setSession({ ...session, restUntil: Math.max(Date.now(), session.restUntil!) + 15_000 })
+            }
             onSkip={() => setSession({ ...session, restUntil: undefined })}
           />
         )}
@@ -387,6 +433,44 @@ function ExerciseStep(props: {
         />
       )}
     </>
+  );
+}
+
+/** A personal reminder, such as which seat setting to use. */
+function Note({ exercise }: { exercise: string }) {
+  const { state, today } = useApp();
+  const saved = state.notes.get(exercise) ?? '';
+  const [text, setText] = useState(saved);
+  const [editing, setEditing] = useState(false);
+  if (!editing)
+    return (
+      <button class={`note ${saved ? 'filled' : ''}`} onClick={() => setEditing(true)}>
+        {saved || 'Add a note, like your seat setting'}
+      </button>
+    );
+  return (
+    <form
+      class="note-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (text.trim() !== saved) record({ type: 'note', day: today, exercise, text: text.trim() });
+        setEditing(false);
+      }}
+    >
+      <label class="field">
+        Your note
+        <input
+          maxLength={80}
+          placeholder="Seat on 4, back on 2"
+          value={text}
+          onInput={(e) => setText(e.currentTarget.value)}
+          ref={(input) => {
+            if (input && document.activeElement !== input) input.focus();
+          }}
+        />
+      </label>
+      <button class="button small">Save note</button>
+    </form>
   );
 }
 
@@ -457,7 +541,8 @@ function SwapSheet(props: {
   );
 }
 
-function RestTimer({ until, onSkip }: { until: number; onSkip: () => void }) {
+function RestTimer(props: { until: number; cheer?: string; onMore: () => void; onSkip: () => void }) {
+  const { until, cheer, onMore, onSkip } = props;
   const [now, setNow] = useState(Date.now());
   const over = now >= until;
   const wasRunning = useRef(!over);
@@ -479,11 +564,15 @@ function RestTimer({ until, onSkip }: { until: number; onSkip: () => void }) {
   return (
     <div class="rest-timer">
       <span>
+        {cheer && <em class="cheer">{cheer}. </em>}
         Rest{' '}
         <b>
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </b>
       </span>
+      <button class="text" onClick={onMore} aria-label="15 more seconds">
+        +15 s
+      </button>
       <button class="text" onClick={onSkip}>
         Skip rest
       </button>

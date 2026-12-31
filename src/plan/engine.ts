@@ -1,6 +1,18 @@
 import { ACTIVITIES } from './activities';
 import { addDays, daysBetween, weekday } from './dates';
-import type { ActiveEvent, Day, DayType, DoneEvent, LogEvent, Phase, Profile, WorkoutId } from './types';
+import type {
+  ActiveEvent,
+  Day,
+  DayType,
+  DoneEvent,
+  LogEvent,
+  Phase,
+  Profile,
+  Units,
+  WorkoutId,
+} from './types';
+import { EXERCISES } from './exercises';
+import { convert } from './units';
 
 export interface State {
   profile: Profile | null;
@@ -14,9 +26,19 @@ export interface State {
   active: ActiveEvent[];
   prefers: Map<string, string>;
   missing: Set<string>;
+  notes: Map<string, string>;
 }
 
 const toggle = <T>(set: Set<T>, value: T, on: boolean) => (on ? set.add(value) : set.delete(value));
+
+function inUnits(event: DoneEvent, from: Units, to: Units): DoneEvent {
+  if (from === to) return event;
+  const results = event.results.map((r) => {
+    const exercise = EXERCISES[r.exercise];
+    return exercise ? { ...r, weight: convert(r.weight, from, to, exercise) } : r;
+  });
+  return { ...event, results };
+}
 
 /** Reads the log, oldest first, into the current state. */
 export function readLog(log: LogEvent[]): State {
@@ -34,13 +56,17 @@ export function readLog(log: LogEvent[]): State {
     active: [],
     prefers: new Map(),
     missing: new Set(),
+    notes: new Map(),
   };
+  // Older workouts may have been logged in the other unit.
+  const lastProfile = events.findLast((e) => e.type === 'profile' && !deleted.has(e.id));
+  const units = lastProfile?.type === 'profile' ? (lastProfile.profile.units ?? 'lb') : 'lb';
   for (const e of events) {
     if (deleted.has(e.id)) continue;
     if (e.type === 'profile') {
       state.profile = e.profile;
       state.profiles.push({ day: e.day, profile: e.profile });
-    } else if (e.type === 'done') state.done.push(e);
+    } else if (e.type === 'done') state.done.push(inUnits(e, state.profile?.units ?? 'lb', units));
     else if (e.type === 'skip') {
       toggle(state.skips, e.day, e.skipped);
       state.moves.delete(e.day);
@@ -60,7 +86,10 @@ export function readLog(log: LogEvent[]): State {
       if (e.exercise) state.prefers.set(e.slot, e.exercise);
       else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
-    else if (e.type === 'equipment') toggle(state.missing, e.exercise, e.missing);
+    else if (e.type === 'note') {
+      if (e.text) state.notes.set(e.exercise, e.text);
+      else state.notes.delete(e.exercise);
+    } else if (e.type === 'equipment') toggle(state.missing, e.exercise, e.missing);
   }
   state.done.sort((a, b) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1));
   return state;
