@@ -6,7 +6,7 @@ import { EXERCISES } from '../plan/exercises';
 import { unitsOf } from '../plan/progress';
 import { asHeavyAs, finishPraise, streak, totalLifted, workoutBests, type Best } from '../plan/rewards';
 import { toPounds } from '../plan/units';
-import { latest, useApp } from '../store';
+import { latest, showToast, useApp } from '../store';
 import { startStretch } from './activity';
 import { Mark } from './brand';
 import { Burst, CountUp, Plate } from './celebrate';
@@ -77,6 +77,27 @@ export function SummaryScreen() {
           )}
         </dl>
         {heavy && <p class="heavy">Added up, that's about as heavy as {heavy}.</p>}
+        <button
+          class="text"
+          onClick={async () => {
+            const { shareCard } = await import('./share');
+            const stats: [string, string][] = [[String(sets), sets === 1 ? 'set' : 'sets']];
+            if (lifted > 0)
+              stats.push([
+                Math.round(lifted).toLocaleString('en-US'),
+                units === 'kg' ? 'kilos lifted' : 'pounds lifted',
+              ]);
+            if (event.minutes) stats.push([String(event.minutes), 'minutes']);
+            else if (weeks > 1) stats.push([String(weeks), 'weeks in a row']);
+            await shareCard({
+              title: finishPraise(count),
+              text: `${event.extra ?? workoutName(event.workout)}, workout number ${count}`,
+              stats,
+            }).catch(() => showToast("The picture didn't work", 'Try a screenshot instead.'));
+          }}
+        >
+          Share a picture
+        </button>
       </section>
 
       {freshBadges.map((badge) => (

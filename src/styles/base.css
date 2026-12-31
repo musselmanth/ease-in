@@ -273,7 +273,7 @@ legend {
 /* Today */
 .strip {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
   margin: 0 0 1.75rem;
   padding: 0;
@@ -495,7 +495,7 @@ progress::-moz-progress-bar {
 }
 .feel {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 .feel button {
@@ -560,7 +560,7 @@ details h3:first-child {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
 }
 .grid .weekday {
@@ -970,7 +970,7 @@ details h3:first-child {
 /* Progress */
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   margin: 1.25rem 0 0;
 }
@@ -1442,7 +1442,7 @@ details h3:first-child {
 }
 .shelf {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem 0.5rem;
   margin: 0.75rem 0;
   padding: 0;
@@ -1820,4 +1820,139 @@ h1 + .field {
 }
 .results .text + .text {
   margin-left: 0.75rem;
+}
+
+/* Large text. Sizes follow what someone set on their phone, until they would no longer fit. */
+h1 {
+  font-size: min(2.125rem, 11.5vw);
+  overflow-wrap: break-word;
+}
+.finish h1 {
+  font-size: min(2.75rem, 13vw);
+}
+.tabs a {
+  flex: 1 1 0;
+  max-width: 9rem;
+  font-size: min(0.8125rem, 3.35vw);
+}
+.tabs .icon {
+  width: min(3.5rem, 15vw);
+  padding: 0.25rem 0;
+}
+.strip li,
+.grid .weekday,
+.grid button {
+  font-size: min(0.8125rem, 3.5vw);
+}
+.strip b,
+.grid b {
+  font-size: min(0.75rem, 3.1vw);
+}
+.strip .lift:not(.named) b {
+  width: min(2.25rem, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  font-size: min(1rem, 4.4vw);
+}
+.strip .named b,
+.grid .named b {
+  font-size: min(0.6875rem, 2.9vw);
+}
+.set-weight output,
+.big-weight {
+  font-size: min(2.5rem, 12vw);
+}
+.stepper > button:not(.amount) {
+  width: min(3rem, 13vw);
+  height: min(3rem, 13vw);
+}
+.sets .stepper .amount {
+  min-width: 0;
+}
+.sets .stepper output {
+  min-width: min(7.5rem, 26vw);
+}
+.stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
+}
+.shelf {
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+}
+.menu button,
+.place,
+.rest-timer,
+.minor,
+.heart {
+  flex-wrap: wrap;
+}
+.menu button > span:first-child {
+  flex: 1 1 8rem;
+}
+.rest-timer {
+  gap: 0 0.75rem;
+}
+.rest-timer > span {
+  flex: 1 1 auto;
+}
+.gear {
+  width: min(2.5rem, 12vw);
+}
+.exercise-title .gear {
+  width: min(3.5rem, 14vw);
+}
+.exercise-title > div,
+.targets span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.exercise-title h1 {
+  font-size: min(1.75rem, 9.5vw);
+}
+.sets li {
+  flex-wrap: wrap;
+}
+@media (max-width: 13em) {
+  .heart {
+    grid-template-columns: 1fr;
+  }
+  .bars li {
+    grid-template-columns: 1fr 1fr 2rem;
+  }
+}
+/* A tall button bar would leave no room to read, so with huge text it scrolls with the page. */
+@media (max-height: 26em) {
+  .workout > .dock,
+  .setup .dock,
+  .summary > .dock {
+    position: static;
+  }
+}
+
+.grid .lift:not(.named) b {
+  width: min(1.75rem, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  font-size: min(0.875rem, 4vw);
+}
+.month h1 {
+  font-size: min(1.75rem, 8vw);
+}
+.workout > header div {
+  gap: 0.75rem;
+}
+.workout > header span {
+  text-align: center;
+}
+.feel button {
+  overflow: hidden;
+  font-size: min(1rem, 4.6vw);
+}
+.strip li {
+  min-width: 0;
+}
+.finish button.text {
+  margin-top: 0.75rem;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }

@@ -17,6 +17,8 @@ python3 scripts/walk/first_week.py
 | `pair.py`       | Going back and forth, and fixing a finished workout             |
 | `offline.py`    | Every screen with no signal, 320 px wide, dark                  |
 | `old_data.py`   | A log and workout saved by an early version                     |
+| `share.py`      | The picture of a finished workout                               |
+| `large_text.py` | Every screen at twice the usual text size                       |
 | `devices.py`    | Saving, signing in, merging, scanning a code and deleting       |
 | `reminders.py`  | Reminder settings, showing a push, and moving a workout from it |
 | `phone.py`      | Shared helpers                                                  |

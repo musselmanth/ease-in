@@ -53,13 +53,14 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 - **Round 1** (Dec 31, 2026): simulated a year for five people. Added long-range badges, badges that don't need weights, a next step for exercises at their top number, and hid plan styles from beginners during setup. Fixed a crash after flying west.
 - **Round 2** (Dec 31): a busy parent with 30 minutes. Added going back and forth between two exercises, and fixing the numbers in a finished workout.
+- **Round 3** (Dec 31): a 65-year-old with very large text. Every screen now fits at twice the usual text size, and the badge shelf leads with the closest badge.
+- **Round 4** (Dec 31): someone who likes telling a friend. A finished workout can be shared as a picture made on the phone.
 
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
 - Different reminder times for weekdays and weekends
 - Hand-picked videos for the rest of the exercises
-- Share picture of a finished workout
 - Body weight and measurements over time, off unless wanted
 
 ## How saving works

@@ -66,7 +66,13 @@ function Screens() {
   if (route === 'exercises') return <ExercisesScreen />;
   if (route.startsWith('build')) return <BuildScreen key={route} id={route.split('/')[1]} />;
   if (route === 'routine') return <RoutineScreen />;
-  if (route === 'summary') return <SummaryScreen />;
+  if (route === 'summary')
+    return (
+      <>
+        <SummaryScreen />
+        <Toast />
+      </>
+    );
 
   const [first, detail] = route.split('/');
   const current = TABS.some((tab) => tab.route === first) ? first! : '';
