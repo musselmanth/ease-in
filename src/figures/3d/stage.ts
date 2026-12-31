@@ -95,7 +95,14 @@ export class Stage {
           points.push([shoulder[0] + dx * 66, shoulder[1] + dy * 66], hip, knee, ankle, hand, elbow);
         }
       if (front)
-        points.push([front.neck[0], front.neck[1] - 66], ...front.hands, ...front.elbows, ...front.ankles);
+        points.push(
+          [front.neck[0], front.neck[1] - 66],
+          // Fingers reach past the wrist.
+          ...front.hands.map(([x, y]): Point => [x, y - 34]),
+          ...front.hands,
+          ...front.elbows,
+          ...front.ankles,
+        );
       for (const part of parts) {
         if (part.kind === 'stack') points.push([part.x + 20, 120], [part.x - 20, 120]);
         if (part.kind === 'shape' && part.paint === 'frame' && part.points.length <= 5)

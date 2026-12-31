@@ -45,8 +45,13 @@ export interface BodyInfo {
   /** The top of the head. */
   height: number;
 }
-/** One plain color for everyone, like a shop dummy, so the working muscles stand out. */
-const BODY = 0xd5dbdc;
+/** How high an elbow is when it rests on the floor. */
+const ELBOW = 0.045;
+/** How far joints go, in degrees, for an ordinary limber person. */
+const [MOST_HIP, MOST_ANKLE, MOST_SHOULDER, MOST_WRIST] = [138, 72, 95, 88];
+
+/** One soft blue for everyone, so the working muscles stand out. */
+const BODY = 0x9db4cc;
 
 /** A muscle to light up: a line through it at rest, how thick it is, and whether it faces front or back. */
 type Patch = [from: Vector3, to: Vector3, radius: number, facing: number];
@@ -59,7 +64,7 @@ export class Person {
   readonly palm: Record<Side, Vector3> = { l: v(0, 0, 0), r: v(0, 0, 0) };
   /** The way a bar would run through each hand. */
   readonly grip: Record<Side, Vector3> = { l: v(1, 0, 0), r: v(1, 0, 0) };
-  private bones: Record<string, Bone> = {};
+  readonly bones: Record<string, Bone> = {};
   private parent: Record<string, string> = {};
   private names: string[] = [];
   private turned: Record<string, Quaternion> = {};
@@ -268,14 +273,53 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     this.set(b, turn(re.clone().sub(rb), restHinge, landed.clone().sub(middle), hinge));
   }
 
+  /** The nearest turn to this one that the joint can really make, given the bone it hangs from. */
+  private within(wanted: Quaternion, parent: string, along: Vector3, most: number) {
+    const held = this.rotation(parent);
+    const apart =
+      (along.clone().applyQuaternion(wanted).angleTo(along.clone().applyQuaternion(held)) * 180) / Math.PI;
+    return apart > most ? held.clone().slerp(wanted, most / apart) : wanted;
+  }
+
+  /**
+   * Where the elbow points when the shoulder isn't twisted: down with the arm in front, back with it hanging,
+   * and forward with it overhead.
+   */
+  easyElbow(line: Vector3) {
+    const chest = this.rotation('spine_03');
+    const reach = line.clone().normalize().applyQuaternion(chest.clone().invert());
+    return Y.clone()
+      .negate()
+      .applyQuaternion(new Quaternion().setFromUnitVectors(Z, reach))
+      .applyQuaternion(chest);
+  }
+
   /** `out` turns the foot away from the middle, `pitch` points the toes down, and `flat` keeps toes level. */
   leg(s: Side, ankle: Vector3, knee: Vector3, out: number, pitch: number, flat: boolean) {
     const forward = this.rest[`ball_${s}`]!.clone().sub(this.rest[`foot_${s}`]!).setY(0).normalize();
     const angle = (out * Math.PI) / 180;
     const facing = v(Math.sin(angle) * sign(s), 0, Math.cos(angle));
-    this.reach(`thigh_${s}`, `calf_${s}`, `foot_${s}`, ankle, knee, forward);
+    const bend = () => this.reach(`thigh_${s}`, `calf_${s}`, `foot_${s}`, ankle, knee, forward);
+    bend();
+    // A thigh stops at the belly. Past that, the foot comes away from the body until it fits.
+    const hips = this.rotation('pelvis');
+    const down = Y.clone().negate().applyQuaternion(hips);
+    const thigh = () =>
+      this.at(`calf_${s}`)
+        .sub(this.at(`thigh_${s}`))
+        .angleTo(down);
+    ankle = ankle.clone();
+    for (let i = 0; i < 20 && thigh() > (MOST_HIP * Math.PI) / 180; i++) {
+      ankle.addScaledVector(down, 0.015);
+      bend();
+    }
     const level = turn(Y, forward, Y, facing);
-    const foot = turnBy(v(facing.z, 0, -facing.x), pitch).multiply(level);
+    const foot = this.within(
+      turnBy(v(facing.z, 0, -facing.x), pitch).multiply(level),
+      `calf_${s}`,
+      forward,
+      MOST_ANKLE,
+    );
     this.set(`foot_${s}`, foot);
     this.set(`ball_${s}`, flat ? level : foot);
   }
@@ -287,10 +331,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
   arm(
     s: Side,
     wrist: Vector3,
-    elbow: Vector3,
+    elbow: Vector3 | null,
     fingers: Vector3 | null,
     palm: (fingers: Vector3) => Vector3,
     curl = 1,
+    floor = false,
   ) {
     const [upper, lower, hand] = [`upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`];
     const { rest } = this;
@@ -299,7 +344,24 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     const up = wrist.clone().sub(this.at(upper)).normalize().dot(Y.clone().applyQuaternion(chest));
     this.set(`clavicle_${s}`, chest.clone().multiply(turnBy(Z, sign(s) * clamp((up + 0.55) / 1.5) * 26)));
     const restPole = rest[lower]!.clone().sub(rest[upper]!.clone().add(rest[hand]!).multiplyScalar(0.5));
-    this.reach(upper, lower, hand, wrist, elbow, restPole);
+    // Shoulders only twist so far, so an elbow asked to point further stops at the limit.
+    const line = wrist.clone().sub(this.at(upper)).normalize();
+    const easy = this.easyElbow(line);
+    const pole = elbow ? elbow.clone().addScaledVector(line, -elbow.dot(line)).normalize() : easy;
+    const twisted = pole.angleTo(easy);
+    const limit = (MOST_SHOULDER * Math.PI) / 180;
+    if (twisted > limit) {
+      const way = easy.clone().cross(pole).dot(line) < 0 ? -1 : 1;
+      pole.copy(easy).applyAxisAngle(line, way * limit);
+    }
+    this.reach(upper, lower, hand, wrist, pole, restPole);
+    // Elbows rest on the floor instead of sinking into it, by turning out to the side.
+    const outward = X.clone().multiplyScalar(sign(s)).cross(pole).dot(line) > 0 ? -1 : 1;
+    if (floor)
+      for (let i = 0; i < 24 && this.at(lower).y < ELBOW; i++) {
+        pole.applyAxisAngle(line, (outward * 5 * Math.PI) / 180);
+        this.reach(upper, lower, hand, wrist, pole, restPole);
+      }
 
     const along = rest[`middle_01_${s}`]!.clone().sub(rest[hand]!);
     const across = rest[`index_01_${s}`]!.clone().sub(rest[hand]!);
@@ -307,7 +369,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     facing.multiplyScalar(-sign(s));
     // A straight wrist, unless the hand has somewhere to be.
     const point = fingers ?? this.at(hand).sub(this.at(lower));
-    const turned = turn(along, facing, point, palm(point));
+    const turned = this.within(turn(along, facing, point, palm(point)), lower, along, MOST_WRIST);
     this.set(hand, turned);
 
     // Turning the palm twists the whole forearm, not just the wrist.

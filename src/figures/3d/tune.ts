@@ -31,6 +31,10 @@ export interface Tune {
   nudge?: [number, number];
   /** The hand on the lifted leg's side takes hold of that foot. */
   grab?: boolean;
+  /** The far hand and knee rest on a bench, which stands to that side. */
+  support?: boolean;
+  /** An arm off the floor is held out straight. */
+  straight?: boolean;
   /** Pads that press down on the thighs. */
   lap?: boolean;
   /** Both sides copy the near one. */
@@ -56,7 +60,7 @@ const seated: Tune = { hold: 'in', hands: 0.24, elbows: 0.15, feet: 0.13 };
 const barbell: Tune = { hold: 'over', hands: 0.24, elbows: 0.1, feet: 0.12, view: 48 };
 const pushUp: Tune = { hold: 'flat', hands: 0.27, elbows: 0.5, feet: 0.07, fixed: true, toesDown: true };
 const kneeling: Tune = { hold: 'flat', hands: 0.17, elbows: 0.1, feet: 0.12, fixed: true };
-const supine: Tune = { hold: 'flat', hands: 0.3, elbows: 0.4, feet: 0.12, fixed: true };
+const supine: Tune = { rise: [-0.03, -0.03], hold: 'flat', hands: 0.3, elbows: 0.4, feet: 0.12, fixed: true };
 
 export const TUNE: Record<string, Tune> = {
   // Legs
@@ -105,7 +109,7 @@ export const TUNE: Record<string, Tune> = {
   'chest-press': { hold: 'over', hands: [0.28, 0.23], elbows: 0.6, feet: 0.16, view: 30 },
   'db-bench': press,
   'incline-press': press,
-  'floor-press': { ...press, elbows: 0.5 },
+  'floor-press': { ...press, rise: [-0.03, -0.03], elbows: 0.5 },
   'barbell-bench': { hold: 'over', hands: 0.31, elbows: 0.62, feet: 0.2, halfRack: true, view: 42 },
   'push-up': pushUp,
   'close-push-up': { ...pushUp, hands: 0.18, elbows: 0.08 },
@@ -136,7 +140,7 @@ export const TUNE: Record<string, Tune> = {
     ahead: [-0.08, 0],
     view: 34,
   },
-  'triceps-pushdown': { hold: 'over', hands: 0.14, elbows: 0.05, feet: 0.12, handle: 0.42 },
+  'triceps-pushdown': { nudge: [0.07, 0], hold: 'over', hands: 0.14, elbows: 0.05, feet: 0.12, handle: 0.42 },
   'triceps-extension': { hold: 'in', hands: 0.05, elbows: 0.25, one: true, feet: 0.16, view: 84 },
   'chest-fly': { hold: 'front' },
   'lateral-raise': { hold: 'raise' },
@@ -145,10 +149,10 @@ export const TUNE: Record<string, Tune> = {
   'side-plank': { hold: 'side' },
 
   // Pulling
-  'cable-row': { hold: 'in', hands: 0.06, elbows: 0.15, feet: 0.13, view: 78 },
+  'cable-row': { nudge: [0.03, 0.08], hold: 'in', hands: 0.06, elbows: 0.15, feet: 0.13, view: 78 },
   'row-machine': { hold: 'in', hands: 0.2, elbows: 0.25, feet: 0.15, view: 100 },
-  'db-row': { hold: 'in', hands: 0.2, elbows: 0.1, feet: 0.1 },
-  'barbell-row': { ...barbell, hands: 0.25, elbows: 0.3 },
+  'db-row': { hold: 'in', support: true, hands: 0.17, elbows: 0.1, feet: 0.1 },
+  'barbell-row': { ...barbell, nudge: [0.09, 0], hands: 0.25, elbows: 0.3 },
   'lat-pulldown': { hold: 'over', hands: [0.33, 0.33], elbows: 0.6, handle: 1.05, feet: 0.15, view: 128 },
   'straight-arm-pulldown': { hold: 'over', hands: 0.2, elbows: 0.25, handle: 0.55, feet: 0.12, view: 78 },
   'pull-up': { hold: 'over', hands: 0.29, elbows: 0.6, handle: 1.1, anchor: 'hands', feet: 0.08, view: 118 },
@@ -161,8 +165,8 @@ export const TUNE: Record<string, Tune> = {
   'cable-curl': { hold: 'under', hands: 0.19, elbows: 0.05, handle: 0.55, feet: 0.11 },
 
   // Middle
-  'dead-bug': { hold: 'loose', hands: 0.18, elbows: 0.1, feet: 0.11 },
-  'bird-dog': { ...kneeling, hands: 0.16 },
+  'dead-bug': { rise: [-0.03, -0.03], straight: true, hold: 'loose', hands: 0.18, elbows: 0.1, feet: 0.11 },
+  'bird-dog': { straight: true, ...kneeling, hands: 0.16 },
   'reverse-crunch': { ...supine, feet: 0.08 },
   plank: { hold: 'flat', hands: 0.15, elbows: 0.1, feet: 0.08, fixed: true, toesDown: true },
   'knee-plank': { hold: 'flat', hands: 0.15, elbows: 0.1, feet: 0.09, fixed: true },
@@ -175,8 +179,8 @@ export const TUNE: Record<string, Tune> = {
   // Stretches
   'stretch-cat-cow': kneeling,
   'stretch-hip-flexor': { hold: 'loose', hands: 0.1, elbows: 0.4, feet: 0.1, fixed: true },
-  'stretch-hamstring': { hold: 'loose', hands: 0.05, elbows: 0.4, feet: 0.1 },
-  'stretch-figure-four': { hold: 'loose', hands: 0.08, elbows: 0.4, feet: 0.1 },
+  'stretch-hamstring': { rise: [-0.03, -0.03], hold: 'loose', hands: 0.05, elbows: 0.4, feet: 0.1 },
+  'stretch-figure-four': { rise: [-0.03, -0.03], hold: 'loose', hands: 0.08, elbows: 0.4, feet: 0.1 },
   'stretch-quad': { grab: true, hold: 'loose', hands: 0.13, elbows: 0.2, feet: 0.1, view: 70 },
   'stretch-calf': { hold: 'flat', hands: 0.19, elbows: 0.2, feet: 0.1, fixed: true, view: 75 },
   'stretch-chest': { hold: 'loose', hands: 0.24, elbows: 0.1, feet: 0.1, fixed: true, wall: 0.12 },

@@ -24,7 +24,7 @@ export const PAINT = {
   weight: paint(0x35443f, 0.5, 0.25),
   /** What to hold or set. */
   grip: paint(0xf5b82e, 0.5),
-  mat: paint(0x8fa9c0, 0.95),
+  mat: paint(0x6f857b, 0.95),
   wall: paint(0xdfe7e2, 0.95),
 };
 export type Paint = keyof typeof PAINT;

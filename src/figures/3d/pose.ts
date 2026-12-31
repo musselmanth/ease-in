@@ -31,6 +31,13 @@ function lieOnSide(person: Person, pose: FrontPose, facing: (point: Point, forwa
   person.lay(rotation);
   person.begin(local(hip));
   person.trunk(0, [0, 0, 0], 0, 0);
+  // The upper arm stands on the elbow, so the shoulder can't be lower than it is long.
+  const low =
+    person.length('upperarm_l', 'lowerarm_l') + 0.03 - person.at('upperarm_l').applyQuaternion(rotation).y;
+  if (low > 0) {
+    person.begin(local(hip.clone().add(v(0, low, 0))));
+    person.trunk(0, [0, 0, 0], 0, 0);
+  }
   (['r', 'l'] as const).forEach((side, i) => {
     const ankle = facing(pose.ankles[i]!, i ? 6 : -10);
     ankle.y = Math.max(ankle.y, i ? 0.06 : 0.15);
@@ -86,7 +93,7 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       const seated = depth > 40;
       person.leg(
         side,
-        facing(ankles[i]!, seated ? depth : -3),
+        facing(ankles[i]!, seated ? depth : -3).add(v(0, -0.018, 0)),
         v(sign(side) * 0.25, seated ? 1 : 0, 1),
         seated ? 6 : 10,
         0,
@@ -142,6 +149,16 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       part.kind === 'shape' && isWall(part) ? [Math.min(...part.points.map((q) => q[0]))] : [],
     )[0];
 
+    // Straight arms decide how high a push-up starts.
+    if (tune.fixed && tune.toesDown && tune.hold === 'flat') {
+      const from = person.at('upperarm_l');
+      const to = place(near.hand, at(tune.hands, p, 0.2) * size);
+      const arm = (person.length('upperarm_l', 'lowerarm_l') + person.length('lowerarm_l', 'hand_l')) * 0.985;
+      const tall = Math.sqrt(Math.max(0, arm ** 2 - (to.x - from.x) ** 2 - (to.z - from.z) ** 2));
+      const over = from.y - to.y - 0.022 - tall;
+      if (over > 0) hang((pelvis = pelvis.clone().add(v(0, -over, 0))));
+    }
+
     // Arms are only so long, so someone reaching for a wall leans in until they touch it.
     if (wall !== undefined && near.hand[0] > wall - 40 && near.hand[0] < wall + 12) {
       const from = person.at('upperarm_l');
@@ -170,13 +187,28 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       const line = place(limb.ankle).sub(place(limb.hip));
       const bent = place(limb.knee).sub(place(limb.hip));
       bent.addScaledVector(line, -bent.dot(line) / line.lengthSq());
-      if (bent.length() < 0.012) bent.copy(Z).applyQuaternion(turnBy(X, lean > 0 ? 0 : lean));
+      // Knees only bend one way: toward the front of that leg, whichever way the leg points.
+      const front = Z.clone().applyQuaternion(
+        new Quaternion().setFromUnitVectors(Y.clone().negate(), line.clone().normalize()),
+      );
+      if (line.y > 0 && Math.abs(line.z) < 1e-3) front.set(0, 0, -1);
+      if (bent.length() < 0.012 || bent.dot(front) < 0) bent.copy(front);
       const toes = tune.toes ?? 6;
       const knee = bent.normalize().add(v(x * Math.sin((toes * Math.PI) / 180), 0, 0));
       const pitch = limb.foot;
       const ball = limb.ankle[1] + 24 * Math.sin((pitch * Math.PI) / 180);
       const onFloor = ball > 292 && pitch > 5 && pitch < 80;
-      person.leg(side, ankle, knee, Math.abs(pitch) > 80 ? 0 : toes, pitch, !!tune.toesDown || onFloor);
+      // Nothing goes through the floor.
+      if (tune.anchor === 'hands' && tune.handle) ankle.y = Math.max(ankle.y, 0.2);
+      const step = () =>
+        person.leg(side, ankle, knee, Math.abs(pitch) > 80 ? 0 : toes, pitch, !!tune.toesDown || onFloor);
+      step();
+      // Up on the toes, the ball of the foot stays on the floor.
+      if (onFloor || (tune.toesDown && limb.ankle[1] > 278 && Math.abs(pitch) > 5))
+        for (let i = 0; i < 3; i++) {
+          ankle.y += person.rest.ball_l!.y - person.at(`ball_${side}`).y;
+          step();
+        }
 
       const spread = at(tune.hands, p, 0.22) * size;
       const wrist = place(limb.hand, x * spread);
@@ -184,21 +216,38 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       if (tune.anchor === 'hands') wrist.y -= 0.085 * size;
       wrist.z += at(tune.ahead, p, 0);
       if (tune.nudge) wrist.add(v(0, tune.nudge[1], tune.nudge[0]));
+      const onWall = wall !== undefined && limb.hand[0] > wall - 40 && limb.hand[0] < wall + 12;
+      // A palm has some thickness.
+      if (tune.hold === 'flat' && !onWall) wrist.y += 0.022;
       const onCounter = !!tune.beside && side === 'l';
       if (onCounter) wrist.setX(0.35).setY(wrist.y + 0.02);
       if (tune.grab && limb.ankle[1] < 285)
         wrist.lerp(person.at(`foot_${side}`).add(v(x * 0.04, 0.05, 0.02)), clamp(p * 1.4 - 0.4));
-      const onWall = wall !== undefined && limb.hand[0] > wall - 40 && limb.hand[0] < wall + 12;
       if (onWall) wrist.z = Math.min(wrist.z, (wall - MIDDLE) * s - 0.05);
       const reach = place(limb.hand).sub(place(limb.shoulder));
       const fold = place(limb.elbow).sub(place(limb.shoulder));
       fold.addScaledVector(reach, -fold.dot(reach) / Math.max(1e-6, reach.lengthSq()));
-      if (fold.length() < 0.015) fold.set(0, -0.4, -1);
+      const straight = fold.length() < 0.015;
+      if (straight) fold.copy(person.easyElbow(reach));
       const out = at(tune.elbows, p, 0.2);
       const elbow = fold
         .normalize()
         .multiplyScalar(1 - out)
         .add(v(x * out, 0, 0));
+      // An arm that's drawn straight, up or in front, is straight here too.
+      const lifted = tune.straight ? limb.hand[1] < 285 : !tune.fixed && !tune.anchor && !tune.one;
+      const full = lifted && reach.y > -0.3 * reach.length() ? clamp((reach.length() / s - 94) / 6) : 0;
+      if (full && !onWall && !onCounter)
+        for (let i = 0; i < 2; i++) {
+          // Reaching lifts the shoulder, so where it ends up is worked out twice.
+          person.arm(side, wrist, null, null, (d) => d.clone().cross(X));
+          const from = person.at(`upperarm_${side}`);
+          const arm =
+            person.length(`upperarm_${side}`, `lowerarm_${side}`) +
+            person.length(`lowerarm_${side}`, `hand_${side}`);
+          const way = wrist.clone().sub(from);
+          wrist.copy(from).add(way.setLength(mix(way.length(), arm * 0.985, tune.straight ? 1 : full)));
+        }
       const chest = person.rotation('spine_03');
       const hold = tune.hold ?? 'in';
       if (hold === 'cup')
@@ -222,7 +271,7 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
           () => v(0, -1, 0),
           0.06,
         );
-      } else if (hold === 'flat' || onWall || onCounter) {
+      } else if (hold === 'flat' || onWall || onCounter || (tune.support && side === 'l')) {
         // On a wall the fingers point up, and on the floor they point ahead.
         person.arm(
           side,
@@ -231,6 +280,7 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
           onWall ? v(0, 1, 0.12) : Z.clone(),
           () => (onWall ? Z.clone() : v(0, -1, 0)),
           0.06,
+          !onWall && limb.hand[1] > 285,
         );
       } else
         person.arm(
@@ -379,10 +429,16 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
         return;
       case 'bench': {
         const wide = tune.wide ?? 0.3;
-        props.cushion(place([part.from + 5, part.top + 7]), place([part.to - 5, part.top + 7]), wide, 14 * s);
+        const x = tune.support ? 0.13 : 0;
+        props.cushion(
+          place([part.from + 5, part.top + 7], x),
+          place([part.to - 5, part.top + 7], x),
+          wide,
+          14 * s,
+        );
         for (const z of [part.from + 23, part.to - 23]) {
-          props.bar(place([z, part.top + 12]), place([z, FLOOR - 4]), 0.026, 'steel');
-          props.block([0.42, 0.04, 0.06], place([z, FLOOR - 4]), 'steel');
+          props.bar(place([z, part.top + 12], x), place([z, FLOOR - 4], x), 0.026, 'steel');
+          props.block([0.42, 0.04, 0.06], place([z, FLOOR - 4], x), 'steel');
         }
         return;
       }

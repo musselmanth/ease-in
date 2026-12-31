@@ -15,6 +15,19 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page()
     g.on('pageerror',lambda e:print('ERROR',e)); g.on('console',lambda m:print(m.text[:300]) if m.type=='error' else None)
     g.goto(f'http://127.0.0.1:{srv.server_port}/'); g.wait_for_function('window.load'); g.evaluate('load()'); ids=ids or g.evaluate('ids')
+    if os.environ.get('JOINTS'):
+        # Roughly how far people's joints go: bend, then twist, in degrees.
+        most=dict(thigh=(140,45),calf=(152,20),foot=(74,40),upperarm=(180,97),lowerarm=(150,100),hand=(90,75))
+        for id in ids:
+            bad={}
+            for q in [i/10 for i in range(11)]:
+                for k,(bend,twist) in g.evaluate('([a,b])=>joints(a,b)',[id,q]).items():
+                    B,T=most[k[:-2]]
+                    if bend>B or abs(twist)>T: bad.setdefault(k,[]).append((q,bend,twist))
+            lows=[g.evaluate('([a,b])=>lowest(a,b)',[id,q]) for q in (0,.5,1)]
+            if min(map(min,lows))<-1.5 or os.environ.get('LOW'): print(f'{id:24}lowest body, arms, feet, legs',*lows)
+            for k,v in bad.items(): print(f'{id:24}{k:12}',v[0],v[len(v)//2],v[-1])
+        sys.exit()
     cols=[(t,q) for t in turns for q in (0,.5,1)]; W=int(os.environ.get('WIDE','300')); H=W*223//300; per=max(1,(4 if len(cols)==3 else 2)); per=int(os.environ.get('PER',2 if len(cols)>3 else 3))
     rows=-(-len(ids)//per); sheet=Image.new('RGB',(per*(len(cols)*W+8),rows*(H+4)),'#889'); d=ImageDraw.Draw(sheet)
     for i,id in enumerate(ids):

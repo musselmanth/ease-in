@@ -113,14 +113,14 @@ for sd,x in(('l',1),('r',-1)):
         t=(ai-lo)/L; T_[i]=t
         def shape(t):
             t=min(max(t,1e-4),1-1e-4)
-            end=min(1,(1-((max(0,.14-t))/.14)**2.2)**.5)*min(1,(1-((max(0,t-.72))/.28)**2.4)**.5)
-            wide=(.034+.013*np.sin(np.pi*min(1,max(0,(t-.15)/1.15)))**1.5)*end
+            end=min(1,(1-((max(0,.2-t))/.2)**2)**.5)*min(1,(1-((max(0,t-.68))/.32)**2)**.5)
+            wide=(.032-.003*np.exp(-((t-.38)/.12)**2)+.015*np.exp(-((t-.72)/.2)**2))*end
             high=(.098-.060*np.clip((t-.30)/.50,0,1)**.8)*(.45+.55*end) if t>.3 else .098*(.6+.4*end)
             return wide,high
         def on(t,ang):
             wide,high=shape(t); c,sn=np.cos(ang),np.sin(ang)
-            yy=high*.42+(high*.58*max(sn,0)**.85 if sn>0 else -high*.42*(-sn)**.45)
-            return o+f*(lo+min(max(t,0),1)*L)+r*(wide*np.sign(c)*abs(c)**.75)+np.array([0,yy,0])
+            yy=high*.42+(high*.58*max(sn,0)**.85 if sn>0 else -high*.42*(-sn)**.7)
+            return o+f*(lo+min(max(t,0),1)*L)+r*(wide*np.sign(c)*abs(c)**.9)+np.array([0,yy,0])
         wide,high=shape(t); ang=np.arctan2((yi-high*.42)/(high*.55),bi/max(wide,.01))
         q=on(t,ang); e=1e-2; du=on(min(t+e,1),ang)-on(max(t-e,0),ang); dv=on(t,ang+e)-on(t,ang-e)
         n=np.cross(du,dv); n/=max(np.linalg.norm(n),1e-9)
