@@ -177,7 +177,14 @@ export const circuitMinutes = (c: Circuit) =>
 
 export function circuitSteps(c: Circuit): TimerStep[] {
   const steps: TimerStep[] = [
-    { label: 'Get ready', hint: `First up: ${EXERCISES[c.moves[0]!]!.name}.`, seconds: 10, effort: 'easy' },
+    {
+      label: 'Get ready',
+      hint: `First up: ${EXERCISES[c.moves[0]!]!.name}.`,
+      seconds: 10,
+      effort: 'easy',
+      exercise: c.moves[0]!,
+      wait: true,
+    },
   ];
   for (let round = 1; round <= c.rounds; round++)
     c.moves.forEach((id, i) => {

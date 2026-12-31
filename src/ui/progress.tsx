@@ -73,6 +73,9 @@ export function ProgressScreen() {
         })),
       ),
   );
+  // Someone who only walks, runs or stretches doesn't need a wall of empty muscle bars.
+  const lifter = lifts.length > 0 || state.done.length > 0 || !!state.profile!.perWeek;
+  const activeDays = new Set(state.active.filter((e) => e.day >= start && e.day <= today).map((e) => e.day));
   const muscles = Object.keys(MUSCLES) as MuscleGroup[];
   const most = Math.max(10, ...muscles.map((m) => done[m] + coming[m]));
   const exercises = histories(state);
@@ -82,10 +85,8 @@ export function ProgressScreen() {
       <h1>Progress</h1>
       <dl class="stats" data-tour="progress">
         <div>
-          <dt>Workouts this week</dt>
-          <dd>
-            {liftsDone} of {Math.max(liftsDone, lifts.length)}
-          </dd>
+          <dt>{lifter ? 'Workouts this week' : 'Active days this week'}</dt>
+          <dd>{lifter ? `${liftsDone} of ${Math.max(liftsDone, lifts.length)}` : activeDays.size}</dd>
         </div>
         <div>
           <dt>Heart minutes</dt>
@@ -104,10 +105,10 @@ export function ProgressScreen() {
                 </span>
               </>
             ) : (
-              'Workouts in all'
+              `${lifter ? 'Workouts' : 'Activities'} in all`
             )}
           </dt>
-          <dd>{weeks || state.done.length}</dd>
+          <dd>{weeks || (lifter ? state.done : state.active).length}</dd>
         </div>
       </dl>
 
@@ -121,67 +122,71 @@ export function ProgressScreen() {
         </p>
       )}
 
-      <Shelf all={all} />
+      <Shelf all={all} lifter={lifter} />
 
-      <Titled about="muscles">
-        <h2>Muscles this week</h2>
-      </Titled>
-      <p class="muted">Hard sets for each muscle. Solid is done and pale is still planned.</p>
-      <ul class="bars">
-        {muscles.map((m) => {
-          const [a, b] = [done[m], coming[m]];
-          return (
-            <li key={m} aria-label={`${MUSCLES[m]}: ${a} sets done, ${b} planned`}>
-              <span>{MUSCLES[m]}</span>
-              <div aria-hidden="true">
-                {a > 0 && <i style={{ width: `${(a / most) * 100}%` }} />}
-                {b > 0 && <i class="planned" style={{ width: `${(b / most) * 100}%` }} />}
-              </div>
-              <b aria-hidden="true">{+(a + b).toFixed(1)}</b>
-            </li>
-          );
-        })}
-      </ul>
+      {lifter && (
+        <>
+          <Titled about="muscles">
+            <h2>Muscles this week</h2>
+          </Titled>
+          <p class="muted">Hard sets for each muscle. Solid is done and pale is still planned.</p>
+          <ul class="bars">
+            {muscles.map((m) => {
+              const [a, b] = [done[m], coming[m]];
+              return (
+                <li key={m} aria-label={`${MUSCLES[m]}: ${a} sets done, ${b} planned`}>
+                  <span>{MUSCLES[m]}</span>
+                  <div aria-hidden="true">
+                    {a > 0 && <i style={{ width: `${(a / most) * 100}%` }} />}
+                    {b > 0 && <i class="planned" style={{ width: `${(b / most) * 100}%` }} />}
+                  </div>
+                  <b aria-hidden="true">{+(a + b).toFixed(1)}</b>
+                </li>
+              );
+            })}
+          </ul>
 
-      <Titled about="stronger">
-        <h2>Getting stronger</h2>
-      </Titled>
-      {exercises.length === 0 ? (
-        <p class="muted">Finish a workout, and every exercise shows up here with how far you've come.</p>
-      ) : (
-        <ul class="targets strength">
-          {(everything ? exercises : exercises.slice(0, SHOWN)).map(([id, points]) => {
-            const [from, to] = [points[0]!.value, points.at(-1)!.value];
-            const { name } = EXERCISES[id]!;
-            return (
-              <li key={id}>
-                <button onClick={() => setOpen(id)}>
-                  <span>
-                    {name}
-                    <small>
-                      {points.length === 1
-                        ? 'Done once'
-                        : to > from
-                          ? `Up ${+(to - from).toFixed(1)} ${unit(id)} since you started`
-                          : `${points.length} times`}
-                    </small>
-                  </span>
-                  {points.length > 1 && <Spark points={points} />}
-                  <strong>
-                    {EXERCISES[id]!.load.kind === 'weight'
-                      ? formatWeight(EXERCISES[id]!, to)
-                      : `${to} ${unit(id)}`}
-                  </strong>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {exercises.length > SHOWN && (
-        <button class="text" onClick={() => setAll(!everything)}>
-          {everything ? 'Show fewer' : `See all ${exercises.length} exercises`}
-        </button>
+          <Titled about="stronger">
+            <h2>Getting stronger</h2>
+          </Titled>
+          {exercises.length === 0 ? (
+            <p class="muted">Finish a workout, and every exercise shows up here with how far you've come.</p>
+          ) : (
+            <ul class="targets strength">
+              {(everything ? exercises : exercises.slice(0, SHOWN)).map(([id, points]) => {
+                const [from, to] = [points[0]!.value, points.at(-1)!.value];
+                const { name } = EXERCISES[id]!;
+                return (
+                  <li key={id}>
+                    <button onClick={() => setOpen(id)}>
+                      <span>
+                        {name}
+                        <small>
+                          {points.length === 1
+                            ? 'Done once'
+                            : to > from
+                              ? `Up ${+(to - from).toFixed(1)} ${unit(id)} since you started`
+                              : `${points.length} times`}
+                        </small>
+                      </span>
+                      {points.length > 1 && <Spark points={points} />}
+                      <strong>
+                        {EXERCISES[id]!.load.kind === 'weight'
+                          ? formatWeight(EXERCISES[id]!, to)
+                          : `${to} ${unit(id)}`}
+                      </strong>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {exercises.length > SHOWN && (
+            <button class="text" onClick={() => setAll(!everything)}>
+              {everything ? 'Show fewer' : `See all ${exercises.length} exercises`}
+            </button>
+          )}
+        </>
       )}
       {open && (
         <History id={open} points={exercises.find(([id]) => id === open)![1]} onClose={() => setOpen(null)} />
@@ -191,11 +196,12 @@ export function ProgressScreen() {
 }
 
 /** Badges earned so far, and the closest one still to come. */
-function Shelf({ all }: { all: BadgeState[] }) {
+function Shelf({ all, lifter }: { all: BadgeState[]; lifter: boolean }) {
   const [open, setOpen] = useState<BadgeState | null>(null);
   const [showAll, setShowAll] = useState(false);
   const earned = all.filter((b) => b.earned);
-  const next = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal);
+  const closeness = (b: BadgeState) => b.value / b.goal + (!lifter && b.group === 'heart' ? 0.01 : 0);
+  const next = all.filter((b) => !b.earned).sort((a, b) => closeness(b) - closeness(a));
   const list = showAll ? [...earned, ...next] : [...earned.slice(-5), ...next].slice(0, 6);
   return (
     <section>
@@ -203,7 +209,9 @@ function Shelf({ all }: { all: BadgeState[] }) {
         <h2>Badges</h2>
       </Titled>
       <p class="muted">
-        {earned.length ? `${earned.length} of ${all.length} earned.` : 'Your first one is one workout away.'}
+        {earned.length
+          ? `${earned.length} of ${all.length} earned.`
+          : `Your first one is one ${lifter ? 'workout' : 'activity'} away.`}
       </p>
       <ul class="shelf">
         {list.map((b) => (

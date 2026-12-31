@@ -139,9 +139,11 @@ export function TimerScreen({ timer }: { timer: Timer }) {
           )}
           <p class="muted">
             {waiting
-              ? stretch?.perSide
-                ? `${step.seconds} seconds on each side. Start when you're in place.`
-                : `${step.seconds} seconds. Start when you're in place.`
+              ? !stretch
+                ? `When you tap Start, you get ${step.seconds} seconds to get in place.`
+                : stretch.perSide
+                  ? `${step.seconds} seconds on each side. Start when you're in place.`
+                  : `${step.seconds} seconds. Start when you're in place.`
               : step.exercise && step.effort === 'easy'
                 ? ''
                 : next
@@ -159,8 +161,11 @@ export function TimerScreen({ timer }: { timer: Timer }) {
             >
               {waiting ? 'Start' : running ? 'Pause' : 'Continue'}
             </button>
-            <button class="button quiet" onClick={() => jump(waiting ? skipTo : before + step.seconds)}>
-              {waiting ? 'Skip this one' : 'Skip ahead'}
+            <button
+              class="button quiet"
+              onClick={() => jump(waiting && stretch ? skipTo : before + step.seconds)}
+            >
+              {waiting && stretch ? 'Skip this one' : 'Skip ahead'}
             </button>
           </div>
         </>

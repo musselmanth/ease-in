@@ -29,4 +29,5 @@ python3 scripts/walk/first_week.py
 | `basic_gym.py`     | A gym with no cables, and swapping exercises                    |
 | `mistakes.py`      | Fixing numbers and moving a workout to the right day            |
 | `stretches.py`     | Stretching, from preview to both sides                          |
+| `no_lifting.py`    | Someone who only walks and does circuits                        |
 | `phone.py`         | Shared helpers                                                  |

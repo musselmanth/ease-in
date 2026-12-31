@@ -205,12 +205,11 @@ export function WorkoutsScreen() {
                   steps: circuitSteps(circuit),
                   effort: 1,
                   elapsed: 0,
-                  runningSince: Date.now(),
                 });
                 location.hash = '#/timer';
               }}
             >
-              Start
+              Get set up
             </button>
           </div>
         </Sheet>
