@@ -26,7 +26,9 @@ import { startExtra } from './workout';
 /** Everything someone can do besides today's plan. */
 export function WorkoutsScreen() {
   const { state, today, session, timer } = useApp();
-  const [open, setOpen] = useState<{ name: string; about: string; targets: Target[] } | null>(null);
+  const [open, setOpen] = useState<{ name: string; about: string; targets: Target[]; edit?: string } | null>(
+    null,
+  );
   const [circuit, setCircuit] = useState<Circuit | null>(null);
   const [looking, setLooking] = useState<Target | null>(null);
   const { place } = placeOn(state, today);
@@ -41,6 +43,38 @@ export function WorkoutsScreen() {
     }
     return true;
   };
+  const own = (
+    <>
+      <Titled about="own">
+        <h2>Your own workouts</h2>
+      </Titled>
+      {state.templates.size > 0 && (
+        <ul class="menu">
+          {[...state.templates].map(([id, t]) => {
+            const targets = targetsFor(
+              customSlots(t.items, (e) => similar(e, place)),
+              state,
+              today,
+            );
+            return (
+              <MenuItem
+                key={id}
+                label={t.name}
+                hint={targets.map((x) => x.exercise.name).join(', ')}
+                value={`${libraryMinutes(targets)} min`}
+                onClick={() => setOpen({ name: t.name, about: 'You made this one.', targets, edit: id })}
+              />
+            );
+          })}
+        </ul>
+      )}
+      <div class="row">
+        <a class="button quiet" href="#/build">
+          Make a workout
+        </a>
+      </div>
+    </>
+  );
   return (
     <>
       <div data-tour="library">
@@ -54,6 +88,7 @@ export function WorkoutsScreen() {
       </div>
       <PlacePicker />
 
+      {state.templates.size > 0 && own}
       <h2>Extra workouts</h2>
       <ul class="menu">
         {LIBRARY.map((item) => {
@@ -112,39 +147,7 @@ export function WorkoutsScreen() {
         />
       </ul>
 
-      <Titled about="own">
-        <h2>Your own workouts</h2>
-      </Titled>
-      {state.templates.size > 0 && (
-        <ul class="menu">
-          {[...state.templates].map(([id, t]) => {
-            const targets = targetsFor(
-              customSlots(t.items, (e) => similar(e, place)),
-              state,
-              today,
-            );
-            return (
-              <MenuItem
-                key={id}
-                label={t.name}
-                hint={targets.map((x) => x.exercise.name).join(', ')}
-                value={`${libraryMinutes(targets)} min`}
-                onClick={() => setOpen({ name: t.name, about: 'You made this one.', targets })}
-              />
-            );
-          })}
-        </ul>
-      )}
-      <div class="row">
-        <a class="button quiet" href="#/build">
-          Make a workout
-        </a>
-        {state.templates.size > 0 && (
-          <a class="back" href="#/build/edit">
-            Edit yours
-          </a>
-        )}
-      </div>
+      {!state.templates.size && own}
 
       <h2>Every exercise</h2>
       <p class="muted">All {Object.keys(EXERCISES).length}, with animations and step-by-step instructions.</p>
@@ -163,6 +166,11 @@ export function WorkoutsScreen() {
             <button class="button" onClick={() => start() && startExtra(open.name, open.targets, today)}>
               Start
             </button>
+            {open.edit && (
+              <a class="button quiet" href={`#/build/${open.edit}`}>
+                Edit
+              </a>
+            )}
           </div>
         </Sheet>
       )}
@@ -244,20 +252,6 @@ export function BuildScreen({ id }: { id?: string }) {
   const [items, setItems] = useState(saved?.items ?? []);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState('');
-  if (id === 'edit')
-    return (
-      <main>
-        <a class="back" href="#/workouts">
-          Back to library
-        </a>
-        <h1>Edit yours</h1>
-        <ul class="menu">
-          {[...state.templates].map(([key, t]) => (
-            <MenuItem key={key} label={t.name} onClick={() => (location.hash = `#/build/${key}`)} />
-          ))}
-        </ul>
-      </main>
-    );
   const move = (from: number, to: number) => {
     const next = [...items];
     next.splice(to, 0, ...next.splice(from, 1));
@@ -268,7 +262,7 @@ export function BuildScreen({ id }: { id?: string }) {
     const title = name.trim() || 'My workout';
     record({ type: 'template', day: today, template: id ?? crypto.randomUUID(), name: title, items });
     location.hash = '#/workouts';
-    showToast(`${title} saved`, 'Find it under Your own workouts.');
+    showToast(`${title} saved`, "It's at the top of the Library.");
   };
   return (
     <main class="build">

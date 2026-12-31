@@ -33,4 +33,5 @@ python3 scripts/walk/first_week.py
 | `twice_a_day.py`   | Two workouts in one day, then a new plan style                  |
 | `hurts.py`         | Pain before and partway through an exercise                     |
 | `keyboard.py`      | An exercise with only the keyboard, and where focus lands       |
+| `own_workout.py`   | Building, opening, editing and deleting a workout               |
 | `phone.py`         | Shared helpers                                                  |

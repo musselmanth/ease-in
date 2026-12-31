@@ -659,11 +659,17 @@ details h3:first-child {
   padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem);
 }
 .sheet header {
+  /* Stays put, so Close is always in reach on a long list. */
+  position: sticky;
+  z-index: 1;
+  top: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 0.5rem;
+  margin: -1.25rem -1.25rem 0;
+  padding: 1.25rem 1.25rem 0.5rem;
+  background: var(--bg);
 }
 .sheet h2 {
   margin: 0.4rem 0 0;
@@ -1562,13 +1568,12 @@ details h3:first-child {
   text-align: center;
 }
 .sheet header {
-  position: relative;
   touch-action: none;
 }
 .sheet header::before {
   content: '';
   position: absolute;
-  top: -0.75rem;
+  top: 0.5rem;
   left: 50%;
   width: 2.5rem;
   height: 0.3125rem;
