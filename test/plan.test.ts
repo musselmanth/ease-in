@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekday } from '../src/plan/dates';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
-import { nextTarget, workoutTargets } from '../src/plan/progress';
+import { nextTarget, placeOn, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
 
 const week: DayType[] = ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'];
@@ -280,5 +280,72 @@ describe('weights', () => {
       nextTarget('plank', readLog(log(begin(), done('2026-12-31', 'A', [plank(aim)]))), '2027-01-01').aim;
     expect(next(20)).toBe(25);
     expect(next(60)).toBe(60);
+  });
+});
+
+describe('plan styles', () => {
+  const planned = (style: 'split' | 'ppl', days: number[], extra: Partial<Profile> = {}) => {
+    const p = {
+      sex: 'male',
+      age: 35,
+      weightLb: 200,
+      experience: 'regular',
+      style,
+      week: Array.from({ length: 7 }, (_, i) => (days.includes(i) ? 'lift' : 'rest')),
+      ...extra,
+    } as Profile;
+    const event = { type: 'profile', day: '2027-01-03', profile: p, id: '0', at: 0 } as LogEvent;
+    return planDays(readLog([event]), '2027-01-03', '2027-01-16').filter((d) => d.type === 'lift');
+  };
+  it('rotates upper and lower on back-to-back days', () => {
+    expect(
+      planned('split', [0, 1, 3, 4])
+        .slice(0, 5)
+        .map((d) => [d.day.slice(8), d.workout]),
+    ).toEqual([
+      ['03', 'upper1'],
+      ['04', 'lower1'],
+      ['06', 'upper2'],
+      ['07', 'lower2'],
+      ['10', 'upper1'],
+    ]);
+  });
+  it('fits six push, pull and legs days in a week', () => {
+    const lifts = planned('ppl', [0, 1, 2, 3, 4, 5]);
+    expect(lifts).toHaveLength(12);
+    expect(lifts[5]!.workout).toBe('legs2');
+  });
+  it('leaves rest days when the days are open', () => {
+    const lifts = planned('split', [], { perWeek: 4 });
+    expect(lifts.map((d) => d.day.slice(8))).toEqual(['03', '04', '06', '07', '10', '11', '13', '14']);
+  });
+});
+
+describe('working out somewhere else', () => {
+  const start = {
+    type: 'profile',
+    day: '2027-01-03',
+    profile: {
+      sex: 'male',
+      age: 35,
+      weightLb: 200,
+      experience: 'new',
+      week: ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'rest'],
+    },
+  };
+  const at = (...events: object[]) =>
+    readLog([start, ...events].map((e, i) => ({ ...e, id: String(i), at: i }) as LogEvent));
+  const trip = { type: 'place', day: '2027-01-04', place: 'none', until: '2027-01-10' };
+  it('changes the exercises for a trip, and goes back after it', () => {
+    const state = at(trip);
+    const first = (day: string) => workoutTargets('A', 1, state, day)[0]!.exercise.id;
+    expect(first('2027-01-03')).toBe('leg-press');
+    expect(first('2027-01-07')).toBe('squat');
+    expect(first('2027-01-11')).toBe('leg-press');
+  });
+  it('can end a trip early', () => {
+    const state = at(trip, { type: 'place', day: '2027-01-06', place: 'gym', until: '9999-12-31' });
+    expect(placeOn(state, '2027-01-05').place).toBe('none');
+    expect(placeOn(state, '2027-01-07').place).toBe('gym');
   });
 });

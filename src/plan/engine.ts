@@ -7,11 +7,13 @@ import type {
   DoneEvent,
   LogEvent,
   Phase,
+  Place,
   Profile,
   Units,
   WorkoutId,
 } from './types';
 import { EXERCISES } from './exercises';
+import { rotationFor, STYLES, styleFor, workoutAfter } from './styles';
 import { convert } from './units';
 
 export interface State {
@@ -27,6 +29,8 @@ export interface State {
   prefers: Map<string, string>;
   missing: Set<string>;
   notes: Map<string, string>;
+  /** Times away from the usual place. The latest one that covers a day wins. */
+  places: { from: Day; until: Day; place: Place }[];
 }
 
 const toggle = <T>(set: Set<T>, value: T, on: boolean) => (on ? set.add(value) : set.delete(value));
@@ -57,6 +61,7 @@ export function readLog(log: LogEvent[]): State {
     prefers: new Map(),
     missing: new Set(),
     notes: new Map(),
+    places: [],
   };
   // Older workouts may have been logged in the other unit.
   const lastProfile = events.findLast((e) => e.type === 'profile' && !deleted.has(e.id));
@@ -86,7 +91,12 @@ export function readLog(log: LogEvent[]): State {
       if (e.exercise) state.prefers.set(e.slot, e.exercise);
       else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
-    else if (e.type === 'note') {
+    else if (e.type === 'place') {
+      // Back at the usual place, so earlier plans to be away are over.
+      for (const p of state.places) if (p.until >= e.day) p.until = addDays(e.day, -1);
+      if (e.place !== (state.profile?.place ?? 'gym'))
+        state.places.push({ from: e.day, until: e.until, place: e.place });
+    } else if (e.type === 'note') {
       if (e.text) state.notes.set(e.exercise, e.text);
       else state.notes.delete(e.exercise);
     } else if (e.type === 'equipment') toggle(state.missing, e.exercise, e.missing);
@@ -104,10 +114,6 @@ export const stageCount = (state: Pick<State, 'profile'>, workouts: number) =>
 
 export const phaseAfter = (workouts: number): Phase =>
   workouts < PHASE_STARTS[2] ? 1 : workouts < PHASE_STARTS[3] ? 2 : 3;
-
-/** The workout after this one. The first four alternate A and B to learn the basics, and then C joins in. */
-export const workoutAfter = (workout: WorkoutId, count: number): WorkoutId =>
-  workout === 'A' ? 'B' : workout === 'B' && count >= PHASE_STARTS[2] ? 'C' : 'A';
 
 /** The weekdays used for lifting. Phase 1 uses two of them, spread as evenly as possible. */
 export function liftDays(week: DayType[], phase: Phase): number[] {
@@ -148,7 +154,7 @@ export const weekStart = (day: Day) => addDays(day, -weekday(day));
 
 /**
  * Walks day by day from the start, replaying what happened and then projecting forward. Skipping or
- * missing a workout moves it to the next free day, and lifting days always have a day between them.
+ * missing a workout moves it to the next free day. Full-body workouts always have a day between them.
  */
 export function planDays(state: State, today: Day, until: Day): PlanDay[] {
   const start = state.profiles[0]?.day;
@@ -166,11 +172,13 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
   let owed = 0;
   let thisWeek = weekStart(first);
   let liftedThisWeek = 0;
-  const finish = (day: Day, workout: WorkoutId) => {
+  let run = 0;
+  const finish = (day: Day, workout: WorkoutId, profile: Profile) => {
+    run = last && daysBetween(last, day) <= 1 ? run + 1 : 1;
     count++;
     liftedThisWeek++;
     last = day;
-    next = workoutAfter(workout, stageCount(state, count));
+    next = workoutAfter(workout, profile, phaseAfter(stageCount(state, count)));
     owed = 0;
   };
 
@@ -180,11 +188,16 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
       liftedThisWeek = 0;
     }
     const phase = phaseAfter(stageCount(state, count));
+    // Past days keep the plan that applied then, so changing it doesn't rewrite history.
+    const { profile } = state.profiles.findLast((p) => p.day <= day) ?? state.profiles[0]!;
+    const rotation = rotationFor(profile, phase);
+    if (!rotation.includes(next)) next = rotation[0]!;
+    const style = STYLES[styleFor(profile, phase)];
     const base = { day, phase, next, moved: false };
 
     const done = doneByDay.get(day);
     if (done) {
-      for (const event of done) finish(day, event.workout);
+      for (const event of done) finish(day, event.workout, profile);
       const event = done.at(-1)!;
       days.push({ ...base, type: 'lift', workout: event.workout, status: 'done', event });
       continue;
@@ -197,9 +210,7 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
       continue;
     }
 
-    // Past days keep the week that applied then, so changing it doesn't rewrite history.
-    const { week: usualWeek, perWeek } = (state.profiles.findLast((p) => p.day <= day) ?? state.profiles[0]!)
-      .profile;
+    const { week: usualWeek, perWeek } = profile;
     const special = state.weeks.get(thisWeek);
     const isSpecial = special !== undefined && special.from <= day;
     const usual = (isSpecial ? special.week : usualWeek)[weekday(day)] ?? 'rest';
@@ -211,17 +222,20 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
     const pin = pinned.has(day);
     // With no fixed days, a workout is ready on any open day until the week's goal is met.
     const isLiftDay = perWeek
-      ? open && liftedThisWeek < Math.min(perWeek, phase === 1 ? 2 : 3)
+      ? open && liftedThisWeek < Math.min(perWeek, phase === 1 ? 2 : style.days[1])
       : isSpecial
         ? usual === 'lift'
         : liftDays(usualWeek, phase).includes(weekday(day));
-    const rested = !last || daysBetween(last, day) >= 2;
+    const since = last ? daysBetween(last, day) : 99;
+    // On days the plan picks by itself, it also leaves a rest day after a few in a row.
+    const chosen = pin || (isLiftDay && !perWeek);
+    const rested = since >= style.gap && (chosen || since > 1 || run < style.run);
     const skipped = state.skips.has(day);
     if ((pin || isLiftDay || (owed > 0 && !isFixed)) && rested && !(perWeek && past && !skipped && !pin)) {
       const status = skipped ? 'skipped' : past ? 'missed' : 'planned';
       const movedTo = skipped ? state.moves.get(day) : undefined;
       days.push({ ...base, type: 'lift', workout: next, status, moved: pin || !isLiftDay, movedTo });
-      if (status === 'planned') finish(day, next);
+      if (status === 'planned') finish(day, next, profile);
       else if (movedTo || perWeek) owed = 0;
       else owed = isLiftDay || pin ? CATCH_UP_DAYS : owed - 1;
       continue;

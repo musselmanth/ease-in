@@ -1,10 +1,11 @@
+import { workoutName, workoutShort } from '../plan/styles';
 import { useState } from 'preact/hooks';
 import { ACTIVITIES, activityName } from '../plan/activities';
 import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { coachNote } from '../plan/coach';
 import { addDays, formatDay } from '../plan/dates';
 import { planDays, weekStart, type PlanDay } from '../plan/engine';
-import { cardioFor, unitsOf, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
+import { cardioFor, placeOn, unitsOf, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
 import type { Profile } from '../plan/types';
 import { fromPounds } from '../plan/units';
 import { streak, weekSummary } from '../plan/rewards';
@@ -13,6 +14,7 @@ import { ActivityToday, LogActivity, startStretch } from './activity';
 import { ChangePlans, endBreak, inText } from './change-plans';
 import { InstallCard } from './install';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
+import { PlacePicker } from './place';
 import { saveSession, startSession } from './workout';
 
 export function TodayScreen() {
@@ -30,7 +32,7 @@ export function TodayScreen() {
   const liftToday = now.type === 'lift' && now.status === 'planned';
   const shown = liftToday ? now : nextLift;
   const targets = shown ? workoutTargets(shown.workout!, shown.phase, state, shown.day) : [];
-  const cardio = shown && cardioFor(shown.workout!, shown.phase, profile);
+  const cardio = shown && cardioFor(shown.workout!, shown.phase, placeOn(state, shown.day));
   const minutes = cardio ? workoutMinutes(targets, cardio.minutes) : 0;
   const lifted = now.type === 'lift' && now.status === 'done';
   const activity = now.type !== 'lift' && now.type !== 'rest' ? now.type : null;
@@ -57,7 +59,7 @@ export function TodayScreen() {
 
       {session ? (
         <section>
-          <h1>Workout {session.workout} in progress</h1>
+          <h1>{workoutName(session.workout!)} in progress</h1>
           {session.day !== today && <p>You started it {inText(session.day, today)}.</p>}
           <div class="actions">
             {session.day === today ? (
@@ -113,6 +115,7 @@ export function TodayScreen() {
 
       {liftToday && !session && cardio && (
         <section>
+          <PlacePicker />
           <TargetList targets={targets} onOpen={setOpen} />
           {cardio.minutes > 0 && (
             <p class="muted">
@@ -128,9 +131,10 @@ export function TodayScreen() {
       {!liftToday && shown && cardio && !session && now.status !== 'paused' && (
         <section>
           <h2>
-            Next: Workout {shown.workout}, {inText(shown.day, today)}
+            Next: {workoutName(shown.workout!)}, {inText(shown.day, today)}
           </h2>
           <p class="muted">About {minutes} minutes. Tap an exercise to see how it's done before you go.</p>
+          <PlacePicker />
           <TargetList targets={targets} onOpen={setOpen} />
           {!lifted && (
             <button class="button quiet" onClick={start}>
@@ -178,13 +182,13 @@ function Heading(props: { now: PlanDay; minutes: number; profile: Profile; back?
   if (now.type === 'lift') {
     if (now.status === 'done')
       return say(
-        `Workout ${now.workout} done`,
+        `${workoutName(now.workout!)} done`,
         "That's your lifting for today. Eat well, sleep well, and let it work.",
       );
     if (now.status === 'skipped') return say('Not today', 'No problem. Your calendar has been rearranged.');
     const lead = now.moved ? 'Moved from another day. ' : profile.perWeek ? 'Ready whenever you are. ' : '';
     return say(
-      `Workout ${now.workout}`,
+      workoutName(now.workout!),
       `${lead}About ${minutes} minutes. Tap an exercise to see how it's done.`,
     );
   }
@@ -335,7 +339,7 @@ export function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (ta
 /** Short enough for a narrow calendar cell. */
 export function dayLabel(d: PlanDay, profile: Profile): string {
   if (d.status === 'paused') return 'Break';
-  if (d.type === 'lift') return d.workout!;
+  if (d.type === 'lift') return workoutShort(d.workout!);
   if (d.type === 'rest') return 'Rest';
   if (d.type === 'stretch') return 'Stretch';
   const name = activityName(d.type, profile);
@@ -348,15 +352,17 @@ function WeekStrip({ days, today, profile }: { days: PlanDay[]; today: string; p
       {days.map((d) => (
         <li
           key={d.day}
-          class={`${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.status}`}
+          class={`${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout && d.workout.length > 1 ? 'named' : ''} ${d.status}`}
           aria-current={d.day === today ? 'date' : undefined}
         >
-          <span>{d.day === today ? 'Today' : formatDay(d.day, { weekday: 'short' })}</span>
-          <b
-            aria-label={`${d.type === 'lift' ? 'Workout ' : ''}${dayLabel(d, profile)}${d.status === 'planned' ? '' : `, ${d.status}`}`}
-          >
-            {dayLabel(d, profile)}
-          </b>
+          <a href={`#/calendar/${d.day}`}>
+            <span>{d.day === today ? 'Today' : formatDay(d.day, { weekday: 'short' })}</span>
+            <b
+              aria-label={`${d.type === 'lift' ? workoutName(d.workout!) : dayLabel(d, profile)}${d.status === 'planned' ? '' : `, ${d.status}`}`}
+            >
+              {dayLabel(d, profile)}
+            </b>
+          </a>
         </li>
       ))}
     </ol>

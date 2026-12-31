@@ -1,3 +1,4 @@
+import { workoutName } from '../plan/styles';
 import { nextChanges } from '../plan/coach';
 import { addDays } from '../plan/dates';
 import { planDays } from '../plan/engine';
@@ -49,7 +50,7 @@ export function SummaryScreen() {
         <p>
           {count === 1
             ? 'Your first workout is done, and the first one is the hardest. A little soreness over the next two days is normal.'
-            : `Workout ${event.workout} is done. That's ${count} so far${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
+            : `${workoutName(event.workout!)} is done. That's ${count} so far${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
         </p>
         <dl class="stats">
           <div>
@@ -116,7 +117,8 @@ export function SummaryScreen() {
       )}
       {next && (
         <p class="muted">
-          Next is Workout {next.workout}, {inText(next.day, today)}. Rest until then is part of the plan.
+          Next is {workoutName(next.workout!)}, {inText(next.day, today)}. Rest until then is part of the
+          plan.
         </p>
       )}
 

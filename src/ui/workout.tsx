@@ -5,6 +5,7 @@ import { WARM_UP_MINUTES } from '../plan/program';
 import {
   cardioFor,
   nextTarget,
+  placeOn,
   restSeconds,
   unitsOf,
   warmUpSet,
@@ -19,6 +20,7 @@ import { latest, record, setSession, useApp, type Session, type SessionItem } fr
 import { Burst } from './celebrate';
 import { bestText } from './summary';
 import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
+import { useSwipe } from './gestures';
 import { signal, unlockSound, useWakeLock } from './signals';
 
 const toItem = (target: Target): SessionItem => ({
@@ -98,7 +100,11 @@ export function WorkoutScreen({ session }: { session: Session }) {
     location.hash = saveSession(session, cardioMinutes) ? '#/summary' : '#/';
     scrollTo(0, 0);
   };
-  const cardio = cardioFor(session.workout, phaseAfter(stageCount(state, state.done.length)), state.profile!);
+  const cardio = cardioFor(
+    session.workout,
+    phaseAfter(stageCount(state, state.done.length)),
+    placeOn(state, session.day),
+  );
   const noCardio = session.short || session.light || cardio.minutes === 0;
   const anySets = items.some((i) => i.sets.length);
   const first = EXERCISES[items[0]!.exercise]!;
@@ -130,7 +136,7 @@ export function WorkoutScreen({ session }: { session: Session }) {
         <>
           <h1>Warm up for {WARM_UP_MINUTES} minutes</h1>
           <p>
-            {(state.profile!.place ?? 'gym') === 'gym'
+            {placeOn(state, session.day).place === 'gym'
               ? 'Get on any treadmill, bike or elliptical and go easy. Use the time to look around and spot your first exercise.'
               : 'March in place, climb some stairs or take a brisk walk. Then swing your arms and do a few easy squats.'}
           </p>
@@ -157,6 +163,7 @@ export function WorkoutScreen({ session }: { session: Session }) {
           index={step - 1}
           state={state}
           onNext={() => go(step + 1)}
+          onBack={() => go(step - 1)}
         />
       )}
       {step === last && (
@@ -231,8 +238,10 @@ function ExerciseStep(props: {
   index: number;
   state: State;
   onNext: () => void;
+  onBack: () => void;
 }) {
   const { session, item, index, state } = props;
+  const swipe = useSwipe<HTMLDivElement>((direction) => (direction === 1 ? props.onNext() : props.onBack()));
   const [swapping, setSwapping] = useState(false);
   const exercise = EXERCISES[item.exercise]!;
   const target = nextTarget(item.exercise, state, session.day);
@@ -271,7 +280,7 @@ function ExerciseStep(props: {
 
   return (
     <>
-      <div class="exercise-title">
+      <div class="exercise-title" ref={swipe}>
         <GearIcon gear={exercise.gear} />
         <div>
           <h1>{exercise.name}</h1>

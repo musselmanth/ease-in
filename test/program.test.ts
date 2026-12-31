@@ -4,6 +4,7 @@ import { readLog, type State } from '../src/plan/engine';
 import { EXERCISES } from '../src/plan/exercises';
 import { ALL_SLOTS, countSets, FACTS, fits } from '../src/plan/program';
 import { cardioFor, slotsFor, workoutMinutes, workoutTargets } from '../src/plan/progress';
+import { rotationFor } from '../src/plan/styles';
 import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
 
 const DAY = '2027-01-01';
@@ -35,6 +36,35 @@ const rotation = (phase: Phase): WorkoutId[] => (phase === 1 ? ['A', 'B'] : ['A'
 const PLACES = ['gym', 'dumbbells', 'none'] as const;
 const TIMES = [30, 45, 60] as const;
 const FOCUSES = ['balanced', 'arms', 'chest', 'back', 'legs', 'core'] as const;
+
+describe('splits', () => {
+  for (const style of ['split', 'ppl'] as const)
+    for (const place of PLACES)
+      for (const minutes of TIMES)
+        for (const focus of FOCUSES)
+          it(`covers the body: ${style}, ${place}, ${minutes} minutes, ${focus}`, () => {
+            const state = stateWith({ style, place, minutes, focus }, 20);
+            const rotation = rotationFor(state.profile!, 3);
+            const all = rotation.map((w) => {
+              const targets = workoutTargets(w, 3, state, DAY);
+              const ids = targets.map((t) => t.exercise.id);
+              expect(new Set(ids).size, `${w} repeats an exercise`).toBe(ids.length);
+              for (const id of ids) expect(fits(id, place), id).toBe(true);
+              expect(targets.length, w).toBeGreaterThanOrEqual(3);
+              const cardio = cardioFor(w, 3, state.profile!);
+              expect(workoutMinutes(targets, cardio.minutes), w).toBeLessThanOrEqual(minutes + 5);
+              const sets = countSets(targets.map((t) => ({ exercise: t.exercise.id, sets: t.sets })));
+              // Gains level off at about 11 sets for a muscle in one workout.
+              for (const [muscle, n] of Object.entries(sets))
+                expect(n, `${w} ${muscle}`).toBeLessThanOrEqual(12.5);
+              return sets;
+            });
+            const total = (m: 'chest' | 'back' | 'thighs' | 'hamstrings' | 'glutes' | 'shoulders') =>
+              all.reduce((sum, sets) => sum + sets[m], 0);
+            for (const m of ['chest', 'back', 'thighs', 'hamstrings', 'glutes', 'shoulders'] as const)
+              expect(total(m), m).toBeGreaterThanOrEqual(4);
+          });
+});
 
 describe('program', () => {
   it('has facts for every exercise, and every exercise is used', () => {

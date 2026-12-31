@@ -3,7 +3,22 @@ export type Day = string;
 export type ActivityId =
   'cardio' | 'walk' | 'run' | 'bike' | 'swim' | 'hike' | 'yoga' | 'pilates' | 'stretch' | 'class' | 'sport';
 export type DayType = 'lift' | 'rest' | ActivityId;
-export type WorkoutId = 'A' | 'B' | 'C';
+export type WorkoutId =
+  | 'A'
+  | 'B'
+  | 'C'
+  | 'upper1'
+  | 'lower1'
+  | 'upper2'
+  | 'lower2'
+  | 'push1'
+  | 'pull1'
+  | 'legs1'
+  | 'push2'
+  | 'pull2'
+  | 'legs2';
+/** Full body, upper and lower, or push, pull and legs. */
+export type PlanStyle = 'full' | 'split' | 'ppl';
 export type Feel = 'easy' | 'good' | 'hard';
 export type Phase = 1 | 2 | 3;
 
@@ -22,7 +37,9 @@ export interface Profile {
   /** What each weekday is for, Sunday first. */
   week: DayType[];
   /** Set when there are no fixed lifting days: how many times a week to lift. */
-  perWeek?: 2 | 3;
+  perWeek?: number;
+  /** How the lifting is divided up. Full body if not set. */
+  style?: PlanStyle;
   /** Where they work out. A full gym if not set. */
   place?: Place;
   /** Length of a whole workout, warm-up and cardio included. 45 if not set. */
@@ -84,6 +101,8 @@ export type LogEvent = Base &
     | { type: 'prefer'; slot: string; exercise: string | null }
     /** Their own reminder for an exercise, such as a seat setting. */
     | { type: 'note'; exercise: string; text: string }
+    /** Working out somewhere else from this day through `until`. */
+    | { type: 'place'; place: Place; until: Day }
     | { type: 'equipment'; exercise: string; missing: boolean }
   );
 

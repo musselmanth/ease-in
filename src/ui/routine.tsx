@@ -3,6 +3,7 @@ import { phaseAfter, stageCount } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { fits } from '../plan/program';
 import { LEAVE_OUT, placeOf, slotsFor, workoutTargets } from '../plan/progress';
+import { rotationFor, workoutName } from '../plan/styles';
 import type { WorkoutId } from '../plan/types';
 import { record, useApp } from '../store';
 import { formatAim, formatWeight, GearIcon, HowTo, Segments, Sheet, whyText } from './parts';
@@ -11,8 +12,8 @@ import { formatAim, formatWeight, GearIcon, HowTo, Segments, Sheet, whyText } fr
 export function RoutineScreen() {
   const { state, today } = useApp();
   const phase = phaseAfter(stageCount(state, state.done.length));
-  const workouts: WorkoutId[] = phase === 1 ? ['A', 'B'] : ['A', 'B', 'C'];
-  const [workout, setWorkout] = useState<WorkoutId>('A');
+  const workouts = rotationFor(state.profile!, phase);
+  const [workout, setWorkout] = useState<WorkoutId>(workouts[0]!);
   const [open, setOpen] = useState<string | null>(null);
 
   const targets = workoutTargets(workout, phase, state, today);
@@ -33,7 +34,7 @@ export function RoutineScreen() {
         legend="Show"
         value={workout}
         onChange={setWorkout}
-        options={workouts.map((value) => ({ value, label: `Workout ${value}` }))}
+        options={workouts.map((value) => ({ value, label: workoutName(value) }))}
       />
       <p class="muted">Tap an exercise to see it, change it for good, or leave it out.</p>
       <ul class="targets">
@@ -65,7 +66,9 @@ export function RoutineScreen() {
           </ul>
         </>
       )}
-      {phase === 1 && <p class="muted">Workout C joins in after your first four workouts.</p>}
+      {phase === 1 && (
+        <p class="muted">The rest of your workouts join in after the first four, once you know the basics.</p>
+      )}
 
       {target && slot && (
         <Sheet title={target.exercise.name} onClose={() => setOpen(null)}>

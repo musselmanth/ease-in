@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useHold } from './gestures';
 import { latest } from '../store';
 import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
 import { repRange, unitsOf, type Target } from '../plan/progress';
@@ -136,9 +137,33 @@ export function HowTo({ exercise }: { exercise: Exercise }) {
 
 export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const drag = useRef<number | null>(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  /** Dragging the top down closes the sheet. */
+  const pull = {
+    onPointerDown: (e: PointerEvent) => {
+      if ((e.target as Element).closest('button')) return;
+      drag.current = e.clientY;
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: PointerEvent) => {
+      if (drag.current === null) return;
+      ref.current!.style.transform = `translateY(${Math.max(0, e.clientY - drag.current)}px)`;
+    },
+    onPointerUp: (e: PointerEvent) => {
+      if (drag.current === null) return;
+      const far = e.clientY - drag.current;
+      drag.current = null;
+      if (far > 90) ref.current!.close();
+      else ref.current!.style.transform = '';
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+      ref.current!.style.transform = '';
+    },
+  };
   return (
     <dialog
       ref={ref}
@@ -148,7 +173,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Com
       onClick={(event) => event.target === ref.current && ref.current?.close()}
     >
       <div class="sheet-body">
-        <header>
+        <header {...pull}>
           <h2>{props.title}</h2>
           <button type="button" class="text" onClick={() => ref.current?.close()}>
             Close
@@ -160,6 +185,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Com
   );
 }
 
+/** Tap or hold to change a number, or tap the number to type it. */
 export function Stepper(props: {
   label: string;
   value: number;
@@ -168,19 +194,47 @@ export function Stepper(props: {
   min: number;
   onChange: (value: number) => void;
 }) {
+  const [typing, setTyping] = useState(false);
   const change = (by: number) => props.onChange(Math.max(props.min, props.value + by));
+  const less = useHold(() => change(-props.step));
+  const more = useHold(() => change(props.step));
+  const finish = (text: string) => {
+    const value = Number(text);
+    if (text && value >= 0 && value < 2000) props.onChange(Math.max(props.min, Math.round(value * 10) / 10));
+    setTyping(false);
+  };
   return (
     <div class="stepper" role="group" aria-label={props.label}>
-      <button
-        type="button"
-        aria-label={`Less ${props.label}`}
-        disabled={props.value <= props.min}
-        onClick={() => change(-props.step)}
-      >
+      <button type="button" aria-label={`Less ${props.label}`} disabled={props.value <= props.min} {...less}>
         −
       </button>
-      <output>{props.text}</output>
-      <button type="button" aria-label={`More ${props.label}`} onClick={() => change(props.step)}>
+      {typing ? (
+        <input
+          class="typing"
+          inputMode="decimal"
+          enterkeyhint="done"
+          aria-label={props.label}
+          defaultValue={String(props.value)}
+          ref={(input) => {
+            if (input && document.activeElement !== input) {
+              input.focus();
+              input.select();
+            }
+          }}
+          onBlur={(e) => finish(e.currentTarget.value.trim())}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+      ) : (
+        <button
+          type="button"
+          class="amount"
+          aria-label={`${props.text}. Tap to type.`}
+          onClick={() => setTyping(true)}
+        >
+          <output>{props.text}</output>
+        </button>
+      )}
+      <button type="button" aria-label={`More ${props.label}`} {...more}>
         +
       </button>
     </div>

@@ -50,7 +50,8 @@ export function App() {
   if (route === 'routine') return <RoutineScreen />;
   if (route === 'summary') return <SummaryScreen />;
 
-  const current = TABS.some((tab) => tab.route === route) ? route : '';
+  const [first, detail] = route.split('/');
+  const current = TABS.some((tab) => tab.route === first) ? first! : '';
   return (
     <>
       <main key={current} class="arrive">
@@ -60,7 +61,7 @@ export function App() {
             you close it.
           </p>
         )}
-        {current === 'calendar' && <CalendarScreen />}
+        {current === 'calendar' && <CalendarScreen key={detail} day={detail} />}
         {current === 'progress' && <ProgressScreen />}
         {current === 'settings' && <SettingsScreen />}
         {current === '' && <TodayScreen />}

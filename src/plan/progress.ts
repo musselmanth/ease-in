@@ -12,7 +12,7 @@ import {
   type PlannedSlot,
   type SlotKind,
 } from './program';
-import type { Day, Phase, Profile, Units, WorkoutId } from './types';
+import type { Day, Phase, Place, Profile, Units, WorkoutId } from './types';
 import { fromPounds, stepOf } from './units';
 
 export interface Target {
@@ -119,6 +119,12 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
 
 export const unitsOf = (profile: Profile | null) => profile?.units ?? 'lb';
 export const placeOf = (profile: Profile) => profile.place ?? 'gym';
+
+/** The profile with the place they'll be at on a day, which may be a hotel or home for a while. */
+export function placeOn(state: State, day: Day): Profile & { place: Place } {
+  const away = state.places.findLast((p) => p.from <= day && day <= p.until);
+  return { ...state.profile!, place: away?.place ?? placeOf(state.profile!) };
+}
 export const minutesOf = (profile: Profile) => profile.minutes ?? 45;
 
 /** True once a bodyweight exercise has been done at its top number without a struggle. */
@@ -213,7 +219,9 @@ export function workoutTargets(
   day: Day,
   version: Version = 'full',
 ): Target[] {
-  const slots = slotsFor(workout, phase, state.profile!, version);
+  const profile = placeOn(state, day);
+  state = { ...state, profile };
+  const slots = slotsFor(workout, phase, profile, version);
   return chooseExercises(slots, state).flatMap((id, i) => {
     if (!id) return [];
     const slot = slots[i]!;

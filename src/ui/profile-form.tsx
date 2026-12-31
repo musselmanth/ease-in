@@ -1,6 +1,7 @@
 import { WEEKDAYS } from '../plan/dates';
 import { liftDays } from '../plan/engine';
-import type { DayType, Focus, Place, Profile, Units } from '../plan/types';
+import { STYLES, styleFor } from '../plan/styles';
+import type { DayType, Focus, Place, PlanStyle, Profile, Units } from '../plan/types';
 import { fromPounds, toPounds } from '../plan/units';
 import { ACTIVITY_LIST } from '../plan/activities';
 import { Choice, Segments } from './parts';
@@ -38,12 +39,17 @@ export function aboutProblem(draft: Draft): string | null {
   return null;
 }
 
-export function weekProblem(draft: Pick<Draft, 'week' | 'perWeek'>): string | null {
+const COUNTS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+export function weekProblem(draft: Pick<Draft, 'week' | 'perWeek' | 'style' | 'place'>): string | null {
   if (draft.perWeek) return null;
+  const style = STYLES[styleFor(draft, 2)];
   const days = liftDays(draft.week, 2);
   if (!days.length) return 'Pick at least one lifting day.';
-  if (days.some((day) => days.includes((day + 1) % 7)))
-    return 'Leave a day between lifting days. Your muscles do their growing then.';
+  if (style.gap === 2 && days.some((day) => days.includes((day + 1) % 7)))
+    return 'Leave a day between full-body days. Your muscles do their growing then.';
+  if (days.length > style.days[1])
+    return `That's a lot. Pick up to ${COUNTS[style.days[1]]} lifting days, so your body can recover.`;
   return null;
 }
 
@@ -158,6 +164,9 @@ export function WeekPicker(props: {
 
 export function WeekFields({ draft, onChange }: Props) {
   const { week, perWeek } = draft;
+  const style = STYLES[styleFor(draft, 2)];
+  const [low, high] = style.days;
+  const counts = Array.from({ length: high - low + 1 }, (_, i) => low + i).filter((n) => n > 1);
   const picker = (
     <>
       <WeekPicker week={week} flexible={!!perWeek} onChange={(next) => onChange({ ...draft, week: next })} />
@@ -179,7 +188,7 @@ export function WeekFields({ draft, onChange }: Props) {
       <Segments
         legend="When do you lift?"
         value={perWeek ? 'open' : 'fixed'}
-        onChange={(value) => onChange({ ...draft, perWeek: value === 'open' ? 3 : undefined })}
+        onChange={(value) => onChange({ ...draft, perWeek: value === 'open' ? style.best : undefined })}
         options={[
           { value: 'fixed', label: 'On set days' },
           { value: 'open', label: 'It changes' },
@@ -194,10 +203,7 @@ export function WeekFields({ draft, onChange }: Props) {
             legend="How many times a week?"
             value={perWeek}
             onChange={(value) => onChange({ ...draft, perWeek: value })}
-            options={[
-              { value: 2, label: 'Twice' },
-              { value: 3, label: 'Three times' },
-            ]}
+            options={counts.map((n) => ({ value: n, label: String(n) }))}
           />
           <details open={week.some((d) => d !== 'lift' && d !== 'rest')}>
             <summary>Add yoga, cardio or a class on set days</summary>
@@ -207,7 +213,10 @@ export function WeekFields({ draft, onChange }: Props) {
       ) : (
         <>
           <p class="muted">
-            Two or three lifting days work best, with a day between. Add anything else you like to do.
+            {style.gap === 2
+              ? 'Two or three lifting days work best, with a day between.'
+              : `Aim for ${COUNTS[style.best]} lifting days, or whatever you can keep up.`}{' '}
+            Add anything else you like to do.
           </p>
           {picker}
         </>
@@ -216,9 +225,41 @@ export function WeekFields({ draft, onChange }: Props) {
   );
 }
 
+/** Common days for each style, used when someone switches and their days no longer fit. */
+const USUAL: Record<PlanStyle, number[]> = { full: [0, 2, 4], split: [0, 1, 3, 4], ppl: [0, 1, 2, 3, 4, 5] };
+
+export function StyleFields({ draft, onChange }: Props) {
+  const pick = (style: PlanStyle) => {
+    const { days, best } = STYLES[style];
+    const next = { ...draft, style: style === 'full' ? undefined : style };
+    if (draft.perWeek) return onChange({ ...next, perWeek: Math.min(days[1], Math.max(best, days[0])) });
+    // Keep yoga, classes and anything else that's already on a day.
+    const week = draft.week.map((type, i): DayType =>
+      type === 'lift' || type === 'rest' ? (USUAL[style].includes(i) ? 'lift' : 'rest') : type,
+    );
+    onChange({ ...next, week });
+  };
+  const styles: PlanStyle[] = draft.place === 'none' ? ['full', 'split'] : ['full', 'split', 'ppl'];
+  return (
+    <>
+      <Choice
+        legend="How do you want to divide it up?"
+        value={styleFor(draft, 2)}
+        onChange={pick}
+        options={styles.map((value) => ({ value, label: STYLES[value].name, hint: STYLES[value].about }))}
+      />
+      <p class="muted">
+        For the same amount of work, they build about the same muscle. Pick the one that fits your week.
+        {draft.experience === 'new' &&
+          ' Everyone new starts with four full-body workouts to learn the basics.'}
+      </p>
+    </>
+  );
+}
+
 export const PLACE_LABEL: Record<Place, string> = {
   gym: 'Full gym',
-  dumbbells: 'Dumbbells',
+  dumbbells: 'Just dumbbells',
   none: 'No equipment',
 };
 export const FOCUS_LABEL: Record<Focus, string> = {
@@ -240,7 +281,7 @@ export function PlaceFields({ draft, onChange }: Props) {
         { value: 'gym', label: 'Full gym', hint: 'Machines, cables and dumbbells' },
         {
           value: 'dumbbells',
-          label: 'Dumbbells',
+          label: 'Just dumbbells',
           hint: 'At home or a small gym, with a sturdy chair or bench',
         },
         { value: 'none', label: 'No equipment', hint: 'Just you, some floor and a solid table' },

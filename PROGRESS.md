@@ -27,11 +27,36 @@ Principles: celebrate what people did, never shame what they didn't. Reward rest
 Three rotating full-body workouts suit someone training 2 or 3 days a week. A full app also needs:
 
 - [x] **R. What people want from workout apps.** See "What people say about other apps" in `RESEARCH.md`. Built from it: last time's numbers, notes for each exercise, extra rest, kilograms, saved copies, no account, no feed or leaderboards.
-- [ ] **T1. Plan styles.** Full body (2 or 3 days), upper/lower (4 days), push/pull/legs (up to 6 days). Results are about the same at equal weekly sets, so people choose what they like.
+- [x] **T1. Plan styles.** Full body (2 or 3 days), upper/lower (4 days), push/pull/legs (up to 6 days). Results are about the same at equal weekly sets, so people choose what they like.
 - [ ] **T2. Workout library.** Ready-made workouts to do any day (core, arms, glutes, circuits, travel), and build your own.
+- [x] **T4. Training somewhere else.** A switch on Today for a hotel, home or no equipment, for a day or a trip.
+- [x] **T5. Touch.** Swipe months and exercises, drag sheets down, hold or type numbers, tap a day to open it.
 - [ ] **T3. Barbells.** Squat, bench, deadlift, row and overhead press, with animations, a plate guide and how to stay safe alone.
 - [ ] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data.
 - [ ] Later: sync codes, 5 AM reminders, hand-picked videos.
+
+## The improvement loop
+
+When every step above is done, keep going without being asked. One round at a time:
+
+1. **Use it as someone.** Walk through a real week on a 390 px phone screen as one of these people, and change who each round: a nervous beginner, a busy parent with 30 minutes, a regular lifter on push/pull/legs, a traveler with no equipment, a 65-year-old, someone back after a month off.
+2. **Write down** what was slow, confusing, ugly, dull or missing. Count the taps for common jobs.
+3. **Pick the one to three changes that help the most people.** Prefer removing or simplifying over adding. If it needs a new setting, look for a good default first.
+4. **Build, check, look, push.** Run the checks, look at the changed screens in light and dark, then push.
+5. **Log the round** below in one line, and move anything not done to Ideas.
+
+Stop a round if checks fail and can't be fixed, and never push half-finished work to `main`. Ask the owner first about anything that costs money, collects data, or removes a feature.
+
+### Rounds
+
+### Ideas
+
+- Sync codes, then 5 AM reminders (the owner asked for both, once everything else is polished)
+- Pairs of exercises back to back to save time. Results are similar in less time.
+- Hand-picked videos for the rest of the exercises
+- Share picture of a finished workout
+- Body weight and measurements over time, off unless wanted
+- Fix a mistake in a past workout without deleting it
 
 ## Design decisions
 

@@ -129,7 +129,7 @@ export function finisher(options: {
     place === 'gym' ? 'on a treadmill, bike or elliptical' : 'with a brisk walk, stairs or marching in place';
   if (phase === 1)
     return { minutes, how: `Easy pace ${where}. You should be able to talk in full sentences.` };
-  if (phase === 3 && workout === 'A' && onlyCardio)
+  if (phase === 3 && ['A', 'upper1', 'push1'].includes(workout) && onlyCardio)
     return {
       minutes,
       how: `Gentle intervals ${where}: 1 minute a bit faster, then 1 to 2 minutes easy, and repeat.`,

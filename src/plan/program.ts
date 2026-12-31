@@ -147,6 +147,104 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('C-side', 'small', 'cable-lateral-raise lateral-raise pike-push-up', 2),
     slot('C-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
   ],
+
+  upper1: [
+    slot('U1-press', 'main', 'chest-press db-bench floor-press push-up incline-push-up'),
+    slot('U1-row', 'main', 'cable-row row-machine db-row table-row'),
+    slot('U1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
+    slot('U1-pulldown', 'main', 'lat-pulldown straight-arm-pulldown reverse-fly prone-w'),
+    slot('U1-core', 'core', 'pallof-press dead-bug bird-dog', 2),
+    slot('U1-curl', 'small', 'db-curl cable-curl', 2),
+    slot('U1-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
+    slot('U1-side', 'small', 'lateral-raise cable-lateral-raise', 2),
+    slot('U1-rear', 'small', 'face-pull reverse-fly hammer-curl'),
+  ],
+  lower1: [
+    slot('L1-squat', 'main', 'leg-press goblet-squat squat'),
+    slot('L1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge'),
+    slot('L1-single', 'main', 'db-split-squat step-up split-squat'),
+    slot('L1-curl', 'main', 'leg-curl back-extension single-leg-bridge'),
+    slot('L1-core', 'core', 'cable-crunch reverse-crunch dead-bug', 2),
+    slot('L1-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
+    slot('L1-thighs', 'small', 'leg-extension step-up goblet-squat'),
+    slot('L1-hold', 'core', 'side-plank plank'),
+  ],
+  upper2: [
+    slot('U2-pulldown', 'main', 'lat-pulldown db-row table-row'),
+    slot('U2-incline', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
+    slot('U2-row', 'main', 'db-row row-machine cable-row reverse-fly prone-w'),
+    slot('U2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
+    slot('U2-core', 'core', 'ab-machine reverse-crunch dead-bug', 2),
+    slot('U2-side', 'small', 'cable-lateral-raise lateral-raise', 2),
+    slot('U2-curl', 'small', 'hammer-curl cable-curl', 2),
+    slot('U2-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    slot('U2-chest', 'small', 'chest-fly push-up'),
+  ],
+  lower2: [
+    slot('L2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge'),
+    slot('L2-squat', 'main', 'goblet-squat leg-press squat'),
+    slot('L2-curl', 'main', 'leg-curl db-rdl glute-bridge'),
+    slot('L2-single', 'main', 'step-up db-split-squat split-squat'),
+    slot('L2-core', 'core', 'side-plank bird-dog', 2),
+    slot('L2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
+    slot('L2-thighs', 'small', 'leg-extension db-split-squat'),
+    slot('L2-hold', 'core', 'plank knee-plank'),
+  ],
+
+  push1: [
+    slot('P1-press', 'main', 'chest-press db-bench floor-press push-up'),
+    slot('P1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
+    slot('P1-incline', 'main', 'incline-press push-up incline-push-up'),
+    slot('P1-core', 'core', 'dead-bug pallof-press', 2),
+    slot('P1-side', 'small', 'lateral-raise cable-lateral-raise', 2),
+    slot('P1-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
+    slot('P1-chest', 'small', 'chest-fly close-push-up incline-push-up'),
+  ],
+  pull1: [
+    slot('Q1-pulldown', 'main', 'lat-pulldown db-row table-row'),
+    slot('Q1-row', 'main', 'cable-row row-machine db-row table-row'),
+    slot('Q1-rear', 'main', 'face-pull reverse-fly prone-w'),
+    slot('Q1-core', 'core', 'cable-crunch reverse-crunch', 2),
+    slot('Q1-curl', 'small', 'db-curl cable-curl', 2),
+    slot('Q1-lats', 'small', 'straight-arm-pulldown prone-w table-row'),
+    slot('Q1-hammer', 'small', 'hammer-curl cable-curl db-curl'),
+  ],
+  legs1: [
+    slot('G1-squat', 'main', 'leg-press goblet-squat squat'),
+    slot('G1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge'),
+    slot('G1-single', 'main', 'db-split-squat step-up split-squat'),
+    slot('G1-core', 'core', 'plank side-plank', 2),
+    slot('G1-curl', 'small', 'leg-curl back-extension single-leg-bridge'),
+    slot('G1-calves', 'small', 'machine-calf-raise db-calf-raise calf-raise', 2),
+    slot('G1-thighs', 'small', 'leg-extension step-up goblet-squat'),
+  ],
+  push2: [
+    slot('P2-incline', 'main', 'incline-press db-bench floor-press push-up'),
+    slot('P2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
+    slot('P2-press', 'main', 'db-bench chest-press push-up incline-push-up'),
+    slot('P2-core', 'core', 'pallof-press bird-dog', 2),
+    slot('P2-side', 'small', 'cable-lateral-raise lateral-raise', 2),
+    slot('P2-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
+    slot('P2-chest', 'small', 'chest-fly close-push-up incline-push-up'),
+  ],
+  pull2: [
+    slot('Q2-row', 'main', 'db-row row-machine cable-row table-row'),
+    slot('Q2-pulldown', 'main', 'lat-pulldown reverse-fly table-row prone-w'),
+    slot('Q2-back', 'main', 'row-machine cable-row prone-w'),
+    slot('Q2-core', 'core', 'ab-machine reverse-crunch dead-bug', 2),
+    slot('Q2-curl', 'small', 'hammer-curl db-curl', 2),
+    slot('Q2-rear', 'small', 'reverse-fly face-pull', 2),
+    slot('Q2-cable-curl', 'small', 'cable-curl db-curl hammer-curl'),
+  ],
+  legs2: [
+    slot('G2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge'),
+    slot('G2-squat', 'main', 'goblet-squat leg-press squat'),
+    slot('G2-single', 'main', 'step-up db-split-squat split-squat'),
+    slot('G2-core', 'core', 'side-plank bird-dog', 2),
+    slot('G2-curl', 'small', 'leg-curl db-rdl glute-bridge'),
+    slot('G2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
+    slot('G2-thighs', 'small', 'leg-extension db-split-squat'),
+  ],
 };
 
 const FOCUS: Record<Exclude<Focus, 'balanced'>, { muscles: MuscleGroup[]; extra: Slot[] }> = {
@@ -185,6 +283,9 @@ export interface PlannedSlot extends Slot {
   sets: number;
 }
 
+/** Growth levels off at about 11 sets for a muscle in one workout, counting helpers as half. */
+const MOST_PER_WORKOUT = 11;
+
 /** Picks which slots fit in the time, then adds third sets while there's room. */
 export function planSlots(options: {
   workout: WorkoutId;
@@ -208,6 +309,17 @@ export function planSlots(options: {
       s.kind,
     );
 
+  // On a split, extra work goes on the days that already train those muscles.
+  const trained = new Set(all.flatMap((s) => FACTS[s.options.find((id) => fits(id, place))!]!.main));
+  const extra =
+    focus?.extra
+      .filter(usable)
+      .filter(
+        (s) =>
+          ['A', 'B', 'C'].includes(workout) ||
+          FACTS[s.options.find((id) => fits(id, place))!]!.main.some((m) => trained.has(m)),
+      ) ?? [];
+
   const mains = all.filter((s) => s.kind === 'main');
   const core = all.filter((s) => s.kind === 'core');
 
@@ -215,10 +327,16 @@ export function planSlots(options: {
   let used = 0;
   const room = (minutes: number) => used + minutes <= budget + 0.5;
   const add = (s: Slot) => {
-    // The four main lifts always stay, even when time is very short.
-    if (s.kind !== 'main' && !room(2 * cost(s))) return;
+    // The main lifts always stay, even when time is very short.
+    if (s.kind !== 'main' && (!room(2 * cost(s)) || full(s, 2))) return;
     chosen.push({ ...s, sets: 2 });
     used += 2 * cost(s);
+  };
+  /** Whether another set would go past what one workout can use for a muscle. */
+  const full = (s: Slot, more: number) => {
+    const best = (c: Slot) => c.options.find((id) => fits(id, place))!;
+    const sets = countSets(chosen.map((c) => ({ exercise: best(c), sets: c.sets })));
+    return FACTS[best(s)]!.main.some((m) => sets[m] + more > MOST_PER_WORKOUT);
   };
   const isSmall = (s: Slot) => s.kind === 'small';
 
@@ -228,17 +346,13 @@ export function planSlots(options: {
   if (phase === 1) core.forEach(add);
   else {
     const small = all.filter(isSmall);
-    const smalls = [
-      ...small.filter(inFocus),
-      ...(focus?.extra.filter(usable) ?? []),
-      ...small.filter((s) => !inFocus(s)),
-    ];
+    const smalls = [...small.filter(inFocus), ...extra, ...small.filter((s) => !inFocus(s))];
     add(core[0]!);
     smalls.slice(0, 2).forEach(add);
     // Early on, two sets and two smaller exercises are plenty to learn at once.
     if (phase === 3) {
       for (const s of [...chosen.filter(inFocus), ...chosen.filter((c) => c.kind === 'main' && !inFocus(c))])
-        if (room(cost(s))) {
+        if (room(cost(s)) && !full(s, 1)) {
           s.sets = 3;
           used += cost(s);
         }
@@ -256,9 +370,7 @@ export const blockAfter = (workouts: number) => (workouts < 16 ? 0 : 1 + Math.fl
 
 /** Every slot by ID, for showing favorites. */
 export const ALL_SLOTS: Slot[] = [
-  ...SLOTS.A,
-  ...SLOTS.B,
-  ...SLOTS.C,
+  ...Object.values(SLOTS).flat(),
   ...Object.values(FOCUS).flatMap((x) => x.extra),
 ];
 

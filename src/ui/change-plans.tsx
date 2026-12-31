@@ -1,3 +1,4 @@
+import { workoutName } from '../plan/styles';
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import {
@@ -53,7 +54,7 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
     const next = planDays(latest().state, today, addDays(d.day, 21)).find(
       (x) => x.day > d.day && x.type === 'lift' && x.status === 'planned',
     );
-    onDone(lift && next ? `Workout ${d.workout} moved to ${inText(next.day, today)}.` : '');
+    onDone(lift && next ? `${workoutName(d.workout!)} moved to ${inText(next.day, today)}.` : '');
   };
   const start = (version: Version) => startSession(d.workout!, d.phase, state, today, version);
   const minutes = (version: Version) =>
@@ -67,7 +68,7 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
             <>
               <MenuItem
                 label="I'm short on time"
-                hint={`Just the 4 big lifts, about ${minutes('short')} minutes`}
+                hint={`Just the big lifts, about ${minutes('short')} minutes`}
                 onClick={() => start('short')}
               />
               <MenuItem
@@ -118,14 +119,10 @@ function Move({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) 
   const { state, today } = useApp();
   const options = moveOptions(state, today, d);
   if (!options.length)
-    return (
-      <p>
-        No other day fits right now, because lifting days need a day between them. You can skip it instead.
-      </p>
-    );
+    return <p>No other day fits right now. You can skip it instead, and the plan finds the next good day.</p>;
   return (
     <>
-      <p>These days keep a rest day between workouts.</p>
+      <p>These days fit the rest of your plan.</p>
       <ul class="menu">
         {options.map((to) => (
           <li key={to}>
@@ -133,7 +130,7 @@ function Move({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) 
               type="button"
               onClick={() => {
                 record({ type: 'move', day: d.day, to });
-                onDone(`Workout ${d.workout} moved to ${inText(to, today)}.`);
+                onDone(`${workoutName(d.workout!)} moved to ${inText(to, today)}.`);
               }}
             >
               {relativeDay(to, today)}
@@ -159,7 +156,7 @@ function Week({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) 
   });
   const [problem, setProblem] = useState<string | null>(null);
   const save = () => {
-    const issue = week.includes('lift') ? weekProblem({ week }) : null;
+    const issue = week.includes('lift') ? weekProblem({ ...state.profile!, week, perWeek: undefined }) : null;
     if (issue) return setProblem(issue);
     record({ type: 'week', day: from, start, week });
     onDone('Changed for this week only. After that, your usual week is back.');

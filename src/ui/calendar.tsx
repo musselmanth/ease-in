@@ -1,3 +1,4 @@
+import { workoutName } from '../plan/styles';
 import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import { activityName, EFFORTS } from '../plan/activities';
@@ -8,6 +9,7 @@ import type { Day, Profile } from '../plan/types';
 import { record, useApp } from '../store';
 import { LogActivity } from './activity';
 import { ChangePlans, endBreak, relativeDay } from './change-plans';
+import { useSwipe } from './gestures';
 import { formatWeight } from './parts';
 import { dayLabel } from './today';
 
@@ -15,19 +17,20 @@ const title = (d: PlanDay, profile: Profile) =>
   d.status === 'paused'
     ? 'On a break'
     : d.type === 'lift'
-      ? `Workout ${d.workout}`
+      ? workoutName(d.workout!)
       : d.type === 'rest'
         ? 'Rest day'
         : activityName(d.type, profile);
 
-export function CalendarScreen() {
+export function CalendarScreen({ day: opened }: { day?: Day }) {
   const { state, today } = useApp();
   const profile = state.profile!;
   const extra = new Set(state.active.map((e) => e.day));
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [selected, setSelected] = useState<Day>(today);
+  const [month, setMonth] = useState((opened ?? today).slice(0, 7));
+  const [selected, setSelected] = useState<Day>(opened ?? today);
   const [message, setMessage] = useState('');
   const [changing, setChanging] = useState(false);
+  const [came, setCame] = useState<1 | -1 | 0>(0);
   const [logging, setLogging] = useState(false);
 
   const first = `${month}-01`;
@@ -44,58 +47,71 @@ export function CalendarScreen() {
     setMessage('');
   };
 
+  const previous = () => show(addDays(first, -1).slice(0, 7));
+  const swipe = useSwipe<HTMLDivElement>((direction) => {
+    setCame(direction);
+    if (direction === 1) show(nextMonth);
+    else previous();
+  });
   const current = byDay.get(selected);
   return (
     <>
       <header class="month">
-        <h1>{formatDay(first, { month: 'long', year: 'numeric' })}</h1>
-        <button class="text" onClick={() => show(addDays(first, -1).slice(0, 7))} aria-label="Previous month">
+        <h1 aria-live="polite">{formatDay(first, { month: 'long', year: 'numeric' })}</h1>
+        {!today.startsWith(month) && (
+          <button class="text now" onClick={() => show(today.slice(0, 7))}>
+            Today
+          </button>
+        )}
+        <button class="text" onClick={previous} aria-label="Previous month">
           ‹
         </button>
         <button class="text" onClick={() => show(nextMonth)} aria-label="Next month">
           ›
         </button>
       </header>
-      <div class="grid">
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((letter, i) => (
-          <span key={i} class="weekday" aria-hidden="true">
-            {letter}
-          </span>
-        ))}
-        {Array.from({ length }, (_, i) => {
-          const day = addDays(first, i);
-          const d = byDay.get(day);
-          const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' ? '' : `, ${d.status}`}` : ''}`;
-          return (
-            <button
-              key={day}
-              style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-              class={
-                d
-                  ? `${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.type === 'rest' && d.status !== 'paused' && extra.has(day) ? 'other done' : d.status}`
-                  : ''
-              }
-              aria-label={label}
-              aria-current={day === today ? 'date' : undefined}
-              aria-pressed={day === selected}
-              onClick={() => {
-                setSelected(day);
-                setMessage('');
-              }}
-            >
-              <span>{i + 1}</span>
-              <b>
-                {d && d.type !== 'rest'
-                  ? dayLabel(d, profile)
-                  : d?.status === 'paused'
-                    ? 'Break'
-                    : extra.has(day)
-                      ? 'Active'
-                      : ''}
-              </b>
-            </button>
-          );
-        })}
+      <div class="swipe" ref={swipe}>
+        <div key={month} class={`grid ${came === 1 ? 'from-right' : came === -1 ? 'from-left' : ''}`}>
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((letter, i) => (
+            <span key={i} class="weekday" aria-hidden="true">
+              {letter}
+            </span>
+          ))}
+          {Array.from({ length }, (_, i) => {
+            const day = addDays(first, i);
+            const d = byDay.get(day);
+            const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' ? '' : `, ${d.status}`}` : ''}`;
+            return (
+              <button
+                key={day}
+                style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
+                class={
+                  d
+                    ? `${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout && d.workout.length > 1 ? 'named' : ''} ${d.type === 'rest' && d.status !== 'paused' && extra.has(day) ? 'other done' : d.status}`
+                    : ''
+                }
+                aria-label={label}
+                aria-current={day === today ? 'date' : undefined}
+                aria-pressed={day === selected}
+                onClick={() => {
+                  setSelected(day);
+                  setMessage('');
+                }}
+              >
+                <span>{i + 1}</span>
+                <b>
+                  {d && d.type !== 'rest'
+                    ? dayLabel(d, profile)
+                    : d?.status === 'paused'
+                      ? 'Break'
+                      : extra.has(day)
+                        ? 'Active'
+                        : ''}
+                </b>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <section class="day-detail" aria-live="polite">
@@ -229,7 +245,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
           .
         </p>
         <button class="button quiet" onClick={() => logPast(d, state)}>
-          I did Workout {d.next} this day
+          I did {workoutName(d.next!)} this day
         </button>
       </>
     );

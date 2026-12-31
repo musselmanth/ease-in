@@ -4,6 +4,7 @@ import { liftDays } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { fits } from '../plan/program';
 import { minutesOf, placeOf, unitsOf } from '../plan/progress';
+import { STYLES, styleFor } from '../plan/styles';
 import type { Profile } from '../plan/types';
 import { backup, eraseEverything, record, restore, setSettings, showToast, useApp } from '../store';
 import { MenuItem, Segments, Sheet } from './parts';
@@ -15,6 +16,7 @@ import {
   MinutesFields,
   PLACE_LABEL,
   PlaceFields,
+  StyleFields,
   toDraft,
   toProfile,
   WeekFields,
@@ -22,7 +24,8 @@ import {
   type Draft,
 } from './profile-form';
 
-type Page = 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound' | 'backup';
+type Page =
+  'style' | 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound' | 'backup';
 
 const joinDays = (days: string[]) =>
   days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
@@ -46,6 +49,7 @@ export function SettingsScreen() {
       <ul class="menu">
         {item('Where you work out', PLACE_LABEL[placeOf(profile)], 'place')}
         {item('Workout length', `${minutesOf(profile)} min`, 'minutes')}
+        {item('Plan style', STYLES[styleFor(profile, 2)].name, 'style')}
         {item('Your week', lifting, 'week')}
         {item('Extra focus', FOCUS_LABEL[profile.focus ?? 'balanced'], 'focus')}
         {item('Variety', profile.steady ? 'Keep the same' : 'Some', 'variety')}
@@ -161,6 +165,7 @@ function Backup({ onClose }: { onClose: () => void }) {
 }
 
 const TITLES: Partial<Record<Page, string>> = {
+  style: 'Plan style',
   place: 'Where you work out',
   minutes: 'Workout length',
   focus: 'Extra focus',
@@ -182,7 +187,12 @@ function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onCl
   };
   const save = (event: Event) => {
     event.preventDefault();
-    const issue = page === 'about' ? aboutProblem(draft) : page === 'week' ? weekProblem(draft) : null;
+    const issue =
+      page === 'about'
+        ? aboutProblem(draft)
+        : page === 'week' || page === 'style'
+          ? weekProblem(draft)
+          : null;
     if (issue) return setProblem(issue);
     record({ type: 'profile', day: today, profile: toProfile(draft) });
     onClose();
@@ -191,6 +201,8 @@ function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onCl
     <Sheet title={TITLES[page]!} onClose={onClose}>
       <form onSubmit={save} noValidate>
         {page === 'place' && <PlaceFields {...fields} />}
+        {page === 'style' && <StyleFields {...fields} />}
+        {page === 'style' && <WeekFields {...fields} />}
         {page === 'minutes' && <MinutesFields {...fields} />}
         {page === 'focus' && <FocusFields {...fields} />}
         {page === 'week' && <WeekFields {...fields} />}
