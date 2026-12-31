@@ -109,7 +109,7 @@ function Screens() {
           {current === 'settings' && (
             <SettingsScreen key={detail} open={detail as 'reminders' | 'saved' | 'week' | undefined} />
           )}
-          {current === '' && <TodayScreen />}
+          {current === '' && <TodayScreen key={first} />}
         </Suspense>
       </main>
       <Toast />

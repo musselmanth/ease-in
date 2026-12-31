@@ -1,5 +1,5 @@
 import { workoutName, workoutShort } from '../plan/styles';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ACTIVITIES, activityName } from '../plan/activities';
 import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { coachNote } from '../plan/coach';
@@ -22,7 +22,8 @@ export function TodayScreen() {
   const { state, session, timer, today } = useApp();
   const [open, setOpen] = useState<Target | null>(null);
   const [changing, setChanging] = useState(false);
-  const [logging, setLogging] = useState(false);
+  // The home screen icon's "Add activity" shortcut opens straight to it.
+  const [logging, setLogging] = useState(() => location.hash === '#/add');
   const [message, setMessage] = useState('');
 
   const profile = state.profile!;
@@ -43,6 +44,9 @@ export function TodayScreen() {
   ];
   const note = session ? null : coachNote(state, now, targets, today);
   const start = () => startSession(shown!.workout!, shown!.phase, state, today);
+  useEffect(() => {
+    if (logging && location.hash === '#/add') history.replaceState(null, '', '#/');
+  }, []);
   const finish = (text: string) => {
     setChanging(false);
     setLogging(false);

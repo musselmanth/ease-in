@@ -15,6 +15,8 @@ function serviceWorker(): Plugin {
           readdirSync('public', { recursive: true, withFileTypes: true }) as import('node:fs').Dirent[]
         )
           .filter((f) => f.isFile() && !f.name.startsWith('_'))
+          // Only app stores and chat apps look at these.
+          .filter((f) => !f.parentPath.endsWith('shots'))
           .map((f) => `${f.parentPath}/${f.name}`);
         const built = Object.keys(bundle).filter((name) => name !== 'index.html');
         const files = [

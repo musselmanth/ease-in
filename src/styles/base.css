@@ -2273,3 +2273,12 @@ summary h2 {
 .unsaved {
   border-color: var(--bad);
 }
+/* Many Android phones are 360 pixels wide. This keeps two buttons side by side there. */
+@media (max-width: 24rem) {
+  .actions:not(.stack) .button {
+    padding-inline: 0.75rem;
+  }
+  .actions:not(.stack) > :first-child {
+    flex-basis: 8.5rem;
+  }
+}

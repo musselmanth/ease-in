@@ -97,6 +97,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 38** (Dec 31): a phone with no storage left. The warning hid itself after a workout and the next thing logged dropped that workout. Unsaved data is now kept, tried again with every save, and warned about on every screen.
 - **Round 39** (Dec 31): things that go wrong. An update no longer reloads the app mid-workout, over the finish screen, or while something is unsaved. Two tabs, a wrong clock and a lost sync reply were already fine, and now have walkthroughs.
 - **Round 40** (Dec 31): someone restoring a copy. Restoring says how many workouts here aren't in the copy before replacing them, and a damaged copy keeps every entry that can still be used (`src/plan/mend.ts`).
+- **Round 41** (Dec 31): someone sent a link by a friend. Links show a picture in chats, installing on Android shows real screens, and holding the app's icon offers Add activity, Calendar and Library. `scripts/pictures.py` makes the pictures. On phones 360 pixels wide, Start workout and Change plans now sit side by side.
 
 ### 3D figures (being tried)
 
@@ -104,6 +105,7 @@ The owner wants movement that looks more human, seen from any angle. A trial is 
 
 ### Ideas
 
+- Once there's a domain, make `og:image` in `index.html` a full address. Some chat apps ignore a short one.
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
 - Videos for the rest of the exercises. PureGym's channel (`youtube.com/@PureGymVideo`) has 5 to 60 second clips for most of them. Match the equipment and position too, not only the name. Its side plank, dead bug (short one) and one-leg calf raise don't match ours.
 - Body weight and measurements over time, off unless wanted
