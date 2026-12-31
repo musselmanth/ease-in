@@ -2,7 +2,7 @@ import { heartGoal, FULL_GOAL, weekHeartMinutes } from './cardio';
 import { addDays, daysBetween } from './dates';
 import { weekStart, type State } from './engine';
 import { EXERCISES, isPerSide } from './exercises';
-import { repRange, unitsOf } from './progress';
+import { placeOn, repRange, unitsOf } from './progress';
 import { toPounds } from './units';
 import type { Day, DoneEvent, Result } from './types';
 
@@ -170,6 +170,11 @@ interface Facts {
   growth: number;
   goalWeeks: number;
   fullWeeks: number;
+  pushUps: number;
+  plank: number;
+  circuits: number;
+  extras: number;
+  places: number;
   intervals: number;
   stretches: number;
   roundedWeeks: number;
@@ -189,6 +194,96 @@ const badge = (
 ): Badge => ({ id, group, mark, goal, count: (f) => f[key], name, how, praise });
 
 export const BADGES: Badge[] = [
+  badge(
+    'two-hundred',
+    'showing-up',
+    '200',
+    200,
+    'workouts',
+    'Part of the furniture',
+    'Finish 200 workouts',
+    'Two hundred. This is just who you are now.',
+  ),
+  badge(
+    'weeks-52',
+    'showing-up',
+    '1y',
+    52,
+    'weeks',
+    'All year long',
+    'Be active 52 weeks in a row',
+    'A whole year, every single week. Incredible.',
+  ),
+  badge(
+    'best-250',
+    'strength',
+    '250',
+    250,
+    'bests',
+    'Always climbing',
+    'Beat your own best 250 times',
+    'Two hundred and fifty times better than before.',
+  ),
+  badge(
+    'tons-1000',
+    'strength',
+    '1M',
+    1000000,
+    'pounds',
+    'The million',
+    'Lift 1,000,000 pounds in total',
+    'One million pounds. One. Million.',
+  ),
+  badge(
+    'push-ups-10',
+    'strength',
+    '10x',
+    10,
+    'pushUps',
+    'Ten of the best',
+    'Do 10 full push-ups in one set',
+    'Ten full push-ups in a row. That takes real strength.',
+  ),
+  badge(
+    'plank-45',
+    'strength',
+    ':45',
+    45,
+    'plank',
+    'Rock solid',
+    'Hold a plank for 45 seconds',
+    'Forty-five seconds without moving. Solid.',
+  ),
+  badge(
+    'circuit',
+    'heart',
+    'GO',
+    1,
+    'circuits',
+    'Round and round',
+    'Finish a circuit',
+    'Start to finish, against the clock.',
+  ),
+  badge(
+    'extra',
+    'balance',
+    '+1',
+    1,
+    'extras',
+    'Off the map',
+    'Do a workout from outside your plan',
+    'A little curiosity keeps this fun.',
+  ),
+  badge(
+    'anywhere',
+    'balance',
+    '2',
+    2,
+    'places',
+    'Anywhere will do',
+    'Work out in 2 different kinds of places',
+    'New place, same you. Nothing stops you now.',
+  ),
   badge(
     'first',
     'showing-up',
@@ -425,7 +520,7 @@ export const BADGES: Badge[] = [
   badge(
     'comeback',
     'balance',
-    'GO',
+    'Hi',
     1,
     'comebacks',
     'Welcome back',
@@ -435,6 +530,12 @@ export const BADGES: Badge[] = [
 ];
 
 const GENTLE = new Set(['stretch', 'yoga', 'pilates']);
+
+const mostIn = (state: State, id: string) =>
+  Math.max(
+    0,
+    ...state.done.flatMap((e) => e.results.filter((r) => r.exercise === id).flatMap((r) => r.sets)),
+  );
 
 function facts(state: State, today: Day): Facts {
   let comebacks = 0;
@@ -465,6 +566,11 @@ function facts(state: State, today: Day): Facts {
     growth,
     goalWeeks: weeks.filter((week) => weekHeartMinutes(state, week) >= heartGoal(state, week)).length,
     fullWeeks: weeks.filter((week) => weekHeartMinutes(state, week) >= FULL_GOAL).length,
+    pushUps: mostIn(state, 'push-up'),
+    plank: mostIn(state, 'plank'),
+    circuits: state.active.filter((e) => e.name).length,
+    extras: state.done.filter((e) => e.extra).length,
+    places: new Set(state.done.map((e) => placeOn(state, e.day).place)).size,
     intervals: state.active.filter((e) => e.intervals).length,
     stretches: state.active.filter((e) => GENTLE.has(e.activity)).length,
     roundedWeeks: weeks.filter(

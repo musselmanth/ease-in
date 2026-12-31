@@ -16,6 +16,7 @@ Checked December 31, 2026, mostly from abstracts and summaries rather than full 
 | Does it work at home?     | Bands, body weight and home routines give real gains. [1] Push-ups matched a bench press at a similar load over 8 weeks in a small study. [9]                                                                                               | Separate plans for a full gym, dumbbells, or no equipment.                                                                                                              |
 | Full body or a split?     | Strength and muscle gains don't differ when weekly work is the same, so preference decides. [23]                                                                                                                                            | Full body, upper/lower, or push/pull/legs. Everyone new starts with four full-body workouts.                                                                            |
 | Most in one workout?      | Growth levels off after about 11 sets for a muscle in one workout, counting helpers as half. [24]                                                                                                                                           | No workout plans more than about 11 or 12.                                                                                                                              |
+| Going back to back?       | Pairing exercises for opposite muscles saves time with about the same results. [25]                                                                                                                                                         | Listed as an idea for short workouts. Not built yet.                                                                                                                    |
 | How much variety?         | Some planned variety helps different parts of a muscle grow and builds strength. Changing exercises too often, or at random, can hold you back. [10]                                                                                        | Three different workouts, A, B and C. Main lifts stay put so progress is visible. Smaller exercises rotate every 18 workouts.                                           |
 | Are easy weeks needed?    | In a 9-week study, a week off in the middle didn't change muscle growth and slightly hurt strength. [11]                                                                                                                                    | No forced easy weeks. "Go lighter today" is there for when you're run down.                                                                                             |
 
@@ -69,6 +70,10 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 - **Step sizes, the 18-workout rotation, and the lighter restart after a break.** Common coaching practice.
 - **How fast heart minutes build.** 15 minutes more each week, up to 150.
 
+- **Slower lowering once a bodyweight exercise tops out.** A simple way to keep it hard without equipment.
+- **Barbell starting weights and the safety bar advice.** Common coaching practice.
+- **Circuit work and rest times.** Chosen to be doable, not taken from one study.
+
 ## Sources
 
 1. [ACSM 2026 resistance training update](https://acsm.org/resistance-training-guidelines-update-2026/)
@@ -95,3 +100,4 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 22. [The dark side of gamification](https://eprints.lancs.ac.uk/id/eprint/236648/)
 23. [Ramos-Campo and colleagues, 2024: split or full body](https://pubmed.ncbi.nlm.nih.gov/38595233/)
 24. [FAU, 2025: sets in one workout](https://fau.edu/newsdesk/articles/build-muscle-gain-strength-study.php)
+25. [Zhang and colleagues, 2025: pairing exercises](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)

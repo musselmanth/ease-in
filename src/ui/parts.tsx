@@ -82,6 +82,10 @@ export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
     return weighted
       ? 'First time, so this is a light guess. Try a few reps and change it if it feels wrong.'
       : 'First time. Stop early if your form slips.';
+  if (exercise.load.kind !== 'weight' && aim >= exercise.load.max && why !== 'up')
+    return exercise.load.kind === 'seconds'
+      ? "You've reached the top. To make it harder, squeeze everything as tight as you can."
+      : "You've reached the top. To make it harder, take 4 seconds to lower and pause for 1 at the bottom.";
   if (why === 'up')
     return weighted
       ? `Up from ${lastWeight} ${unitsOf(latest().state.profile)} last time. You earned it.`

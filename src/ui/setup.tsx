@@ -72,7 +72,7 @@ export function SetupScreen() {
         {step === 2 && (
           <>
             <h1>Your week</h1>
-            <StyleFields {...fields} />
+            {draft.experience !== 'new' && <StyleFields {...fields} />}
             <WeekFields {...fields} />
             {draft.experience === 'new' && (
               <p class="muted">

@@ -1,5 +1,7 @@
 # Ease In: development plan
 
+> This is the original plan. `PROGRESS.md` has what's built and what's next.
+
 A gym plan for people who don't like feeling lost at the gym. Open it, see today's workout, know exactly what to do, leave.
 
 "Ease In" is a working title.

@@ -2,6 +2,8 @@
 
 A gym plan app for people who don't know what they're doing at the gym. Preact, Vite and one Cloudflare Worker. See `PROGRESS.md` for what to do next.
 
+When asked to keep improving the app, or with nothing else asked, follow the improvement loop in `PROGRESS.md`.
+
 ## Rules
 
 - `npm run check` (types, build, tests) and `npx prettier --check .` must pass before every push. Pushing to `main` deploys.

@@ -32,8 +32,8 @@ Three rotating full-body workouts suit someone training 2 or 3 days a week. A fu
 - [x] **T4. Training somewhere else.** A switch on Today for a hotel, home or no equipment, for a day or a trip.
 - [x] **T5. Touch.** Swipe months and exercises, drag sheets down, hold or type numbers, tap a day to open it.
 - [x] **T3. Barbells.** Squat, bench, deadlift, row and overhead press, with animations, a plate guide and how to stay safe alone.
-- [ ] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data.
-- [ ] Later: sync codes, 5 AM reminders, hand-picked videos.
+- [x] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data.
+      Next is the improvement loop below.
 
 ## The improvement loop
 
@@ -48,6 +48,8 @@ When every step above is done, keep going without being asked. One round at a ti
 Stop a round if checks fail and can't be fixed, and never push half-finished work to `main`. Ask the owner first about anything that costs money, collects data, or removes a feature.
 
 ### Rounds
+
+- **Round 1** (Dec 31, 2026): simulated a year for five people. Added long-range badges, badges that don't need weights, a next step for exercises at their top number, and hid plan styles from beginners during setup. Fixed a crash after flying west.
 
 ### Ideas
 
