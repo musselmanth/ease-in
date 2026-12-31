@@ -685,7 +685,7 @@ details h3:first-child {
   display: block;
   width: 100%;
   border-radius: 0.875rem;
-  background: light-dark(#dbe6e1, #27443b);
+  background: light-dark(#dbe6e1, #3a5d52);
 }
 .figure figcaption {
   display: grid;
@@ -744,7 +744,7 @@ details h3:first-child {
 }
 .figure .pad,
 .figure .plate {
-  fill: #2f3f3a;
+  fill: light-dark(#2f3f3a, #0a1411);
 }
 .figure .unused {
   opacity: 0.5;
@@ -779,7 +779,7 @@ details h3:first-child {
 }
 .figure .pad-line {
   fill: none;
-  stroke: #2f3f3a;
+  stroke: light-dark(#2f3f3a, #0a1411);
   stroke-width: 18;
   stroke-linecap: round;
 }
@@ -1081,7 +1081,7 @@ details h3:first-child {
   flex: 1;
   place-items: end center;
   padding: calc(env(safe-area-inset-top) + 1rem) 0 0;
-  background: light-dark(#dbe6e1, #27443b);
+  background: light-dark(#dbe6e1, #3a5d52);
 }
 .welcome-show .figure {
   width: min(100%, 32rem, 62dvh);
