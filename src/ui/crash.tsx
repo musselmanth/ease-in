@@ -1,10 +1,11 @@
 import { Component, type ComponentChildren } from 'preact';
-import { backup } from '../store';
+import { allSaved, backup } from '../store';
 
 const RELOADED = 'ease-in-reloaded';
 
 /** Set when the page reloads itself, so a problem that a reload can't fix doesn't loop. */
 function reloadOnce(): boolean {
+  if (!allSaved()) return false;
   try {
     if (sessionStorage.getItem(RELOADED)) return false;
     sessionStorage.setItem(RELOADED, '1');
@@ -31,7 +32,11 @@ export class SafetyNet extends Component<{ children: ComponentChildren }, { brok
     return (
       <main class="join">
         <h1>Something went wrong</h1>
-        <p>Your plan and workouts are safe. Starting the app again usually fixes it.</p>
+        <p>
+          {allSaved()
+            ? 'Your plan and workouts are safe. Starting the app again usually fixes it.'
+            : "Your latest workout isn't saved yet. Download a copy first, then start the app again."}
+        </p>
         <div class="actions stack">
           <button
             class="button"

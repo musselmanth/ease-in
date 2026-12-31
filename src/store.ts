@@ -354,9 +354,16 @@ document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60_000);
 window.addEventListener('storage', (event) => {
   if (![LOG_KEY, SESSION_KEY, ACCOUNT_KEY].includes(event.key ?? '')) return;
-  const log = load<LogEvent[]>(LOG_KEY, []);
-  update({ log, state: readLog(log), session: load(SESSION_KEY, null), account: load(ACCOUNT_KEY, null) });
+  const log = event.newValue === null && event.key === LOG_KEY ? [] : currentLog();
+  const session = unsaved.has(SESSION_KEY) ? snapshot.session : load<Session | null>(SESSION_KEY, null);
+  update({ log, state: readLog(log), session, account: load(ACCOUNT_KEY, null) });
 });
+
+/** False while something would be lost by reloading. */
+export const allSaved = () => !unsaved.size;
+/** False during a workout or a timer too, so an update never interrupts one. */
+export const goodTimeToReload = () =>
+  allSaved() && !snapshot.session && !snapshot.timer && location.hash !== '#/summary';
 
 /** The latest state, for reading back right after `record`. */
 export const latest = () => snapshot;

@@ -95,6 +95,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 36** (Dec 31): someone at the gym at 5 AM, in dark mode. Every main screen reads well. The finish screen's next steps fit on one line, and cable curls have a video.
 - **Round 37** (Dec 31): 3D trial only. A lat pulldown, which shows the back and biceps, opening from behind.
 - **Round 38** (Dec 31): a phone with no storage left. The warning hid itself after a workout and the next thing logged dropped that workout. Unsaved data is now kept, tried again with every save, and warned about on every screen.
+- **Round 39** (Dec 31): things that go wrong. An update no longer reloads the app mid-workout, over the finish screen, or while something is unsaved. Two tabs, a wrong clock and a lost sync reply were already fine, and now have walkthroughs.
 
 ### 3D figures (being tried)
 

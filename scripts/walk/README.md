@@ -39,4 +39,7 @@ python3 scripts/walk/first_week.py
 | `home_dumbbells.py` | Months at home with dumbbells up to 25 lb                       |
 | `quiet.py`          | A nudge that arrives before, during and after a workout         |
 | `full_phone.py`     | Running out of storage mid-workout, then making room            |
+| `update.py`         | A new version arriving mid-workout                              |
+| `two_tabs.py`       | The app open twice, and a sync reply that gets lost             |
+| `wrong_clock.py`    | Workouts logged with the wrong date                             |
 | `phone.py`          | Shared helpers                                                  |

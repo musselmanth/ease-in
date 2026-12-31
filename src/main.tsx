@@ -2,6 +2,7 @@ import { startSyncing } from './sync';
 import { render } from 'preact';
 import { App } from './app';
 import { followFocus } from './ui/focus';
+import { goodTimeToReload } from './store';
 import './styles/base.css';
 
 startSyncing();
@@ -10,11 +11,12 @@ render(<App />, document.getElementById('app')!);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const { serviceWorker } = navigator;
-  // When a new version takes over, load it. Progress is saved as it happens, so nothing is lost.
+  // When a new version takes over, load it, but not in the middle of a workout.
   let firstInstall = !serviceWorker.controller;
   serviceWorker.addEventListener('controllerchange', () => {
     if (firstInstall) firstInstall = false;
-    else location.reload();
+    else if (goodTimeToReload()) location.reload();
+    else setInterval(() => goodTimeToReload() && location.reload(), 5000);
   });
   serviceWorker
     .register('/sw.js', { updateViaCache: 'none' })
