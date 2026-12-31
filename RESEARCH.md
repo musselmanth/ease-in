@@ -1,0 +1,76 @@
+# What the research says, and what the app does about it
+
+Checked December 31, 2026, mostly from abstracts and summaries rather than full papers. Studies describe averages, so the app starts from these and then adjusts to each person's own results. It's general fitness guidance, not medical advice.
+
+## Lifting
+
+| Question                  | What the evidence says                                                                                                                                                                                                                      | What the app does                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| What matters most?        | The American College of Sports Medicine's 2026 update (137 reviews, over 30,000 people) puts sticking with it first, then training every major muscle at least twice a week. Complicated schedules didn't reliably help healthy adults. [1] | Full-body workouts 2 or 3 days a week. Schedules bend instead of breaking.                                                    |
+| How much?                 | Growth rises with weekly sets, with smaller returns as you add more. The ACSM suggests about 10 sets per muscle a week for growth. [1][2] About 4 a week is a sensible minimum when time is short. [3]                                      | Builds up to about 10 for the big muscles with three 60-minute workouts, and never plans below about 4.                       |
+| How are sets counted?     | Counting a set as half for muscles that only help (triceps in a chest press) fit the data best. [2]                                                                                                                                         | The muscle chart in Progress counts this way.                                                                                 |
+| How hard?                 | Growth improves as sets end closer to the point where you can't do another rep, but going all the way adds little. Strength gains are similar across a wide range. [4][5]                                                                   | Aim to finish with 1 to 3 reps left. Easy, Good and Hard are defined that way.                                                |
+| How heavy?                | Light and heavy weights grow muscle about equally when sets are hard. Heavier is better for strength. [6]                                                                                                                                   | 8 to 12 reps for main lifts, 10 to 15 for smaller ones.                                                                       |
+| How long to rest?         | Resting more than 60 seconds has a small benefit for growth. [7]                                                                                                                                                                            | 90 seconds for main lifts, 75 for smaller ones.                                                                               |
+| Machines or free weights? | You get strongest at whatever you practice. Growth is about the same, so pick what you like. [8]                                                                                                                                            | Starts beginners on stable, no-spotter options and offers swaps.                                                              |
+| Does it work at home?     | Bands, body weight and home routines give real gains. [1] Push-ups matched a bench press at a similar load over 8 weeks in a small study. [9]                                                                                               | Separate plans for a full gym, dumbbells, or no equipment.                                                                    |
+| How much variety?         | Some planned variety helps different parts of a muscle grow and builds strength. Changing exercises too often, or at random, can hold you back. [10]                                                                                        | Three different workouts, A, B and C. Main lifts stay put so progress is visible. Smaller exercises rotate every 18 workouts. |
+| Are easy weeks needed?    | In a 9-week study, a week off in the middle didn't change muscle growth and slightly hurt strength. [11]                                                                                                                                    | No forced easy weeks. "Go lighter today" is there for when you're run down.                                                   |
+
+## Cardio
+
+| Question                 | What the evidence says                                                                                                                                                            | What the app does                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| How much?                | The World Health Organization suggests 150 to 300 minutes a week at moderate effort, or 75 to 150 vigorous, or a mix. Some is better than none. [12]                              | A weekly "heart minutes" goal that starts at 60 and builds to 150. Vigorous minutes count double.                                  |
+| Steady or intervals?     | Both improve fitness. Intervals have a small to moderate edge, mostly when they last 2 minutes or more and total at least 15 minutes. [13][14]                                    | Steady cardio first. After the first few weeks, one optional interval session a week that grows from 1-minute to 4-minute efforts. |
+| Does cardio hurt muscle? | Not muscle size or strength overall, though one review found a small effect on individual muscle fibers. Cardio right before lifting can sap your strength that day. [15][16][17] | Short, easy cardio after lifting, never before, beyond a 5-minute warm-up.                                                         |
+| Does yoga count?         | It varies. Most sessions measure as light, and some flowing styles as moderate. [18]                                                                                              | Yoga is planned and logged as its own thing. It adds heart minutes only if you say you were breathing hard.                        |
+
+## Stretching
+
+Lifting with weights through a full range improves flexibility about as much as stretching does. [19] For extra flexibility, at least 5 minutes a week per muscle, spread over most days, is a reasonable target. [20] So stretching is optional in the app: a short guided routine you can do any time or put on a set day.
+
+## How the workouts cover the body
+
+Planned weekly sets with three 60-minute workouts in a full gym, once past the first 16 workouts. Tests in `test/program.test.ts` keep every combination of place, time and days from leaving out a muscle.
+
+| Muscles    | Where they're trained                                                      |
+| ---------- | -------------------------------------------------------------------------- |
+| Thighs     | Leg press (A), goblet squat (B), split squat (C), leg extension (C)        |
+| Hamstrings | Romanian deadlift (A), leg curl (B), back extension (C)                    |
+| Glutes     | All squats, hinges and split squats                                        |
+| Chest      | Chest press (A), incline press (C), chest fly (B)                          |
+| Back       | Seated row (A), pulldown (B), one-arm row (C)                              |
+| Shoulders  | Shoulder press (B), lateral raise (A, C), face pull (B)                    |
+| Arms       | Triceps pushdown (A), curl (B), hammer curl (C), plus every press and pull |
+| Calves     | Calf raise (A, B)                                                          |
+| Core       | One hold, one crunch and one twist-resisting exercise across A, B and C    |
+
+## Choices that are judgment, not science
+
+- **Starting weights.** Light estimates from body weight, sex, age and experience.
+- **Step sizes, the 18-workout rotation, and the lighter restart after a break.** Common coaching practice.
+- **How fast heart minutes build.** 15 minutes more each week, up to 150.
+
+## Sources
+
+1. [ACSM 2026 resistance training update](https://acsm.org/resistance-training-guidelines-update-2026/)
+2. [Pelland and colleagues: weekly volume and frequency](https://sportrxiv.org/index.php/server/preprint/view/460)
+3. [Iversen and colleagues, 2021: No Time to Lift?](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/)
+4. [Robinson and colleagues: closeness to failure](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)
+5. [Refalo and colleagues, 2023: closeness to failure](https://pubmed.ncbi.nlm.nih.gov/36334240/)
+6. [Schoenfeld and colleagues, 2017: light and heavy loads](https://pubmed.ncbi.nlm.nih.gov/28834797/)
+7. [Singer and colleagues, 2024: rest between sets](https://pubmed.ncbi.nlm.nih.gov/39205815/)
+8. [Haugen and colleagues, 2023: free weights and machines](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426227/)
+9. [Kikuchi and Nakazato, 2017: push-ups and bench press](https://pmc.ncbi.nlm.nih.gov/articles/PMC5812864)
+10. [Kassiano and colleagues, 2022: exercise variety](https://pubmed.ncbi.nlm.nih.gov/35438660/)
+11. [Coleman and colleagues, 2024: a week off](https://pubmed.ncbi.nlm.nih.gov/38274324/)
+12. [WHO physical activity guidelines](https://www.ncbi.nlm.nih.gov/books/NBK566048/)
+13. [Crowley and colleagues, 2022: training intensity and fitness](https://pmc.ncbi.nlm.nih.gov/articles/PMC11022784)
+14. [Interval protocols meta-analysis, 2019: interval protocols](https://pubmed.ncbi.nlm.nih.gov/30733142/)
+15. [Schumann and colleagues, 2022: cardio and lifting together](https://pubmed.ncbi.nlm.nih.gov/34757594/)
+16. [Lundberg and colleagues, 2022: muscle fibers](https://pmc.ncbi.nlm.nih.gov/articles/PMC9474354)
+17. [Cardio before lifting, 2022](https://pubmed.ncbi.nlm.nih.gov/34878640/)
+18. [Review of 17 studies: how hard yoga is](https://pubmed.ncbi.nlm.nih.gov/27433961/)
+19. [Lifting and flexibility](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9935664/)
+20. [Stretching time and range of motion, 2018](https://pubmed.ncbi.nlm.nih.gov/29506306/)
