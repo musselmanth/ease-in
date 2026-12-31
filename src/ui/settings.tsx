@@ -158,8 +158,9 @@ export function SettingsScreen({ open }: { open?: Page }) {
             </button>
           </div>
           <p class="muted">
-            Can't feel it? Check that your phone isn't on Do Not Disturb and that vibration is on in its
-            settings. iPhones don't let web apps buzz, so choose the beep there.
+            Can't feel it? Chrome won't buzz while your phone's ringer is on Silent, so switch the ringer to
+            Vibrate or Sound. Do Not Disturb and Battery Saver can stop it too. The beep follows your media
+            volume, so it can work even on Silent. iPhones don't let web apps buzz, so choose the beep there.
           </p>
         </Sheet>
       )}
