@@ -38,4 +38,5 @@ python3 scripts/walk/first_week.py
 | `five_years.py`     | Speed with five years of workouts on a slow phone               |
 | `home_dumbbells.py` | Months at home with dumbbells up to 25 lb                       |
 | `quiet.py`          | A nudge that arrives before, during and after a workout         |
+| `full_phone.py`     | Running out of storage mid-workout, then making room            |
 | `phone.py`          | Shared helpers                                                  |

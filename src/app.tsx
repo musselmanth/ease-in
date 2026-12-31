@@ -61,6 +61,13 @@ function Screens() {
   // Most people open the app to work out, so have that ready before they tap Start.
   useEffect(() => void setTimeout(workout, 1000), []);
 
+  const warning = !saved && (
+    <p class="notice unsaved" role="alert">
+      Your phone isn't letting the app save. It may be full, or in private browsing. Fix that before you close
+      the app, or you could lose your latest workout.
+    </p>
+  );
+
   if (route.startsWith('join/')) return <JoinScreen link={route.slice(5)} />;
   if (!state.profile)
     return route === 'setup' ? (
@@ -68,7 +75,13 @@ function Screens() {
     ) : (
       <WelcomeScreen onStart={() => (location.hash = '#/setup')} />
     );
-  if (route === 'workout' && session) return <WorkoutScreen session={session} />;
+  if (route === 'workout' && session)
+    return (
+      <>
+        {warning}
+        <WorkoutScreen session={session} />
+      </>
+    );
 
   if (route === 'timer' && timer) return <TimerScreen timer={timer} />;
   if (route === 'exercises') return <ExercisesScreen />;
@@ -77,6 +90,7 @@ function Screens() {
   if (route === 'summary')
     return (
       <>
+        {warning}
         <SummaryScreen />
         <Toast />
       </>
@@ -87,12 +101,7 @@ function Screens() {
   return (
     <>
       <main key={current} class="arrive">
-        {!saved && (
-          <p class="notice" role="alert">
-            Your browser isn't letting the app save. Turn off private browsing, or progress will be lost when
-            you close it.
-          </p>
-        )}
+        {warning}
         <Suspense fallback={null}>
           {current === 'calendar' && <CalendarScreen key={detail} day={detail} />}
           {current === 'workouts' && <WorkoutsScreen />}

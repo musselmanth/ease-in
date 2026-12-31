@@ -134,14 +134,31 @@ function load<T>(key: string, fallback: T): T {
   }
 }
 
+/** What a full phone or private browsing kept us from saving. Tried again with every later save. */
+const unsaved = new Map<string, unknown>();
+
+/** Returns false while anything at all is still unsaved. */
 function save(key: string, value: unknown): boolean {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
+  unsaved.delete(key);
+  unsaved.set(key, value);
+  // Newest first, since clearing something finished can make room for the rest.
+  for (const [name, content] of [...unsaved].reverse())
+    try {
+      if (content === null) localStorage.removeItem(name);
+      else localStorage.setItem(name, JSON.stringify(content));
+      unsaved.delete(name);
+    } catch {
+      // It stays on the list.
+    }
+  return !unsaved.size;
+}
+
+/** The log as stored, in case the app is open in another tab too, plus anything that couldn't be stored. */
+function currentLog(): LogEvent[] {
+  const stored = load<LogEvent[]>(LOG_KEY, snapshot.log);
+  if (!unsaved.has(LOG_KEY)) return stored;
+  const known = new Set(stored.map((event) => event.id));
+  return [...stored, ...snapshot.log.filter((event) => !known.has(event.id))];
 }
 
 const initial = load<LogEvent[]>(LOG_KEY, []);
@@ -184,7 +201,7 @@ export function applySync(
   if (!account) return;
   const done = new Set(sent);
   const pending = account.pending.filter((id) => !done.has(id));
-  const mine = load<LogEvent[]>(LOG_KEY, snapshot.log);
+  const mine = currentLog();
   const keep = reply.whole ? mine.filter((e) => pending.includes(e.id)) : mine;
   const known = new Set(keep.map((e) => e.id));
   const fresh = reply.events.filter((e) => !known.has(e.id));
@@ -201,8 +218,7 @@ export function applySync(
 }
 
 export function record(...events: NewEvent[]) {
-  // Re-read first, in case the app is open in another tab too.
-  const before = load<LogEvent[]>(LOG_KEY, snapshot.log);
+  const before = currentLog();
   // Always later than everything logged so far, even if two taps share a millisecond or the clock moves back.
   const at = Math.max(Date.now(), ...before.map((event) => event.at + 1));
   const stamped = events.map((event, i) => ({ ...event, id: crypto.randomUUID(), at: at + i }) as LogEvent);
