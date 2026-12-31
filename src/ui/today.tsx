@@ -65,6 +65,11 @@ export function TodayScreen() {
 
   return (
     <>
+      {profile.name && (
+        <p class="hello">
+          {greeting(new Date().getHours())}, {profile.name}
+        </p>
+      )}
       <WeekStrip days={days.slice(index, index + 7)} today={today} profile={profile} />
 
       {timer && (
@@ -222,6 +227,9 @@ export function TodayScreen() {
   );
 }
 
+const greeting = (hour: number) =>
+  hour >= 4 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+
 function Heading(props: { now: PlanDay; minutes: number; profile: Profile; back?: string }) {
   const { now, minutes, profile, back } = props;
   const say = (title: string, text: string) => (
@@ -350,6 +358,7 @@ function Offer() {
         </div>
       </aside>
     );
+  if (!state.profile!.name && !settings.askedName) return <AskName />;
   if (!state.done.length) return null;
   const canNotify = 'Notification' in window && Notification.permission === 'default';
   const offer =
@@ -383,6 +392,42 @@ function Offer() {
         </button>
       </div>
     </aside>
+  );
+}
+
+/** For plans made before the app asked for a name. */
+function AskName() {
+  const { state, settings, today } = useApp();
+  const [name, setName] = useState('');
+  return (
+    <form
+      class="offer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim())
+          record({ type: 'profile', day: today, profile: { ...state.profile!, name: name.trim() } });
+      }}
+    >
+      <label class="field">
+        What's your first name?
+        <input
+          autocomplete="given-name"
+          autocapitalize="words"
+          maxLength={30}
+          value={name}
+          onInput={(e) => setName(e.currentTarget.value)}
+        />
+      </label>
+      <p>Just so the app can say hello. You can change it in Settings.</p>
+      <div class="row">
+        <button class="button small" disabled={!name.trim()}>
+          Save
+        </button>
+        <button type="button" class="text" onClick={() => setSettings({ ...settings, askedName: true })}>
+          Skip
+        </button>
+      </div>
+    </form>
   );
 }
 

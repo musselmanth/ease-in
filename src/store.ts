@@ -96,6 +96,8 @@ export interface Settings {
   /** Already offered reminders, or a saved plan. */
   askedNotify?: boolean;
   askedSave?: boolean;
+  /** Had a chance to give a first name. */
+  askedName?: boolean;
   /** Has started or turned down the tour. */
   toured?: boolean;
   /** No notification when a rest ends. */

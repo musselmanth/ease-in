@@ -60,6 +60,7 @@ export function weekProblem(draft: Pick<Draft, 'week' | 'perWeek' | 'style' | 'p
 
 export const toProfile = (draft: Draft): Profile => ({
   ...draft,
+  name: draft.name?.trim() || undefined,
   age: Number(draft.age),
   weightLb: Math.round(toPounds(Number(draft.weightLb), draft.units ?? 'lb') * 10) / 10,
   heaviestLb: Math.round(toPounds(Number(draft.heaviestLb) || 0, draft.units ?? 'lb') * 10) / 10 || undefined,
@@ -74,6 +75,16 @@ export function AboutFields({ draft, onChange }: Props) {
   const set = (change: Partial<Draft>) => onChange({ ...draft, ...change });
   return (
     <>
+      <label class="field">
+        First name (optional)
+        <input
+          autocomplete="given-name"
+          autocapitalize="words"
+          maxLength={30}
+          value={draft.name ?? ''}
+          onInput={(e) => set({ name: e.currentTarget.value })}
+        />
+      </label>
       <div class="fields">
         <label class="field">
           Age

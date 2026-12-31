@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { localDay } from '../plan/dates';
-import { record, setTour, showToast } from '../store';
+import { latest, record, setSettings, setTour, showToast } from '../store';
 import {
   AboutFields,
   aboutProblem,
@@ -44,6 +44,7 @@ export function SetupScreen() {
     else if (flags.length && !cleared) setProblem('Check the box above once a doctor has said it is OK.');
     else {
       record({ type: 'profile', day: localDay(), profile: toProfile(draft) });
+      setSettings({ ...latest().settings, askedName: true });
       location.hash = '#/';
       scrollTo(0, 0);
       showToast('Your plan is ready', 'Here is a quick look around.', true);

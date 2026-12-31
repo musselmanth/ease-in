@@ -136,7 +136,7 @@ export function remindersFor(state: State, prefs: ReminderPrefs, today: Day, day
     list.push({
       kind: 'later',
       time: prefs.later.time,
-      title: `Still time for ${name(now, state).toLowerCase()}`,
+      title: `Still time for ${now.type === 'lift' ? 'your ' : ''}${name(now, state).toLowerCase()}`,
       body:
         now.type === 'lift'
           ? 'Short on time? Just the big lifts still counts. It is under Change plans.'

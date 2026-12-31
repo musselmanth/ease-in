@@ -34,6 +34,7 @@ export function SummaryScreen() {
   const heavy = asHeavyAs(toPounds(lifted, units));
   const sets = event.results.reduce((sum, r) => sum + r.sets.length, 0);
   const weeks = streak(state, today);
+  const name = state.profile?.name ? `, ${state.profile.name}` : '';
   const changes = nextChanges(state, event).filter((c) => c.direction === 'up');
   const next = planDays(state, today, addDays(today, 60)).find(
     (d) => d.day > event.day && d.type === 'lift' && d.status === 'planned',
@@ -50,7 +51,7 @@ export function SummaryScreen() {
         <p>
           {count === 1
             ? 'Your first workout is done, and the first one is the hardest. A little soreness over the next two days is normal.'
-            : `${event.extra ?? workoutName(event.workout)} is done. That's ${count} so far${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
+            : `${event.extra ?? workoutName(event.workout)} is done. That's ${count} so far${name}${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
         </p>
         <dl class="stats">
           <div>

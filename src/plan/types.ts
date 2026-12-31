@@ -30,6 +30,8 @@ export type Effort = 0 | 1 | 2;
 export type Units = 'lb' | 'kg';
 
 export interface Profile {
+  /** Their first name, if they gave one. Only for saying hello. */
+  name?: string;
   sex: 'male' | 'female' | 'unspecified';
   age: number;
   weightLb: number;
