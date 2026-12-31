@@ -75,6 +75,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 16** (Dec 31): someone who's up early on weekdays only. Weekends can have their own reminder time.
 - **Round 17** (Dec 31): a workout with the phone sideways. The exercise scrolls on the left, and the button and rest timer stay put on the right.
 - **Round 18** (Dec 31): a small, basic gym. Equipment is grouped, so "no cables" is one tap. Anything marked missing goes last when swapping, and picking it unmarks it.
+- **Round 19** (Dec 31): someone who logs things wrong. A workout can move to the day it really happened, active days show on the calendar, and a weight that doubles asks to be checked.
 
 ### Ideas
 

@@ -82,14 +82,19 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
           {Array.from({ length }, (_, i) => {
             const day = addDays(first, i);
             const d = byDay.get(day);
-            const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' || d.status === 'missed' ? '' : `, ${d.status}`}` : ''}`;
+            // Something done on a day that otherwise went by still shows up.
+            const active =
+              extra.has(day) && !!d && (d.type === 'rest' ? d.status !== 'paused' : d.status === 'missed');
+            const label = `${formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}${d ? `, ${title(d, profile)}${d.type === 'rest' || d.status === 'planned' || d.status === 'missed' ? '' : `, ${d.status}`}` : ''}${active ? ', active' : ''}`;
             return (
               <button
                 key={day}
                 style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                 class={
                   d
-                    ? `${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout && d.workout.length > 1 ? 'named' : ''} ${d.type === 'rest' && d.status !== 'paused' && extra.has(day) ? 'other done' : d.status}`
+                    ? active
+                      ? 'other done'
+                      : `${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout && d.workout.length > 1 ? 'named' : ''} ${d.status}`
                     : ''
                 }
                 aria-label={label}
@@ -207,6 +212,10 @@ function FixWorkout({ event }: { event: DoneEvent }) {
   const { state, today } = useApp();
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
+  const [day, setDay] = useState(event.day);
+  const start = state.profiles[0]!.day;
+  const taken = !event.extra && state.done.some((e) => e.id !== event.id && !e.extra && e.day === day);
+  const possible = day >= start && day <= today;
   const units = unitsOf(state.profile);
   const change = (i: number, part: Partial<Result>) =>
     setResults(results.with(i, { ...results[i]!, ...part }));
@@ -216,6 +225,7 @@ function FixWorkout({ event }: { event: DoneEvent }) {
         class="text"
         onClick={() => {
           setResults(event.results);
+          setDay(event.day);
           setOpen(true);
         }}
       >
@@ -224,6 +234,23 @@ function FixWorkout({ event }: { event: DoneEvent }) {
       {open && (
         <Sheet title="Fix a mistake" onClose={() => setOpen(false)}>
           <p>Your next weights are worked out again from the corrected numbers.</p>
+          <label class="field">
+            Which day was it?
+            <input
+              type="date"
+              value={day}
+              min={start}
+              max={today}
+              onInput={(e) => setDay(e.currentTarget.value)}
+            />
+          </label>
+          {(taken || !possible) && (
+            <p class="problem" role="alert">
+              {taken
+                ? 'There is already a workout on that day. Pick another one.'
+                : 'Pick a day between the start of your plan and today.'}
+            </p>
+          )}
           {results.map((r, i) => {
             const exercise = EXERCISES[r.exercise];
             if (!exercise) return null;
@@ -258,12 +285,19 @@ function FixWorkout({ event }: { event: DoneEvent }) {
           <div class="actions dock">
             <button
               class="button"
+              disabled={taken || !possible}
               onClick={() => {
                 // A set changed to 0 never happened.
                 const fixed = results
                   .map((r) => ({ ...r, sets: r.sets.filter((n) => n > 0) }))
                   .filter((r) => r.sets.length);
-                record({ type: 'fix', day: today, target: event.id, results: fixed });
+                record({
+                  type: 'fix',
+                  day: today,
+                  target: event.id,
+                  results: fixed,
+                  ...(day !== event.day && { moved: day }),
+                });
                 setOpen(false);
                 showToast('Fixed', 'Your next weights are up to date.');
               }}

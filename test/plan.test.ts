@@ -373,5 +373,10 @@ describe('fixing a workout', () => {
     };
     const state = readLog([...events, fix as LogEvent]);
     expect(nextTarget('chest-press', state, '2027-01-03').weight).toBe(50);
+    // The day can be wrong too, and a later fix of only the numbers keeps it.
+    const moved = { ...fix, moved: '2027-01-01', id: 'fix2', at: 1e9 + 1 };
+    const again = { ...fix, id: 'fix3', at: 1e9 + 2 };
+    const after = readLog([...events, fix, moved, again] as LogEvent[]);
+    expect(after.done.find((d) => d.id === events[1]!.id)!.day).toBe('2027-01-01');
   });
 });

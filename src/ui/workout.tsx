@@ -422,7 +422,13 @@ function ExerciseStep(props: {
           {lastTime.sets.join(', ')} {load.kind === 'seconds' ? 'seconds' : 'reps'}
         </p>
       )}
-      <p>{whyText(session.light && weighted ? { ...target, why: 'light' } : target)}</p>
+      {weighted && lastTime && item.weight >= lastTime.weight * 2 && item.weight > lastTime.weight + 20 ? (
+        <p class="problem" role="alert">
+          That's at least double last time. Check that it's what you meant.
+        </p>
+      ) : (
+        <p>{whyText(session.light && weighted ? { ...target, why: 'light' } : target)}</p>
+      )}
       {easySet !== null && item.sets.length === 0 && !session.light && (
         <p class="coach">
           Do one easy set first to wake up the muscles: 8 reps with {formatWeight(exercise, easySet)}. It

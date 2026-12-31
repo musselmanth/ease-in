@@ -1815,8 +1815,8 @@ h1 + .field {
   padding: 0.25rem 0;
 }
 
-.day-detail > .text + .text {
-  margin-left: 1.5rem;
+.day-detail > .text {
+  display: block;
 }
 .results .text + .text {
   margin-left: 0.75rem;

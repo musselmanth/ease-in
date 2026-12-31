@@ -25,4 +25,7 @@ python3 scripts/walk/first_week.py
 | `large_text.py`    | Every screen at twice the usual text size                       |
 | `devices.py`       | Saving, signing in, merging, scanning a code and deleting       |
 | `reminders.py`     | Reminder settings, showing a push, and moving a workout from it |
+| `sideways.py`      | A whole exercise with the phone held sideways                   |
+| `basic_gym.py`     | A gym with no cables, and swapping exercises                    |
+| `mistakes.py`      | Fixing numbers and moving a workout to the right day            |
 | `phone.py`         | Shared helpers                                                  |

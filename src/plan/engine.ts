@@ -97,7 +97,7 @@ export function readLog(log: LogEvent[]): State {
       const i = state.done.findIndex((d) => d.id === e.target);
       if (i >= 0)
         state.done[i] = inUnits(
-          { ...state.done[i]!, results: e.results },
+          { ...state.done[i]!, results: e.results, day: e.moved ?? state.done[i]!.day },
           state.profile?.units ?? 'lb',
           units,
         );
