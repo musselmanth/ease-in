@@ -32,8 +32,10 @@ Three rotating full-body workouts suit someone training 2 or 3 days a week. A fu
 - [x] **T4. Training somewhere else.** A switch on Today for a hotel, home or no equipment, for a day or a trip.
 - [x] **T5. Touch.** Swipe months and exercises, drag sheets down, hold or type numbers, tap a day to open it.
 - [x] **T3. Barbells.** Squat, bench, deadlift, row and overhead press, with animations, a plate guide and how to stay safe alone.
-- [x] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data.
-      Next is the improvement loop below.
+- [x] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data. - [x] **7. Save across devices.** Passkeys (fingerprint, face or screen lock) and a one-time code to scan. No passwords, email or codes to remember. Optional.
+- [x] **8. Reminders.** On the day, the night before, a nudge if it's not done, weekly recap, heart goal, after time away, and when a rest ends. Workouts can be moved from the notification.
+
+Next is the improvement loop below.
 
 ## The improvement loop
 
@@ -53,12 +55,22 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 ### Ideas
 
-- Sync codes, then 5 AM reminders (the owner asked for both, once everything else is polished)
+- Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
+- Different reminder times for weekdays and weekends
 - Pairs of exercises back to back to save time. Results are similar in less time.
 - Hand-picked videos for the rest of the exercises
 - Share picture of a finished workout
 - Body weight and measurements over time, off unless wanted
 - Fix a mistake in a past workout without deleting it
+
+## How saving works
+
+- The log only grows, so merging two devices means keeping every event from both (`Account.sync` in `worker/account.ts`). Restoring a copy starts a new generation, and every device then takes the server's log whole.
+- Each device gets a random secret in a cookie that scripts can't read. The server keeps only its hash.
+- The account ID is stored inside the passkey, so signing in needs no user name and no central list of people.
+- Notification keys are made by the `Keys` object on first use. There are no secrets to set up.
+- An account made only for reminders is deleted when reminders are turned off.
+- `src/plan/reminders.ts` decides what to say. The server runs it with the same plan code as the app, right before sending.
 
 ## Design decisions
 

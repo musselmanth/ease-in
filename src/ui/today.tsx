@@ -126,6 +126,7 @@ export function TodayScreen() {
       )}
 
       <InstallCard />
+      <Offer />
       {now.status !== 'paused' && <HeartRow onAdd={() => setLogging(true)} />}
 
       {!liftToday && shown && cardio && !session && now.status !== 'paused' && (
@@ -268,6 +269,45 @@ function Recap() {
         On to the next one
       </button>
     </section>
+  );
+}
+
+/** One gentle suggestion at a time, once it's worth something, and never again after an answer. */
+function Offer() {
+  const { state, settings, account, session } = useApp();
+  if (session || !state.done.length) return null;
+  const canNotify = 'Notification' in window && Notification.permission === 'default';
+  const offer =
+    !settings.askedNotify && canNotify
+      ? {
+          title: 'Want a reminder next time?',
+          text: "A heads-up on workout days, with what's planned.",
+          go: '#/settings/reminders',
+          seen: { askedNotify: true },
+        }
+      : !settings.askedSave && !account?.kept && state.done.length >= 3
+        ? {
+            title: 'Keep your progress safe',
+            text: `You have ${state.done.length} workouts now. Save them with a fingerprint, and they'll be there on your next phone too.`,
+            go: '#/settings/saved',
+            seen: { askedSave: true },
+          }
+        : null;
+  if (!offer) return null;
+  const answer = () => setSettings({ ...settings, ...offer.seen });
+  return (
+    <aside class="offer">
+      <b>{offer.title}</b>
+      <p>{offer.text}</p>
+      <div class="row">
+        <a class="button small" href={offer.go} onClick={answer}>
+          Set it up
+        </a>
+        <button class="text" onClick={answer}>
+          Not now
+        </button>
+      </div>
+    </aside>
   );
 }
 

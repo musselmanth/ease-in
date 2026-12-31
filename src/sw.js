@@ -32,3 +32,74 @@ self.addEventListener('fetch', (event) => {
       .then((hit) => hit ?? fetch(event.request)),
   );
 });
+
+/* Reminders. The server works out what to say, so this only shows it. */
+const show = (message) =>
+  self.registration.showNotification(message.title, {
+    body: message.body,
+    tag: message.kind ?? 'ease-in',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/badge.png',
+    data: { url: message.url ?? '#/', day: message.day },
+    actions: message.actions ?? [],
+  });
+
+self.addEventListener('push', (event) => {
+  let message = { title: 'Ease In', body: 'Open the app to see your plan.' };
+  try {
+    message = event.data.json();
+  } catch {
+    // Browsers require something to be shown for every message.
+  }
+  event.waitUntil(show(message));
+});
+
+const post = (path, body) =>
+  fetch(`/api/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+self.addEventListener('notificationclick', (event) => {
+  const { notification, action } = event;
+  const { url, day } = notification.data;
+  notification.close();
+  event.waitUntil(
+    (async () => {
+      if (action) {
+        try {
+          const response = await post('act', { action, day });
+          if (!response.ok) throw new Error(String(response.status));
+          for (const client of await windows()) client.postMessage('sync');
+          return show({ ...(await response.json()), kind: 'done' });
+        } catch {
+          return show({
+            title: "That didn't go through",
+            body: 'Tap to change it in the app.',
+            kind: 'done',
+          });
+        }
+      }
+      const [open] = await windows();
+      if (!open) return self.clients.openWindow(`/${url}`);
+      await open.focus();
+      open.postMessage({ go: url });
+    })(),
+  );
+});
+
+// Browsers replace a subscription now and then. Without this, reminders would quietly stop.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      const { key } = await (await post('push/key', {})).json();
+      const subscription = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key,
+      });
+      await post('push', { subscription: subscription.toJSON() });
+    })(),
+  );
+});

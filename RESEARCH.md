@@ -48,6 +48,11 @@ A 2024 review of why people quit health apps found about 70% stop within 100 day
 
 An experiment found competition in fitness apps raised stress, while exploring at your own pace didn't have that problem. [22] So there are no leaderboards or feeds, and every badge is about beating your own past.
 
+## Reminders
+
+- A trial with 1,255 people found a tailored message made them a little more likely to open the app in the next day, mostly on weekends around midday. [26] So messages say what's planned, and the optional heart goal note goes out Saturday at 12:30.
+- Annoying notifications are one reason people quit health apps. [21] So only three kinds are on at first, nothing is sent on rest days or breaks, and after 10 days away there are two notes and then silence.
+
 ## How the workouts cover the body
 
 With three workouts a week in a full gym. Tests in `test/program.test.ts` check every combination of place, time and focus, so no plan leaves out a big muscle.
@@ -101,3 +106,4 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 23. [Ramos-Campo and colleagues, 2024: split or full body](https://pubmed.ncbi.nlm.nih.gov/38595233/)
 24. [FAU, 2025: sets in one workout](https://fau.edu/newsdesk/articles/build-muscle-gain-strength-study.php)
 25. [Zhang and colleagues, 2025: pairing exercises](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)
+26. [Bidargaddi and colleagues, 2018: when to send notifications](https://pmc.ncbi.nlm.nih.gov/articles/PMC6293241)

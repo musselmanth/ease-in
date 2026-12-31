@@ -6,7 +6,9 @@ import { fits } from '../plan/program';
 import { minutesOf, placeOf, unitsOf } from '../plan/progress';
 import { STYLES, styleFor } from '../plan/styles';
 import type { Profile } from '../plan/types';
-import { backup, eraseEverything, record, restore, setSettings, showToast, useApp } from '../store';
+import { backup, record, restore, setSettings, showToast, useApp } from '../store';
+import { eraseAll, SavedPlan } from './account';
+import { Reminders } from './reminders';
 import { MenuItem, Segments, Sheet } from './parts';
 import {
   AboutFields,
@@ -35,14 +37,16 @@ type Page =
   | 'barbells'
   | 'equipment'
   | 'sound'
-  | 'backup';
+  | 'backup'
+  | 'reminders'
+  | 'saved';
 
 const joinDays = (days: string[]) =>
   days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
 
-export function SettingsScreen() {
-  const { state, settings } = useApp();
-  const [page, setPage] = useState<Page | null>(null);
+export function SettingsScreen({ open }: { open?: Page }) {
+  const { state, settings, account } = useApp();
+  const [page, setPage] = useState<Page | null>(open ?? null);
   const profile = state.profile!;
   const close = () => setPage(null);
   const item = (label: string, value: string, to: Page) => (
@@ -82,18 +86,25 @@ export function SettingsScreen() {
       </ul>
       <h2>You and this phone</h2>
       <ul class="menu">
+        {item('Reminders', '', 'reminders')}
+        {item('Save across devices', account?.kept ? 'On' : 'Off', 'saved')}
         {item('About you', `${profile.age}, ${toDraft(profile).weightLb} ${unitsOf(profile)}`, 'about')}
         {item('Timer sound', settings.sound ? 'Beep and buzz' : 'Buzz only', 'sound')}
-        {item('Save or restore a copy', '', 'backup')}
+        {item('Download a copy', '', 'backup')}
       </ul>
       <p class="muted">
-        No account, no ads, and nothing leaves this phone. Clearing your browser's data for this site erases
-        it, so save a copy now and then.
+        {account
+          ? 'Your plan is saved online and on this device. No ads, and nobody else sees it.'
+          : "No ads, and nothing leaves this phone unless you ask. Clearing your browser's data for this site erases it, so save it across devices or download a copy."}
       </p>
       <button
         class="text danger"
         onClick={() =>
-          confirm("Erase your plan and all your workouts? This can't be undone.") && eraseEverything()
+          confirm(
+            account
+              ? "Erase your plan and all your workouts, here and online? This can't be undone."
+              : "Erase your plan and all your workouts? This can't be undone.",
+          ) && eraseAll()
         }
       >
         Erase everything
@@ -104,6 +115,8 @@ export function SettingsScreen() {
       </p>
 
       {page === 'equipment' && <Equipment onClose={close} />}
+      {page === 'reminders' && <Reminders onClose={close} />}
+      {page === 'saved' && <SavedPlan onClose={close} />}
       {page === 'backup' && <Backup onClose={close} />}
       {page === 'sound' && (
         <Sheet title="Timer sound" onClose={close}>
@@ -122,7 +135,7 @@ export function SettingsScreen() {
           />
         </Sheet>
       )}
-      {page && !['equipment', 'sound', 'backup'].includes(page) && (
+      {page && !['equipment', 'sound', 'backup', 'reminders', 'saved'].includes(page) && (
         <Editor key={page} page={page} profile={profile} onClose={close} />
       )}
     </>
@@ -142,7 +155,7 @@ function saveCopy() {
 function Backup({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState('');
   return (
-    <Sheet title="Save or restore a copy" onClose={onClose}>
+    <Sheet title="Download a copy" onClose={onClose}>
       <p>A copy holds your plan and every workout. Use it to move to another phone, or to be safe.</p>
       <div class="actions stack">
         <button class="button" onClick={saveCopy}>

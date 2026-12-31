@@ -1,7 +1,9 @@
+import { startSyncing } from './sync';
 import { render } from 'preact';
 import { App } from './app';
 import './styles/base.css';
 
+startSyncing();
 render(<App />, document.getElementById('app')!);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

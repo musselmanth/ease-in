@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
 import { Mark } from './brand';
 
+const SignIn = lazy(() => import('./account').then((m) => ({ default: m.SignIn })));
 const Figure = lazy(() => import('../figures/figure'));
 
 /** A gym machine, something for home, and a stretch, to show the range. */
@@ -9,6 +10,7 @@ const SHOW = ['leg-press', 'push-up', 'goblet-squat', 'stretch-hip-flexor'];
 
 export function WelcomeScreen({ onStart }: { onStart: () => void }) {
   const [index, setIndex] = useState(0);
+  const [returning, setReturning] = useState(false);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % SHOW.length), 5600);
@@ -34,7 +36,15 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
           Build my plan
         </button>
         <p class="fine">Takes about a minute. No account needed.</p>
+        <button class="text" onClick={() => setReturning(true)}>
+          I already have a plan
+        </button>
       </section>
+      {returning && (
+        <Suspense fallback={null}>
+          <SignIn onClose={() => setReturning(false)} />
+        </Suspense>
+      )}
     </main>
   );
 }

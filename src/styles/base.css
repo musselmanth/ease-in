@@ -1700,3 +1700,101 @@ h1 + .field {
   padding: 0 0.375rem;
   white-space: nowrap;
 }
+
+/* Saving and reminders */
+.points {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+.points li {
+  padding: 0.25rem 0;
+}
+.qr {
+  display: grid;
+  width: min(100%, 17rem);
+  aspect-ratio: 1;
+  margin: 0 auto 1rem;
+  border-radius: 0.875rem;
+  background: #ffffff;
+  overflow: hidden;
+}
+.toggles > * {
+  border-bottom: 1px solid var(--line);
+}
+.toggle,
+.time {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  padding: 0.625rem 0;
+  font-weight: 600;
+}
+.time {
+  min-height: 0;
+  padding-top: 0;
+}
+.time input {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--raised);
+}
+.toggle input {
+  flex: none;
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.toggle input::after {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+.toggle input:checked {
+  background: var(--green);
+}
+.toggle input:checked::after {
+  transform: translateX(1.25rem);
+}
+.offer {
+  margin: 1.75rem 0;
+  padding: 1rem 1.125rem;
+  border-radius: 1rem;
+  background: var(--raised);
+}
+.offer p {
+  margin: 0.25rem 0 0.75rem;
+}
+.offer b {
+  font-family: var(--display);
+  font-size: 1.125rem;
+}
+.join {
+  padding-top: calc(env(safe-area-inset-top) + 3rem);
+}
+.join .mark {
+  margin-bottom: 1.5rem;
+}
+.welcome > section button.text {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.button:disabled {
+  opacity: 0.6;
+}

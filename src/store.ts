@@ -14,6 +14,21 @@ const LOG_KEY = 'ease-in-log-v1';
 const SESSION_KEY = 'ease-in-session-v1';
 const TIMER_KEY = 'ease-in-timer-v1';
 const SETTINGS_KEY = 'ease-in-settings-v1';
+const ACCOUNT_KEY = 'ease-in-account-v1';
+
+/** Set once the plan is saved online. The sign-in itself is a cookie that scripts can't read. */
+export interface SavedAccount {
+  /** Where this device is in the saved log. */
+  generation: number;
+  cursor: number;
+  /** Events that haven't been sent yet. */
+  pending: string[];
+  /** Replace the saved log with this one, after restoring a copy. */
+  replace?: boolean;
+  /** There's a way back to it from another device. False when it's only here for reminders. */
+  kept?: boolean;
+  savedAt: number;
+}
 
 /** A workout in progress. Saved on every change, so closing the app loses nothing. */
 export interface Session {
@@ -73,6 +88,11 @@ export interface Settings {
   hideInstall?: boolean;
   /** The last week whose recap was closed. */
   recapSeen?: Day;
+  /** Already offered reminders, or a saved plan. */
+  askedNotify?: boolean;
+  askedSave?: boolean;
+  /** No notification when a rest ends. */
+  quietRest?: boolean;
 }
 
 export interface ToastMessage {
@@ -92,6 +112,7 @@ interface Snapshot {
   today: Day;
   /** False when the browser refused to save. */
   saved: boolean;
+  account: SavedAccount | null;
   toast: ToastMessage | null;
   /** Badges earned by the latest workout, for the finish screen. */
   freshBadges: Badge[];
@@ -124,6 +145,7 @@ let snapshot: Snapshot = {
   settings: load<Settings>(SETTINGS_KEY, { sound: false }),
   today: localDay(),
   saved: true,
+  account: load<SavedAccount | null>(ACCOUNT_KEY, null),
   toast: null,
   freshBadges: [],
 };
@@ -134,15 +156,53 @@ function update(change: Partial<Snapshot>) {
   listeners.forEach((listener) => listener());
 }
 
+let recorded = () => {};
+export const onRecord = (listener: () => void) => {
+  recorded = listener;
+};
+
+export function setAccount(account: SavedAccount | null) {
+  save(ACCOUNT_KEY, account);
+  update({ account });
+}
+
+/** Brings in what the server has, and forgets what it now knows about. */
+export function applySync(
+  reply: { generation: number; cursor: number; whole: boolean; events: LogEvent[] },
+  sent: string[],
+) {
+  const account = load<SavedAccount | null>(ACCOUNT_KEY, snapshot.account);
+  if (!account) return;
+  const done = new Set(sent);
+  const pending = account.pending.filter((id) => !done.has(id));
+  const mine = load<LogEvent[]>(LOG_KEY, snapshot.log);
+  const keep = reply.whole ? mine.filter((e) => pending.includes(e.id)) : mine;
+  const known = new Set(keep.map((e) => e.id));
+  const fresh = reply.events.filter((e) => !known.has(e.id));
+  setAccount({
+    generation: reply.generation,
+    cursor: reply.cursor,
+    pending,
+    kept: account.kept,
+    savedAt: Date.now(),
+  });
+  if (!fresh.length && keep.length === mine.length) return;
+  const log = [...keep, ...fresh];
+  update({ saved: save(LOG_KEY, log), log, state: readLog(log) });
+}
+
 export function record(...events: NewEvent[]) {
   // Re-read first, in case the app is open in another tab too.
   const before = load<LogEvent[]>(LOG_KEY, snapshot.log);
   // Always later than everything logged so far, even if two taps share a millisecond or the clock moves back.
   const at = Math.max(Date.now(), ...before.map((event) => event.at + 1));
-  const log = [
-    ...before,
-    ...events.map((event, i) => ({ ...event, id: crypto.randomUUID(), at: at + i }) as LogEvent),
-  ];
+  const stamped = events.map((event, i) => ({ ...event, id: crypto.randomUUID(), at: at + i }) as LogEvent);
+  const log = [...before, ...stamped];
+  if (snapshot.account)
+    setAccount({
+      ...snapshot.account,
+      pending: [...snapshot.account.pending, ...stamped.map((event) => event.id)],
+    });
   const state = readLog(log);
   const change: Partial<Snapshot> = { saved: save(LOG_KEY, log), log, state };
 
@@ -195,6 +255,7 @@ export function record(...events: NewEvent[]) {
     save(SESSION_KEY, change.session);
   }
   update(change);
+  recorded();
 }
 
 export const clearToast = () => update({ toast: null });
@@ -214,6 +275,10 @@ export function restore(text: string): boolean {
     save(SESSION_KEY, null);
     save(TIMER_KEY, null);
     update({ saved: save(LOG_KEY, data.log), log: data.log, state, session: null, timer: null });
+    if (snapshot.account) {
+      setAccount({ ...snapshot.account, replace: true, pending: data.log.map((e) => e.id) });
+      recorded();
+    }
     return true;
   } catch {
     return false;
@@ -236,7 +301,8 @@ export function eraseEverything() {
   save(TIMER_KEY, null);
   save(LOG_KEY, null);
   save(SESSION_KEY, null);
-  update({ log: [], state: readLog([]), session: null, timer: null });
+  save(ACCOUNT_KEY, null);
+  update({ log: [], state: readLog([]), session: null, timer: null, account: null });
 }
 
 // The app can stay open overnight, so check the date whenever it comes back into view.
@@ -246,9 +312,9 @@ const refresh = () => {
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60_000);
 window.addEventListener('storage', (event) => {
-  if (event.key !== LOG_KEY && event.key !== SESSION_KEY) return;
+  if (![LOG_KEY, SESSION_KEY, ACCOUNT_KEY].includes(event.key ?? '')) return;
   const log = load<LogEvent[]>(LOG_KEY, []);
-  update({ log, state: readLog(log), session: load(SESSION_KEY, null) });
+  update({ log, state: readLog(log), session: load(SESSION_KEY, null), account: load(ACCOUNT_KEY, null) });
 });
 
 /** The latest state, for reading back right after `record`. */

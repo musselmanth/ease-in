@@ -18,6 +18,7 @@ const library = () => import('./ui/library');
 const WorkoutsScreen = lazy(() => library().then((m) => ({ default: m.WorkoutsScreen })));
 const ExercisesScreen = lazy(() => library().then((m) => ({ default: m.ExercisesScreen })));
 const BuildScreen = lazy(() => library().then((m) => ({ default: m.BuildScreen })));
+const JoinScreen = lazy(() => import('./ui/account').then((m) => ({ default: m.JoinScreen })));
 const SettingsScreen = lazy(() => import('./ui/settings').then((m) => ({ default: m.SettingsScreen })));
 
 const TABS = [
@@ -52,6 +53,7 @@ function Screens() {
   const { state, session, timer, saved } = useApp();
   const route = useRoute();
 
+  if (route.startsWith('join/')) return <JoinScreen link={route.slice(5)} />;
   if (!state.profile)
     return route === 'setup' ? (
       <SetupScreen />
@@ -81,7 +83,9 @@ function Screens() {
           {current === 'calendar' && <CalendarScreen key={detail} day={detail} />}
           {current === 'workouts' && <WorkoutsScreen />}
           {current === 'progress' && <ProgressScreen />}
-          {current === 'settings' && <SettingsScreen />}
+          {current === 'settings' && (
+            <SettingsScreen key={detail} open={detail as 'reminders' | 'saved' | undefined} />
+          )}
           {current === '' && <TodayScreen />}
         </Suspense>
       </main>

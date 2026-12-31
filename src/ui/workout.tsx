@@ -15,6 +15,7 @@ import {
   type Target,
   type Version,
 } from '../plan/progress';
+import { restOver } from '../notify';
 import { setBest, setPraise, type Best } from '../plan/rewards';
 import type { Day, Feel, Phase, WorkoutId } from '../plan/types';
 import { lightest, platesFor, stepOf } from '../plan/units';
@@ -435,6 +436,7 @@ function ExerciseStep(props: {
           <RestTimer
             key={item.sets.length}
             until={session.restUntil}
+            upNext={`Set ${item.sets.length + 1} of ${exercise.name.toLowerCase()}: ${weighted ? `${formatWeight(exercise, item.weight)}, ` : ''}${formatAim(exercise, item.aim)}`}
             cheer={cheer?.word}
             onMore={() =>
               setSession({ ...session, restUntil: Math.max(Date.now(), session.restUntil!) + 15_000 })
@@ -599,7 +601,13 @@ function SwapSheet(props: {
   );
 }
 
-function RestTimer(props: { until: number; cheer?: string; onMore: () => void; onSkip: () => void }) {
+function RestTimer(props: {
+  upNext: string;
+  until: number;
+  cheer?: string;
+  onMore: () => void;
+  onSkip: () => void;
+}) {
   const { until, cheer, onMore, onSkip } = props;
   const [now, setNow] = useState(Date.now());
   const over = now >= until;
@@ -609,7 +617,10 @@ function RestTimer(props: { until: number; cheer?: string; onMore: () => void; o
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    if (over && wasRunning.current) signal();
+    if (over && wasRunning.current) {
+      signal();
+      restOver(props.upNext);
+    }
     wasRunning.current = !over;
   }, [over]);
   const left = Math.ceil((until - now) / 1000);
