@@ -35,4 +35,5 @@ python3 scripts/walk/first_week.py
 | `keyboard.py`      | An exercise with only the keyboard, and where focus lands       |
 | `own_workout.py`   | Building, opening, editing and deleting a workout               |
 | `skipper.py`       | Someone who skips more than they go                             |
+| `five_years.py`    | Speed with five years of workouts on a slow phone               |
 | `phone.py`         | Shared helpers                                                  |

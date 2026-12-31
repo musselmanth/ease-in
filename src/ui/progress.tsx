@@ -53,7 +53,7 @@ export function ProgressScreen() {
   const goal = heartGoal(state, today);
   const heart = weekHeartMinutes(state, today);
   const weeks = streak(state, today);
-  const all = badges(state, today);
+  const all = badges(state);
   const units = unitsOf(state.profile);
   const lifted = state.done.reduce((sum, e) => sum + totalLifted(e.results), 0);
   const heavy = asHeavyAs(toPounds(lifted, units));

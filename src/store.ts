@@ -217,8 +217,8 @@ export function record(...events: NewEvent[]) {
 
   const added = events.find((event) => event.type === 'done' || event.type === 'active');
   if (added && state.profile) {
-    const had = new Set(earnedIds(snapshot.state, snapshot.today));
-    const has = new Set(earnedIds(state, snapshot.today));
+    const had = new Set(earnedIds(snapshot.state));
+    const has = new Set(earnedIds(state));
     const fresh = BADGES.filter(({ id }) => has.has(id) && !had.has(id));
     // A workout has its own finish screen. Anything else gets a quick message.
     if (added.type === 'done') change.freshBadges = fresh;

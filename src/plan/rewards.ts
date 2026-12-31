@@ -21,26 +21,34 @@ interface Record_ {
   reps: number;
 }
 
+type Numbers = Pick<Result, 'exercise' | 'weight' | 'sets'>;
+
+/** The record after one more result. Only the heaviest weight done for a full set counts. */
+function withResult(best: Record_ | null, r: Numbers): Record_ | null {
+  const weighted = EXERCISES[r.exercise]!.load.kind === 'weight';
+  const low = repRange(EXERCISES[r.exercise]!)[0];
+  for (const reps of r.sets) {
+    if (weighted && reps < low) continue;
+    if (!best || r.weight > best.weight || (r.weight === best.weight && reps > best.reps))
+      best = { weight: r.weight, reps };
+  }
+  return best;
+}
+
 /** The heaviest weight done for a full set, and the most reps at it. Null if it's new. */
 function recordOf(events: DoneEvent[], exercise: string): Record_ | null {
-  const weighted = EXERCISES[exercise]!.load.kind === 'weight';
-  const low = repRange(EXERCISES[exercise]!)[0];
   let best: Record_ | null = null;
   for (const event of events)
-    for (const r of event.results) {
-      if (r.exercise !== exercise) continue;
-      for (const reps of r.sets) {
-        if (weighted && reps < low) continue;
-        if (!best || r.weight > best.weight || (r.weight === best.weight && reps > best.reps))
-          best = { weight: r.weight, reps };
-      }
-    }
+    for (const r of event.results) if (r.exercise === exercise) best = withResult(best, r);
   return best;
 }
 
 /** Whether one set beats everything before it. The first time never counts, since there's nothing to beat. */
 export function setBest(earlier: DoneEvent[], exercise: string, weight: number, reps: number): Best | null {
-  const record = recordOf(earlier, exercise);
+  return beats(recordOf(earlier, exercise), exercise, weight, reps);
+}
+
+function beats(record: Record_ | null, exercise: string, weight: number, reps: number): Best | null {
   if (!record) return null;
   const weighted = EXERCISES[exercise]!.load.kind === 'weight';
   if (weighted && weight > record.weight && reps >= repRange(EXERCISES[exercise]!)[0])
@@ -62,8 +70,17 @@ export function workoutBests(
 }
 
 /** How many bests each workout had. Light days don't count. */
-const bestCounts = (state: State) =>
-  state.done.map((e, i) => (e.light ? 0 : workoutBests(state.done.slice(0, i), e.results).length));
+const bestCounts = (state: State) => {
+  const records = new Map<string, Record_ | null>();
+  return state.done.map((e) => {
+    const known = e.results.filter((r) => EXERCISES[r.exercise]);
+    const count = known.filter((r) =>
+      beats(records.get(r.exercise) ?? null, r.exercise, r.weight, Math.max(0, ...r.sets)),
+    ).length;
+    for (const r of known) records.set(r.exercise, withResult(records.get(r.exercise) ?? null, r));
+    return e.light ? 0 : count;
+  });
+};
 
 /* ---- Total weight ---- */
 
@@ -98,6 +115,9 @@ export function asHeavyAs(pounds: number): string | null {
 
 /* ---- Weeks in a row ---- */
 
+const paused = (state: State, week: Day) =>
+  [...state.pauses].some(([from, until]) => from <= addDays(week, 6) && until >= week);
+
 const isActive = (state: State) => new Set([...state.done, ...state.active].map((e) => weekStart(e.day)));
 
 /**
@@ -108,15 +128,26 @@ export function streak(state: State, today: Day): number {
   const active = isActive(state);
   const first = [...active].sort()[0];
   if (!first) return 0;
-  const paused = (week: Day) =>
-    [...state.pauses].some(([from, until]) => from <= addDays(week, 6) && until >= week);
   const thisWeek = weekStart(today);
   let count = 0;
   for (let week = thisWeek; week >= first; week = addDays(week, -7)) {
     if (active.has(week)) count++;
-    else if (week !== thisWeek && !paused(week)) break;
+    else if (week !== thisWeek && !paused(state, week)) break;
   }
   return count;
+}
+
+/** The longest that number has ever been, so a badge is never taken back. */
+function longestStreak(state: State): number {
+  const active = isActive(state);
+  const weeks = [...active].sort();
+  let run = 0;
+  let longest = 0;
+  for (let week = weeks[0]; week && week <= weeks.at(-1)!; week = addDays(week, 7)) {
+    if (active.has(week)) longest = Math.max(longest, ++run);
+    else if (!paused(state, week)) run = 0;
+  }
+  return longest;
 }
 
 export interface WeekSummary {
@@ -539,7 +570,7 @@ const mostIn = (state: State, id: string) =>
     ...state.done.flatMap((e) => e.results.filter((r) => r.exercise === id).flatMap((r) => r.sets)),
   );
 
-function facts(state: State, today: Day): Facts {
+function facts(state: State): Facts {
   let comebacks = 0;
   let growth = 0;
   const firstWeight = new Map<string, number>();
@@ -558,16 +589,17 @@ function facts(state: State, today: Day): Facts {
   });
 
   const weeks = [...isActive(state)];
-  const inWeek = (week: Day) => (e: { day: Day }) => weekStart(e.day) === week;
+  const heart = new Map(weeks.map((week) => [week, weekHeartMinutes(state, week)]));
+  const lifted = new Set(state.done.map((e) => weekStart(e.day)));
+  const gentle = new Set(state.active.filter((e) => GENTLE.has(e.activity)).map((e) => weekStart(e.day)));
   return {
     workouts: state.done.length,
-    // The longest run so far, so a badge is never taken back.
-    weeks: Math.max(0, ...weeks.map((week) => streak(state, week <= today ? addDays(week, 6) : today))),
+    weeks: longestStreak(state),
     bests: bestCounts(state).reduce((a, b) => a + b, 0),
     pounds: state.done.reduce((sum, e) => sum + toPounds(totalLifted(e.results), unitsOf(state.profile)), 0),
     growth,
-    goalWeeks: weeks.filter((week) => weekHeartMinutes(state, week) >= heartGoal(state, week)).length,
-    fullWeeks: weeks.filter((week) => weekHeartMinutes(state, week) >= FULL_GOAL).length,
+    goalWeeks: weeks.filter((week) => heart.get(week)! >= heartGoal(state, week)).length,
+    fullWeeks: weeks.filter((week) => heart.get(week)! >= FULL_GOAL).length,
     pushUps: mostIn(state, 'push-up'),
     plank: mostIn(state, 'plank'),
     circuits: state.active.filter((e) => e.name).length,
@@ -575,12 +607,7 @@ function facts(state: State, today: Day): Facts {
     places: new Set(state.done.map((e) => placeOn(state, e.day).place)).size,
     intervals: state.active.filter((e) => e.intervals).length,
     stretches: state.active.filter((e) => GENTLE.has(e.activity)).length,
-    roundedWeeks: weeks.filter(
-      (week) =>
-        state.done.some(inWeek(week)) &&
-        state.active.some((e) => inWeek(week)(e) && GENTLE.has(e.activity)) &&
-        weekHeartMinutes(state, week) > 0,
-    ).length,
+    roundedWeeks: weeks.filter((week) => lifted.has(week) && gentle.has(week) && heart.get(week)! > 0).length,
     lightDays: state.done.filter((e) => e.light).length,
     comebacks,
   };
@@ -591,16 +618,16 @@ export interface BadgeState extends Badge {
   earned: boolean;
 }
 
-export function badges(state: State, today: Day): BadgeState[] {
-  const all = facts(state, today);
+export function badges(state: State): BadgeState[] {
+  const all = facts(state);
   return BADGES.map((b) => {
     const value = Math.min(b.goal, b.count(all));
     return { ...b, value, earned: value >= b.goal };
   });
 }
 
-export const earnedIds = (state: State, today: Day) =>
-  badges(state, today)
+export const earnedIds = (state: State) =>
+  badges(state)
     .filter((b) => b.earned)
     .map((b) => b.id);
 

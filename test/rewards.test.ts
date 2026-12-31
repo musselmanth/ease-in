@@ -87,7 +87,7 @@ describe('streak', () => {
 describe('badges', () => {
   it('have unique IDs and start unearned', () => {
     expect(new Set(BADGES.map((b) => b.id)).size).toBe(BADGES.length);
-    expect(earnedIds(stateOf(), '2027-01-03')).toEqual([]);
+    expect(earnedIds(stateOf())).toEqual([]);
   });
   it('reward showing up, strength, heart and easing off', () => {
     const state = stateOf(
@@ -97,10 +97,10 @@ describe('badges', () => {
       { type: 'active', day: '2027-01-04', activity: 'run', minutes: 30, effort: 2 },
       { type: 'active', day: '2027-01-06', activity: 'yoga', minutes: 60, effort: 0 },
     );
-    expect(earnedIds(state, '2027-01-16').sort()).toEqual(
+    expect(earnedIds(state).sort()).toEqual(
       ['best-1', 'comeback', 'first', 'growth-50', 'heart-1', 'light', 'rounded'].sort(),
     );
-    expect(badges(state, '2027-01-16').find((b) => b.id === 'five')).toMatchObject({
+    expect(badges(state).find((b) => b.id === 'five')).toMatchObject({
       value: 3,
       earned: false,
     });
@@ -113,6 +113,6 @@ describe('badges', () => {
   });
   it('are never taken back when a streak ends', () => {
     const weeks = ['2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24'].map((d) => done(d));
-    expect(earnedIds(stateOf(...weeks), '2027-06-01')).toContain('weeks-4');
+    expect(earnedIds(stateOf(...weeks))).toContain('weeks-4');
   });
 });
