@@ -4,7 +4,7 @@ import {
   Bone,
   BufferAttribute,
   BufferGeometry,
-  Color,
+  CylinderGeometry,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -40,27 +40,13 @@ export const SIDES: Side[] = ['l', 'r'];
 export const sign = (s: Side) => (s === 'l' ? 1 : -1);
 
 export interface BodyInfo {
-  bones: { name: string; head: number[]; tail: number[]; parent: string }[];
-  eyes: [number, number, number, number][];
+  bones: { name: string; head: number[]; parent: string }[];
   verts: number;
-  waist: number;
-  hem: number;
-  sleeve: number;
-  neck: number[];
-  shoe: number;
+  /** The top of the head. */
   height: number;
-  /** Head size, next to the usual. */
-  hs: number;
-  ear: number[];
 }
-export interface Look {
-  skin: number;
-  shirt: number;
-  shorts: number;
-  shoe: number;
-  hair: number;
-  bun?: boolean;
-}
+/** One plain color for everyone, like a shop dummy, so the working muscles stand out. */
+const BODY = 0xd5dbdc;
 
 /** A muscle to light up: a line through it at rest, how thick it is, and whether it faces front or back. */
 type Patch = [from: Vector3, to: Vector3, radius: number, facing: number];
@@ -87,14 +73,15 @@ export class Person {
     glow: { value: 0 },
   };
 
-  constructor(info: BodyInfo, shape: ArrayBuffer, faces: ArrayBuffer, look: Look) {
+  constructor(info: BodyInfo, data: ArrayBuffer) {
     const n = info.verts;
     let at = 0;
     const next = (bytes: number) => (at += bytes) - bytes;
-    const position = Float32Array.from(new Int16Array(shape, next(n * 6), n * 3), (x) => x / 16000);
-    const normal = Float32Array.from(new Int8Array(shape, next(n * 3), n * 3), (x) => x / 127);
-    const joints = new Uint8Array(shape, next(n * 4), n * 4);
-    const weights = new Uint8Array(shape, next(n * 4), n * 4);
+    const position = Float32Array.from(new Int16Array(data, next(n * 6), n * 3), (x) => x / 16000);
+    const normal = Float32Array.from(new Int8Array(data, next(n * 3), n * 3), (x) => x / 127);
+    const joints = new Uint8Array(data, next(n * 4), n * 4);
+    const weights = new Uint8Array(data, next(n * 4), n * 4);
+    const faces = new Uint16Array(data.slice(at));
 
     const list = info.bones.map((b) => {
       const bone = new Bone();
@@ -116,55 +103,21 @@ export class Person {
     geometry.setAttribute('normal', new BufferAttribute(normal, 3));
     geometry.setAttribute('skinIndex', new Uint8BufferAttribute(joints, 4));
     geometry.setAttribute('skinWeight', new Uint8BufferAttribute(weights, 4, true));
-    geometry.setIndex(new BufferAttribute(new Uint16Array(faces), 1));
-    geometry.setAttribute('zone', new BufferAttribute(this.zones(position, joints, weights), 4));
+    geometry.setIndex(new BufferAttribute(faces, 1));
 
-    this.mesh = new SkinnedMesh(geometry, this.paint(info, look));
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh = new SkinnedMesh(geometry, this.paint());
+    // Shadows falling on the body itself look like marks on it, so it only casts them.
+    this.mesh.castShadow = true;
     this.mesh.frustumCulled = false;
     this.mesh.add(this.bones.Root!);
     this.mesh.bind(new Skeleton(list));
-    this.addHead(info, look);
+    this.addHead(info.height);
     this.patches = this.findMuscles();
   }
 
-  /** How far down the arm and thigh each point is, and whether it's on an arm or the head. For the clothes. */
-  private zones(position: Float32Array, joints: Uint8Array, weights: Uint8Array) {
-    const isArm = this.names.map((n) => /arm|hand|index|middle|ring|pinky|thumb/.test(n));
-    const isHead = this.names.map((n) => n === 'head');
-    const along = (i: number, from: Vector3, to: Vector3) => {
-      const line = to.clone().sub(from);
-      return (
-        v(position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!)
-          .sub(from)
-          .dot(line) / line.lengthSq()
-      );
-    };
-    const zone = new Float32Array((position.length / 3) * 4);
-    for (let i = 0; i < position.length / 3; i++) {
-      const s = position[i * 3]! > 0 ? 'l' : 'r';
-      zone[i * 4] = along(i, this.rest[`upperarm_${s}`]!, this.rest[`lowerarm_${s}`]!);
-      zone[i * 4 + 1] = along(i, this.rest[`thigh_${s}`]!, this.rest[`calf_${s}`]!);
-      for (let k = i * 4; k < i * 4 + 4; k++) {
-        if (isArm[joints[k]!]) zone[i * 4 + 2]! += weights[k]! / 255;
-        if (isHead[joints[k]!]) zone[i * 4 + 3]! += weights[k]! / 255;
-      }
-    }
-    return zone;
-  }
-
-  /** Skin, clothes, hair and working muscles, all painted by where a point is on the body at rest. */
-  private paint(info: BodyInfo, look: Look) {
-    const material = new MeshStandardMaterial({ roughness: 0.82 });
-    const color = (hex: number) => {
-      const c = new Color(hex);
-      return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
-    };
-    const f = (x: number) => x.toFixed(4);
-    const head = this.rest.head!;
-    const [ex, ey, ez] = info.eyes[0]![0] > 0 ? info.eyes[0]! : info.eyes[1]!;
-    const [, neckY, neckZ] = info.neck as [number, number, number];
-    const hem = f(info.waist - 0.035);
+  /** Plain, except where a muscle is working. */
+  private paint() {
+    const material = new MeshStandardMaterial({ color: BODY, roughness: 0.75 });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
         mFrom: this.uniforms.from,
@@ -174,37 +127,19 @@ export class Person {
         glow: this.uniforms.glow,
       });
       shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nattribute vec4 zone;varying vec4 vZone;varying vec3 vAt;varying vec3 vOut;',
-        )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZone=zone;vAt=position;vOut=normal;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vAt;varying vec3 vOut;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;');
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
-varying vec4 vZone;varying vec3 vAt;varying vec3 vOut;
+varying vec3 vAt;varying vec3 vOut;
 uniform vec3 mFrom[${MOST_PATCHES}];uniform vec3 mTo[${MOST_PATCHES}];
 uniform float mRadius[${MOST_PATCHES}];uniform float mFacing[${MOST_PATCHES}];uniform float glow;`,
         )
         .replace(
           '#include <color_fragment>',
           `
-vec3 col=${color(look.skin)};float y=vAt.y;bool arm=vZone.z>.5;
-bool shirt=arm?vZone.x<${f(info.sleeve)}:(y>${hem}&&vZone.w<.5&&y-.55*(vAt.z-(${f(neckZ)}))+1.6*max(0.,.055-abs(vAt.x))*step(0.,vAt.z-(${f(neckZ)}))<${f(neckY + 0.012)});
-bool shorts=!arm&&y<=${hem}&&vZone.y<${f(info.hem)};
-if(shirt)col=${color(look.shirt)};if(shorts)col=${color(look.shorts)};
-if(y<${f(info.shoe + 0.012)}&&!arm)col=${color(look.shoe)};if(y<.020&&!arm)col=vec3(.86,.88,.85);
-if(vZone.w>.4){
-  vec3 h=(vAt-vec3(0.,${f(head.y)},${f(head.z)}))/${f(info.hs)};
-  float line=-.012+${look.bun ? '.118' : '.121'}*smoothstep(-.045,.085,h.z);
-  bool ear=abs(h.x)>.066&&length(vec2((h.z-(${f(info.ear[1]!)}))/.027,(h.y-(${f(info.ear[0]!)}))/.036))<1.;
-  if(h.y>line&&!ear)col=${color(look.hair)};
-  float bx=abs(vAt.x)-${f(ex + 0.003)};float by=y-${f(ey + 0.0225)}+bx*bx*9.;
-  if(abs(bx)<.0175&&abs(by)<.0036*(1.-.35*bx/.0175)&&vAt.z>${f(ez - 0.02)})col=mix(col,${color(look.hair)},.85);
-  float mx=abs(vAt.x);float my=y-${f(ey - 0.0665)};
-  if(mx<.021&&abs(my-mx*mx*4.)<.0042*(1.-mx/.026)&&vAt.z>${f(ez)})col=mix(col,vec3(.55,.2,.17),.55);
-}
 float lit=0.;
 for(int i=0;i<${MOST_PATCHES};i++){
   if(mRadius[i]<=0.)continue;
@@ -214,36 +149,38 @@ for(int i=0;i<${MOST_PATCHES};i++){
   float k=1.-smoothstep(r*.72,r,length(p-a-d*t));
   lit=max(lit,k*(mFacing[i]==0.?1.:smoothstep(-.05,.3,vOut.z*mFacing[i])));
 }
-diffuseColor.rgb=mix(col,vec3(.80,.10,.07),lit*glow);`,
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
         );
     };
     return material;
   }
 
-  private addHead(info: BodyInfo, look: Look) {
-    const head = this.bones.head!;
-    for (const [x, y, z, r] of info.eyes) {
-      const white = new Mesh(
-        new SphereGeometry(r * 0.98, 16, 12),
-        new MeshStandardMaterial({ color: 0xf4f1ec, roughness: 0.35 }),
-      );
-      white.position.set(x, y, z).sub(this.rest.head!);
-      const pupil = new Mesh(
-        new SphereGeometry(r * 0.52, 12, 10),
-        new MeshStandardMaterial({ color: 0x2b1c14, roughness: 0.3 }),
-      );
-      pupil.position.z = r * 0.56;
-      white.add(pupil);
-      head.add(white);
+  /** A smooth egg, a little narrower at the chin. */
+  private addHead(top: number) {
+    const egg = new SphereGeometry(1, 48, 36);
+    const points = egg.getAttribute('position');
+    const normals = egg.getAttribute('normal');
+    for (let i = 0; i < points.count; i++) {
+      const [x, y, z] = [points.getX(i), points.getY(i), points.getZ(i)];
+      const narrow = 1 - 0.2 * Math.max(0, -y) ** 1.5;
+      points.setXYZ(i, x * 0.08 * narrow, y * 0.12, z * 0.099 * narrow);
+      const out = v(x / 0.08, y / 0.12, z / 0.099).normalize();
+      normals.setXYZ(i, out.x, out.y, out.z);
     }
-    if (!look.bun) return;
-    const bun = new Mesh(
-      new SphereGeometry(0.04 * info.hs, 24, 18),
-      new MeshStandardMaterial({ color: look.hair, roughness: 0.85 }),
-    );
-    bun.position.set(0, 0.125 * info.hs, -0.1 * info.hs);
-    bun.castShadow = true;
-    head.add(bun);
+    const head = new Mesh(egg, new MeshStandardMaterial({ color: BODY, roughness: 0.75 }));
+    const joint = this.rest.head!;
+    head.position.set(0, top - 0.12 - joint.y, 0.022);
+    this.bones.head!.add(head);
+    const neck = new Mesh(new CylinderGeometry(0.044, 0.044, 0.12, 28), head.material);
+    const base = this.rest.neck_01!;
+    neck.position
+      .copy(joint)
+      .sub(base)
+      .multiplyScalar(0.7)
+      .add(v(0, 0, 0.012));
+    neck.quaternion.setFromUnitVectors(Y, joint.clone().sub(base).normalize());
+    this.bones.neck_01!.add(neck);
+    head.castShadow = neck.castShadow = true;
   }
 
   private findMuscles(): Record<Muscle, Patch[]> {
@@ -258,12 +195,12 @@ diffuseColor.rgb=mix(col,vec3(.80,.10,.07),lit*glow);`,
     return {
       quads: [[on(H, K, 0.12, 0, 0, 0.07), on(H, K, 0.88, 0, 0, 0.055), 0.085, 1]],
       hamstrings: [[on(H, K, 0.22, 0, 0, -0.07), on(H, K, 0.92, 0, 0, -0.05), 0.08, -1]],
-      glutes: [[v(0.085, H.y + 0.05, -0.11), v(0.1, H.y - 0.06, -0.1), 0.105, -1]],
+      glutes: [[v(0.08, H.y + 0.06, -0.11), v(0.095, H.y - 0.07, -0.11), 0.135, -1]],
       calves: [[on(K, A, 0.08, 0, 0, -0.05), on(K, A, 0.55, 0, 0, -0.045), 0.07, -1]],
       shoulders: [[on(S, E, -0.05, 0.02, 0.03, 0.02), on(S, E, 0.42, 0.03, 0, 0), 0.075, 0]],
       triceps: [[on(S, E, 0.2, 0, 0, -0.05), on(S, E, 0.85, 0, 0, -0.04), 0.055, -1]],
       biceps: [[on(S, E, 0.25, 0, 0, 0.045), on(S, E, 0.85, 0, 0, 0.04), 0.055, 1]],
-      chest: [[v(0.035, S.y - 0.085, 0.1), v(0.14, S.y - 0.045, 0.06), 0.105, 1]],
+      chest: [[v(0.045, S.y - 0.1, 0.11), v(0.13, S.y - 0.075, 0.07), 0.125, 1]],
       abs: [[belly(0.03, 0.42, 0.11), belly(0.03, 0.88, 0.1), 0.085, 1]],
       upperBack: [[v(0.13, S.y - 0.1, -0.07), v(0.08, S.y - 0.31, -0.085), 0.112, -1]],
       lowerBack: [[belly(0.035, 0.85, -0.1), belly(0.04, 0.45, -0.11), 0.05, -1]],

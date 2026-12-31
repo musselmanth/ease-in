@@ -12,17 +12,12 @@ import {
 } from 'three';
 import type { Point } from '../body';
 import type { Scene } from '../scene';
-import { Person, v, type BodyInfo, type Look } from './person';
+import { Person, v, type BodyInfo } from './person';
 import { scaleOf, setPose } from './pose';
 import { Props } from './props';
 import { read } from './read';
 import { TUNE } from './tune';
 
-export type Sex = 'male' | 'female';
-const LOOKS: Record<Sex, Look> = {
-  male: { skin: 0xc98d68, shirt: 0xe9ece6, shorts: 0x25425c, shoe: 0x1d2b31, hair: 0x2a1a14 },
-  female: { skin: 0x8d5a3f, shirt: 0xe9ece6, shorts: 0x25425c, shoe: 0x1d2b31, hair: 0x1c1210, bun: true },
-};
 const LENS = 26;
 export const USUAL_VIEW = 55;
 
@@ -43,7 +38,7 @@ export class Stage {
   private room = new Room();
   private camera = new PerspectiveCamera(LENS, 1, 0.1, 30);
   private props = new Props();
-  private people: Partial<Record<Sex, Person>> = {};
+  private person: Person | null = null;
   private framing = new Map<string, Framing>();
   private size = '';
   /** Lowered on phones that can't keep up. */
@@ -53,16 +48,19 @@ export class Stage {
     const { renderer, room } = this;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
-    room.add(new HemisphereLight(0xffffff, 0x9db5aa, 1.7));
-    const sun = new DirectionalLight(0xffffff, 2);
+    room.add(new HemisphereLight(0xffffff, 0x8fa39b, 1.15));
+    const sun = new DirectionalLight(0xffffff, 2.5);
     sun.position.set(-1.6, 3.4, 2.2);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -1.7, right: 1.7, top: 2.2, bottom: -1.2, near: 0.5, far: 9 });
     sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.02;
+    sun.shadow.normalBias = 0.008;
     sun.shadow.radius = 5;
-    room.add(sun, this.props.group);
+    // Softer light from behind, so backs and shoulders keep their shape when someone turns the figure.
+    const behind = new DirectionalLight(0xffffff, 1.3);
+    behind.position.set(2.4, 2, -2.2);
+    room.add(sun, behind, this.props.group);
     // Only the shadows show, so the floor suits a light or dark screen.
     const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: 0.2 }));
     floor.rotation.x = -Math.PI / 2;
@@ -70,16 +68,16 @@ export class Stage {
     room.add(floor);
   }
 
-  async load(sex: Sex) {
-    if (this.people[sex]) return;
-    const [info, shape, faces] = await Promise.all([
-      fetch(`/body/${sex}.json`).then((r) => r.json() as Promise<BodyInfo>),
-      unzip(`/body/${sex}.bin`),
-      unzip('/body/faces.bin'),
+  async load() {
+    if (this.person) return;
+    const [info, data] = await Promise.all([
+      fetch('/body/person.json').then((r) => r.json() as Promise<BodyInfo>),
+      unzip('/body/person.bin'),
     ]);
-    const person = new Person(info, shape, faces, LOOKS[sex]);
-    this.people[sex] = person;
-    this.room.add(person.mesh);
+    // Two figures can ask at once.
+    if (this.person) return;
+    this.person = new Person(info, data);
+    this.room.add(this.person.mesh);
   }
 
   /** How much room an exercise needs, from start to end, so the camera never has to move. */
@@ -102,6 +100,12 @@ export class Stage {
         if (part.kind === 'stack') points.push([part.x + 20, 120], [part.x - 20, 120]);
         if (part.kind === 'shape' && part.paint === 'frame' && part.points.length <= 5)
           points.push(...part.points.filter(([, y]) => y > 20));
+        // Weights and handles stay in the picture too.
+        if (part.kind === 'grip' || part.kind === 'dumbbell' || part.kind === 'barbell') {
+          const [[x, y], r] = [part.at, part.kind === 'barbell' ? 42 : 26];
+          points.push([x - r, y], [x + r, y], [x, y - r]);
+        }
+        if (part.kind === 'shape' && part.paint === 'mat') points.push(...part.points);
         if (part.kind === 'bench') points.push([part.from, part.top], [part.to, part.top]);
       }
     }
@@ -116,8 +120,8 @@ export class Stage {
   }
 
   /** Draws one moment. `turn` is how far someone has turned the figure, in degrees. */
-  draw(id: string, scene: Scene, sex: Sex, p: number, effort: number, turn: number, tilt = 9) {
-    const person = this.people[sex];
+  draw(id: string, scene: Scene, p: number, effort: number, turn: number, tilt = 9) {
+    const { person } = this;
     if (!person) return;
     const [width, height] = [this.canvas.clientWidth || 390, this.canvas.clientHeight || 290];
     const aspect = width / height;
@@ -129,7 +133,6 @@ export class Stage {
       this.camera.aspect = aspect;
       this.camera.updateProjectionMatrix();
     }
-    for (const other of Object.values(this.people)) other.mesh.visible = other === person;
     const tune = TUNE[id] ?? {};
     const reading = read(scene, p);
     setPose(person, this.props, reading, tune, p);

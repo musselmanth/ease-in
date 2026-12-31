@@ -38,8 +38,13 @@ function lieOnSide(person: Person, pose: FrontPose, facing: (point: Point, forwa
   });
   const shoulder = person.at('upperarm_l').applyQuaternion(rotation);
   const forearm = person.length('lowerarm_l', 'hand_l');
-  person.arm('l', local(v(shoulder.x, 0.045, forearm * 0.97)), local(v(0, -1, -0.2)), null, () =>
-    local(X).negate(),
+  person.arm(
+    'l',
+    local(v(shoulder.x, 0.045, forearm * 0.97)),
+    local(v(0, -1, -0.2)),
+    local(Z),
+    () => local(v(0, -1, 0)),
+    0.06,
   );
   person.arm(
     'r',
@@ -66,7 +71,13 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
   if (reading.front && tune.hold === 'side') lieOnSide(person, reading.front, facing);
   else if (reading.front) {
     const { hip, knees, ankles, elbows, hands: ends, neck } = reading.front;
-    person.begin(facing(hip).sub(hipOffset));
+    const middle = facing(hip);
+    // Standing legs are nearly straight, however far apart the feet are.
+    if (gap([hip[0] - 13, hip[1]], knees[0]!) > 74) {
+      const apart = Math.abs(ankles[0]![0] - hip[0]) * s - Math.abs(person.rest.thigh_l!.x);
+      middle.y = Math.max(middle.y, facing(ankles[0]!).y + Math.sqrt((LEG * s * 0.992) ** 2 - apart ** 2));
+    }
+    person.begin(middle.sub(hipOffset));
     person.trunk(0, [0, 0, 0], 0, 0);
     const shoulderAt: Point = [0, neck[1] + 13];
     (['r', 'l'] as const).forEach((side, i) => {
@@ -88,8 +99,15 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       const elbow = facing(elbows[i]!, out1 - 4)
         .sub(person.at(`upperarm_${side}`))
         .add(v(0, -0.04, -0.03));
-      person.arm(side, wrist, elbow, null, (d) =>
-        tune.hold === 'front' ? d.clone().cross(Y) : side === 'l' ? d.clone().cross(Z) : Z.clone().cross(d),
+      person.arm(
+        side,
+        wrist,
+        elbow,
+        null,
+        (d) =>
+          tune.hold === 'front' ? d.clone().cross(Y) : side === 'l' ? d.clone().cross(Z) : Z.clone().cross(d),
+        // An empty hand stays open.
+        reading.parts.some((part) => 'at' in part && gap(part.at as Point, ends[i]!) < 30) ? 1 : 0.12,
       );
       hands.push([ends[i]!, side]);
     });
@@ -124,6 +142,26 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       part.kind === 'shape' && isWall(part) ? [Math.min(...part.points.map((q) => q[0]))] : [],
     )[0];
 
+    // Arms are only so long, so someone reaching for a wall leans in until they touch it.
+    if (wall !== undefined && near.hand[0] > wall - 40 && near.hand[0] < wall + 12) {
+      const from = person.at('upperarm_l');
+      const to = place(near.hand, (tune.hands as number) * size);
+      const arm = (person.length('upperarm_l', 'lowerarm_l') + person.length('lowerarm_l', 'hand_l')) * 0.97;
+      const reach = Math.sqrt(Math.max(0, arm ** 2 - (to.x - from.x) ** 2 - (to.y - from.y) ** 2));
+      const short = (wall - MIDDLE) * s - 0.05 - from.z - reach;
+      if (short > 0) {
+        pelvis = pelvis.clone().add(v(0, 0, short));
+        // The hips drop if that takes a foot off the floor.
+        for (const limb of [near, far]) {
+          const foot = place(limb.ankle);
+          const behind = pelvis.z + hipOffset.z - foot.z;
+          const highest = foot.y + Math.sqrt(Math.max(0, (LEG * s * 0.985) ** 2 - behind ** 2));
+          pelvis.y = Math.min(pelvis.y, highest - hipOffset.y);
+        }
+        hang(pelvis);
+      }
+    }
+
     for (const side of SIDES) {
       const limb = side === 'r' || tune.same ? near : far;
       const x = sign(side);
@@ -145,6 +183,11 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
       if (!tune.fixed && !tune.anchor) wrist.add(shift);
       if (tune.anchor === 'hands') wrist.y -= 0.085 * size;
       wrist.z += at(tune.ahead, p, 0);
+      if (tune.nudge) wrist.add(v(0, tune.nudge[1], tune.nudge[0]));
+      const onCounter = !!tune.beside && side === 'l';
+      if (onCounter) wrist.setX(0.35).setY(wrist.y + 0.02);
+      if (tune.grab && limb.ankle[1] < 285)
+        wrist.lerp(person.at(`foot_${side}`).add(v(x * 0.04, 0.05, 0.02)), clamp(p * 1.4 - 0.4));
       const onWall = wall !== undefined && limb.hand[0] > wall - 40 && limb.hand[0] < wall + 12;
       if (onWall) wrist.z = Math.min(wrist.z, (wall - MIDDLE) * s - 0.05);
       const reach = place(limb.hand).sub(place(limb.shoulder));
@@ -167,7 +210,19 @@ export function setPose(person: Person, props: Props, reading: Reading, tune: Tu
           () => v(-x * 0.75, 0.05, 0.35).applyQuaternion(chest),
           0.34,
         );
-      else if (hold === 'flat' || onWall) {
+      else if (hold === 'w') {
+        // Face down, elbows bent beside the ribs and hands beside the head, all lifting together.
+        const from = person.at(`upperarm_${side}`);
+        const up = mix(-0.05, 0.1, clamp(p));
+        person.arm(
+          side,
+          from.add(v(x * 0.13, up, 0.13)),
+          v(x, up * 2, -0.9),
+          Z.clone(),
+          () => v(0, -1, 0),
+          0.06,
+        );
+      } else if (hold === 'flat' || onWall || onCounter) {
         // On a wall the fingers point up, and on the floor they point ahead.
         person.arm(
           side,
@@ -303,7 +358,13 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
         return props.dumbbell(palm[side], grip[side]);
       }
       case 'barbell':
-        return props.barbell(near(part.at).length && !tune.fixed ? between : place(part.at).add(shift));
+        return props.barbell(
+          near(part.at).length && !tune.fixed
+            ? between
+            : place(part.at)
+                .add(shift)
+                .add(v(0, tune.nudge?.[1] ?? 0, tune.nudge?.[0] ?? 0)),
+        );
       case 'rack':
         for (const side of [-0.55, 0.55]) {
           for (const z of tune.halfRack ? [part.from] : [part.from, part.to])
@@ -358,7 +419,8 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
         for (let i = 1; i < part.points.length; i++) {
           const [a, b] = [part.points[i - 1]!, part.points[i]!];
           if (part.paint === 'pad-line') {
-            if (front) props.bar(where(a), where(b), 0.05, paint);
+            // A backrest seen from the front goes behind the person, not through them.
+            if (front) props.bar(where(a).setZ(-0.2), where(b).setZ(-0.2), 0.05, paint);
             else props.cushion(place(a), place(b), 0.3, 15 * s);
             continue;
           }
@@ -404,6 +466,10 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
           (Math.max(...ys) + Math.min(...ys)) / 2,
         ];
         // Pads that rest on each shoulder, or legs at each side.
+        if (tune.lap && part.paint === 'pad' && centre[1] < 214) {
+          const thigh = place(centre).setY(person.at('thigh_l').y + 0.055 + (tall * s) / 2);
+          return props.block([0.42, tall * s, wide * s], thigh, 'pad');
+        }
         const pair =
           part.paint === 'pad' && tune.shoulderPads && centre[1] < 100
             ? 0.15
@@ -415,7 +481,7 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
             props.block(
               [part.paint === 'pad' ? 0.1 : 0.06, tall * s, wide * s],
               // The pads rest right on the shoulders.
-              where(centre, x).add(v(0, part.paint === 'pad' ? -0.055 : 0, 0)),
+              part.paint === 'pad' ? resting(x, tall * s) : where(centre, x),
               paint,
             );
           return;
@@ -438,6 +504,12 @@ function setProps(person: Person, props: Props, reading: Reading, tune: Tune, sp
       }
     }
   };
+  /** On top of a shoulder. */
+  const resting = (x: number, tall: number) =>
+    person
+      .at('upperarm_l')
+      .setX(x)
+      .add(v(0, 0.035 + tall / 2, -0.01));
   /** A bell hanging from both hands, on past the wrists. */
   const below = (point: Point) => {
     const hand = reading.pose!.hand;

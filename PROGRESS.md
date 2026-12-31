@@ -104,10 +104,11 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 45** (Dec 31): a 70-year-old. Added a 4-minute guided balance practice with four new animations. It's in the library for everyone, and suggested from 65 on.
 - **Round 46** (Dec 31): someone back after seven months. Fixed the second and third workouts after a break, which went straight back to the old weights. Longer breaks now start lighter, and the first three workouts stay at two sets.
 - **Round 47** (Dec 31): the owner said to go 3D. All 72 exercises, stretches and balance moves are now 3D figures you can turn, with the flat drawings as a fallback. The body matches the sex in the profile.
+- **Round 48** (Dec 31): the owner asked for plain, muscular figures. One pale gray mannequin for everyone, with no face, hair, clothes or skin tone. Then three passes over all 72, from the front and behind: weights and machine arms no longer cover the face, hamstring lifts are seen from behind, planks have flat forearms, hands reach the wall, counter and foot they should, and nothing pokes through the body.
 
 ### 3D figures
 
-Live since round 47. A public domain (CC0) MakeHuman body, posed by joint solving and drawn with three.js. It adds about 156 kB of code and 240 kB of body data, compressed, loaded the first time a figure is shown and kept for offline use. Slow phones get a less sharp picture, then the flat drawings. Fit3D's recorded gym movements can't be used: its license bans commercial use and sharing. Not checked on a real phone yet.
+Live since round 47. A public domain (CC0) MakeHuman body, made plain and muscular by `scripts/body.py`, posed by joint solving and drawn with three.js. It adds about 156 kB of code and 170 kB of body data, compressed, loaded the first time a figure is shown and kept for offline use. Slow phones get a less sharp picture, then the flat drawings. Fit3D's recorded gym movements can't be used: its license bans commercial use and sharing. Not checked on a real phone yet.
 
 ### Ideas
 

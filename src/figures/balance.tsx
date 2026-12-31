@@ -42,7 +42,7 @@ export const sitToStand = sideScene(
         foot: 0,
         shoulder,
         hand,
-        elbow: armTo(shoulder, hand, -1),
+        elbow: armTo(shoulder, hand),
       },
       back: (
         <>
