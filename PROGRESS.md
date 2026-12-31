@@ -66,6 +66,8 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 9** (Dec 31): something breaks. A calm screen with a way to save a copy replaces the blank page.
 - **Round 10** (Dec 31): a regular lifter. "One more set" adds a bonus set that never counts against progress.
 
+- **Round 11** (Dec 31): the owner wasn't sure what the Workouts tab was for. It's now the Library, for extras, with a link from rest days. Added a tour that points at the real app (replay in Settings) and "i" buttons with short explanations in `src/ui/info.tsx`.
+
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
@@ -81,6 +83,10 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - Notification keys are made by the `Keys` object on first use. There are no secrets to set up.
 - An account made only for reminders is deleted when reminders are turned off.
 - `src/plan/reminders.ts` decides what to say. The server runs it with the same plan code as the app, right before sending.
+
+## Waiting on the owner
+
+- **Name and branding.** The owner doesn't love "Ease In" and wants a new name, new branding and a domain before finalizing. Don't change the name, mark or colors until they choose. Improvement rounds can carry on with everything else.
 
 ## Design decisions
 

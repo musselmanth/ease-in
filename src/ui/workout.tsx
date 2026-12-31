@@ -37,6 +37,7 @@ import {
   Stepper,
   whyText,
 } from './parts';
+import { Info } from './info';
 import { useSwipe } from './gestures';
 import { signal, unlockSound, useWakeLock } from './signals';
 
@@ -388,6 +389,7 @@ function ExerciseStep(props: {
       {props.partner >= 0 && (
         <p class="paired">
           Back and forth with <b>{EXERCISES[session.items[props.partner]!.exercise]!.name.toLowerCase()}</b>
+          <Info about="pairs" />
         </p>
       )}
       {weighted && (
@@ -407,13 +409,11 @@ function ExerciseStep(props: {
           {platesFor(item.weight, units).length ? (
             <>
               On each side: <b>{platesFor(item.weight, units).join(' + ')}</b>
+              <Info about="bar" />
             </>
           ) : (
             'Just the empty bar'
           )}
-          <small>
-            Counting the bar as {units === 'kg' ? '20 kg' : '45 lb'}. Some are lighter, so check yours.
-          </small>
         </p>
       )}
       {lastTime && (
@@ -534,7 +534,10 @@ function ExerciseStep(props: {
 
         {finished ? (
           <fieldset class="feel">
-            <legend>{weighted ? 'How many more reps could you have done?' : 'How did that feel?'}</legend>
+            <legend>
+              {weighted ? 'How many more reps could you have done?' : 'How did that feel?'}
+              <Info about="effort" />
+            </legend>
             {FEEL.map((option) => (
               <button
                 key={option.value}

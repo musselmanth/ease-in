@@ -21,6 +21,7 @@ python3 scripts/walk/first_week.py
 | `beginner.py`      | From the first tap to the first set, in the dark theme          |
 | `accessibility.py` | An automatic accessibility check of every screen in both themes |
 | `coming_back.py`   | Opening the app after a month away                              |
+| `tour.py`          | The whole tour on two screen sizes, checking nothing is covered |
 | `large_text.py`    | Every screen at twice the usual text size                       |
 | `devices.py`       | Saving, signing in, merging, scanning a code and deleting       |
 | `reminders.py`     | Reminder settings, showing a push, and moving a workout from it |

@@ -6,7 +6,7 @@ import { fits } from '../plan/program';
 import { minutesOf, placeOf, unitsOf } from '../plan/progress';
 import { STYLES, styleFor } from '../plan/styles';
 import type { Profile } from '../plan/types';
-import { backup, record, restore, setSettings, showToast, useApp } from '../store';
+import { backup, record, restore, setSettings, setTour, showToast, useApp } from '../store';
 import { eraseAll, SavedPlan } from './account';
 import { Reminders } from './reminders';
 import { MenuItem, Segments, Sheet } from './parts';
@@ -82,6 +82,14 @@ export function SettingsScreen({ open }: { open?: Page }) {
           label="Your workouts"
           hint="See and change every exercise"
           onClick={() => (location.hash = '#/routine')}
+        />
+      </ul>
+      <h2>Help</h2>
+      <ul class="menu" data-tour="replay">
+        <MenuItem
+          label="Take the tour"
+          hint="A quick look at what everything is for"
+          onClick={() => setTour(0)}
         />
       </ul>
       <h2>You and this phone</h2>

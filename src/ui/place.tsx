@@ -43,7 +43,10 @@ function PlaceSheet(props: { usual: Place; now: Place; today: Day; onClose: () =
   };
   return (
     <Sheet title="Where are you working out?" onClose={props.onClose}>
-      <p>The plan swaps in exercises for the same muscles. Your weights and progress are kept for later.</p>
+      <p>
+        You'll get exercises for the same muscles that you can do there. Your usual workouts come back after,
+        with your weights where you left them.
+      </p>
       <Choice
         legend="What's there?"
         value={place}

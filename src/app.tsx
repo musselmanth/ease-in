@@ -20,12 +20,14 @@ const BuildScreen = lazy(() => library().then((m) => ({ default: m.BuildScreen }
 const CalendarScreen = lazy(() => import('./ui/calendar').then((m) => ({ default: m.CalendarScreen })));
 const ProgressScreen = lazy(() => import('./ui/progress').then((m) => ({ default: m.ProgressScreen })));
 const JoinScreen = lazy(() => import('./ui/account').then((m) => ({ default: m.JoinScreen })));
+const Tour = lazy(() => import('./ui/tour'));
 const SettingsScreen = lazy(() => import('./ui/settings').then((m) => ({ default: m.SettingsScreen })));
 
 const TABS = [
   { route: '', label: 'Today', icon: 'today' },
   { route: 'calendar', label: 'Calendar', icon: 'calendar' },
-  { route: 'workouts', label: 'Workouts', icon: 'workouts' },
+  // The route keeps its first name, so older links still work.
+  { route: 'workouts', label: 'Library', icon: 'library' },
   { route: 'progress', label: 'Progress', icon: 'progress' },
   { route: 'settings', label: 'Settings', icon: 'settings' },
 ] as const;
@@ -53,7 +55,7 @@ export const App = () => (
 );
 
 function Screens() {
-  const { state, session, timer, saved } = useApp();
+  const { state, session, timer, saved, tour } = useApp();
   const route = useRoute();
 
   if (route.startsWith('join/')) return <JoinScreen link={route.slice(5)} />;
@@ -111,6 +113,11 @@ function Screens() {
           </a>
         ))}
       </nav>
+      {tour !== null && (
+        <Suspense fallback={null}>
+          <Tour />
+        </Suspense>
+      )}
     </>
   );
 }

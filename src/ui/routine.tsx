@@ -26,8 +26,8 @@ export function RoutineScreen() {
 
   return (
     <main class="routine">
-      <a class="back" href="#/workouts">
-        Back to workouts
+      <a class="back" href="#/settings">
+        Back to settings
       </a>
       <h1>Your workouts</h1>
       <Segments

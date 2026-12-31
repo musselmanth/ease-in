@@ -5,6 +5,7 @@ with sync_playwright() as p:
     g.get_by_role('button').first.click(); g.wait_for_selector('form')
     g.get_by_label('Age').fill('35'); g.get_by_label('Weight in').first.fill('200'); seg(g,'Male'); shot(g,'s1')
     for t in ['Continue','Continue','Continue','Make my plan']: btn(g,t)
+    g.wait_for_selector('.tour-card'); btn(g,'Skip')
     g.wait_for_timeout(500); shot(g,'plan',False)
     def workout(d,extra=0,snap=None):
         day(g,d); 

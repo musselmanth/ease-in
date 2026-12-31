@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { localDay } from '../plan/dates';
-import { record, showToast } from '../store';
+import { record, setTour, showToast } from '../store';
 import {
   AboutFields,
   aboutProblem,
@@ -46,7 +46,8 @@ export function SetupScreen() {
       record({ type: 'profile', day: localDay(), profile: toProfile(draft) });
       location.hash = '#/';
       scrollTo(0, 0);
-      showToast('Your plan is ready', 'You just did the hard part: starting.', true);
+      showToast('Your plan is ready', 'Here is a quick look around.', true);
+      setTour(0);
     }
   };
 

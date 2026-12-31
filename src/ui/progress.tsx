@@ -9,6 +9,7 @@ import { asHeavyAs, badges, streak, totalLifted, type BadgeState } from '../plan
 import type { Day } from '../plan/types';
 import { toPounds } from '../plan/units';
 import { latest, useApp } from '../store';
+import { Info, Titled } from './info';
 import { Plate } from './celebrate';
 import { formatWeight, Sheet } from './parts';
 
@@ -75,7 +76,7 @@ export function ProgressScreen() {
   return (
     <>
       <h1>Progress</h1>
-      <dl class="stats">
+      <dl class="stats" data-tour="progress">
         <div>
           <dt>Workouts this week</dt>
           <dd>
@@ -89,7 +90,10 @@ export function ProgressScreen() {
           </dd>
         </div>
         <div>
-          <dt>{weeks ? `${weeks === 1 ? 'Week' : 'Weeks'} in a row` : 'Workouts in all'}</dt>
+          <dt>
+            {weeks ? `${weeks === 1 ? 'Week' : 'Weeks'} in a row` : 'Workouts in all'}
+            {weeks > 0 && <Info about="streak" />}
+          </dt>
           <dd>{weeks || state.done.length}</dd>
         </div>
       </dl>
@@ -106,11 +110,10 @@ export function ProgressScreen() {
 
       <Shelf all={all} />
 
-      <h2>Muscles this week</h2>
-      <p class="muted">
-        Hard sets for each muscle. Solid is done and pale is still planned. More than about 10 has less and
-        less payoff.
-      </p>
+      <Titled about="muscles">
+        <h2>Muscles this week</h2>
+      </Titled>
+      <p class="muted">Hard sets for each muscle. Solid is done and pale is still planned.</p>
       <ul class="bars">
         {muscles.map((m) => {
           const [a, b] = [done[m], coming[m]];
@@ -127,7 +130,9 @@ export function ProgressScreen() {
         })}
       </ul>
 
-      <h2>Getting stronger</h2>
+      <Titled about="stronger">
+        <h2>Getting stronger</h2>
+      </Titled>
       {exercises.length === 0 ? (
         <p class="muted">Finish a workout, and every exercise shows up here with how far you've come.</p>
       ) : (
@@ -176,7 +181,9 @@ function Shelf({ all }: { all: BadgeState[] }) {
   const list = showAll ? [...earned, ...next] : [...earned.slice(-5), ...next].slice(0, 6);
   return (
     <section>
-      <h2>Badges</h2>
+      <Titled about="badges">
+        <h2>Badges</h2>
+      </Titled>
       <p class="muted">
         {earned.length ? `${earned.length} of ${all.length} earned.` : 'Your first one is one workout away.'}
       </p>

@@ -9,9 +9,10 @@ import { cardioFor, placeOn, unitsOf, workoutMinutes, workoutTargets, type Targe
 import type { Profile } from '../plan/types';
 import { fromPounds } from '../plan/units';
 import { streak, weekSummary } from '../plan/rewards';
-import { record, setSettings, useApp } from '../store';
+import { record, setSettings, setTour, useApp } from '../store';
 import { ActivityToday, LogActivity, startStretch } from './activity';
 import { ChangePlans, endBreak, inText } from './change-plans';
+import { Info } from './info';
 import { InstallCard } from './install';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
 import { PlacePicker } from './place';
@@ -80,48 +81,50 @@ export function TodayScreen() {
         </section>
       ) : (
         <>
-          <Heading
-            now={now}
-            minutes={minutes}
-            profile={profile}
-            back={now.pausedFrom && inText(addDays(state.pauses.get(now.pausedFrom)!, 1), today)}
-          />
-          {message && (
-            <p class="moved" role="status">
-              {message}
-            </p>
-          )}
-          {note && (
-            <div class="coach">
-              <p>{note.text}</p>
-              {note.offer && (
-                <button
-                  class="text"
-                  onClick={() => startSession(now.workout!, now.phase, state, today, note.offer)}
-                >
-                  {note.offer === 'light' ? 'Go lighter today' : 'Start the short version'}
-                </button>
-              )}
-            </div>
-          )}
-          {activity && now.status === 'planned' && (
-            <ActivityToday activity={activity} onLog={() => setLogging(true)} />
-          )}
-          <Actions
-            now={now}
-            today={today}
-            onStart={start}
-            onChange={() => setChanging(true)}
-            onUndo={() => {
-              record({ type: 'skip', day: today, skipped: false });
-              setMessage('');
-            }}
-          />
-          {lifted && (
-            <button class="button quiet" onClick={() => startStretch(today, true)}>
-              Stretch for 4 minutes
-            </button>
-          )}
+          <div data-tour="today">
+            <Heading
+              now={now}
+              minutes={minutes}
+              profile={profile}
+              back={now.pausedFrom && inText(addDays(state.pauses.get(now.pausedFrom)!, 1), today)}
+            />
+            {message && (
+              <p class="moved" role="status">
+                {message}
+              </p>
+            )}
+            {note && (
+              <div class="coach">
+                <p>{note.text}</p>
+                {note.offer && (
+                  <button
+                    class="text"
+                    onClick={() => startSession(now.workout!, now.phase, state, today, note.offer)}
+                  >
+                    {note.offer === 'light' ? 'Go lighter today' : 'Start the short version'}
+                  </button>
+                )}
+              </div>
+            )}
+            {activity && now.status === 'planned' && (
+              <ActivityToday activity={activity} onLog={() => setLogging(true)} />
+            )}
+            <Actions
+              now={now}
+              today={today}
+              onStart={start}
+              onChange={() => setChanging(true)}
+              onUndo={() => {
+                record({ type: 'skip', day: today, skipped: false });
+                setMessage('');
+              }}
+            />
+            {lifted && (
+              <button class="button quiet" onClick={() => startStretch(today, true)}>
+                Stretch for 4 minutes
+              </button>
+            )}
+          </div>
         </>
       )}
 
@@ -137,6 +140,14 @@ export function TodayScreen() {
         </section>
       )}
 
+      {!liftToday && !session && now.status !== 'paused' && (
+        <a class="extra-link" href="#/workouts">
+          <span>
+            Want to do something extra?
+            <small>Pick a short workout or a circuit from the library. Your plan stays the same.</small>
+          </span>
+        </a>
+      )}
       <InstallCard />
       <Offer />
       {now.status !== 'paused' && <HeartRow onAdd={() => setLogging(true)} />}
@@ -244,13 +255,13 @@ function Actions(props: {
         <button class="button" onClick={onStart}>
           Start workout
         </button>
-        <button class="button quiet" onClick={onChange}>
+        <button class="button quiet" data-tour="change" onClick={onChange}>
           Change plans
         </button>
       </div>
     );
   return (
-    <button class="text" onClick={onChange}>
+    <button class="text" data-tour="change" onClick={onChange}>
       Change plans
     </button>
   );
@@ -287,7 +298,23 @@ function Recap() {
 /** One gentle suggestion at a time, once it's worth something, and never again after an answer. */
 function Offer() {
   const { state, settings, account, session } = useApp();
-  if (session || !state.done.length) return null;
+  if (session) return null;
+  if (!settings.toured)
+    return (
+      <aside class="offer">
+        <b>Take a quick look around</b>
+        <p>A short tour of what everything is for. You can replay it from Settings.</p>
+        <div class="row">
+          <button class="button small" onClick={() => setTour(0)}>
+            Show me
+          </button>
+          <button class="text" onClick={() => setSettings({ ...settings, toured: true })}>
+            Not now
+          </button>
+        </div>
+      </aside>
+    );
+  if (!state.done.length) return null;
   const canNotify = 'Notification' in window && Notification.permission === 'default';
   const offer =
     !settings.askedNotify && canNotify
@@ -326,41 +353,21 @@ function Offer() {
 /** This week's heart minutes, and the way to add more. */
 function HeartRow({ onAdd }: { onAdd: () => void }) {
   const { state, today } = useApp();
-  const [explaining, setExplaining] = useState(false);
   const goal = heartGoal(state, today);
   const done = weekHeartMinutes(state, today);
   return (
     <section class="heart">
-      <button class="heart-text" onClick={() => setExplaining(true)}>
+      <div class="heart-text">
         <b>
           {done} of {goal}
         </b>{' '}
         heart minutes{done >= goal ? '. Goal reached!' : ' this week'}
-      </button>
+        <Info about="heart" />
+      </div>
       <button class="button quiet small" onClick={onAdd}>
         Add activity
       </button>
       <progress value={Math.min(done, goal)} max={goal} aria-label="Heart minutes this week" />
-      {explaining && (
-        <Sheet title="Heart minutes" onClose={() => setExplaining(false)}>
-          <p>
-            Lifting builds muscle. Heart minutes keep your heart and lungs in shape. Anything that gets you
-            breathing harder counts: a brisk walk, a bike ride, a class, or the cardio after a workout.
-          </p>
-          <ul>
-            <li>
-              <b>Moderate:</b> you can talk but not sing. Each minute counts once.
-            </li>
-            <li>
-              <b>Hard:</b> you can only say a few words. Each minute counts twice.
-            </li>
-          </ul>
-          <p>
-            Health guidelines suggest 150 a week. Yours starts at 60 and builds as you go, so your body has
-            time to get used to it. After time away, it eases off.
-          </p>
-        </Sheet>
-      )}
     </section>
   );
 }

@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { cardioPlan, cardioSteps } from '../plan/cardio';
-import { stageCount, phaseAfter, planCount } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import {
   CIRCUITS,
@@ -14,11 +13,11 @@ import {
 } from '../plan/library';
 import { similar } from '../plan/program';
 import { placeOn, targetsFor, type Target } from '../plan/progress';
-import { rotationFor, workoutName } from '../plan/styles';
 import { record, setTimer, showToast, useApp } from '../store';
 import { startCardio, startStretch } from './activity';
 import { GearIcon, HowTo, MenuItem, Sheet, Stepper } from './parts';
 import { ExerciseList } from './exercise-list';
+import { Titled } from './info';
 import { PlacePicker } from './place';
 import { unlockSound } from './signals';
 import { TargetList } from './today';
@@ -31,7 +30,6 @@ export function WorkoutsScreen() {
   const [circuit, setCircuit] = useState<Circuit | null>(null);
   const [looking, setLooking] = useState<Target | null>(null);
   const { place } = placeOn(state, today);
-  const phase = phaseAfter(stageCount(state, planCount(state)));
   const cardio = cardioPlan(state, today, 'cardio');
   const busy = session || timer;
   const start = () => {
@@ -45,52 +43,18 @@ export function WorkoutsScreen() {
   };
   return (
     <>
-      <h1>Workouts</h1>
+      <div data-tour="library">
+        <Titled about="library">
+          <h1>Library</h1>
+        </Titled>
+        <p>
+          Extras for when you want something different. Your planned workouts are on <a href="#/">Today</a>,
+          and nothing here changes them.
+        </p>
+      </div>
       <PlacePicker />
 
-      <h2>Your plan</h2>
-      <ul class="menu">
-        <MenuItem
-          label="See and change your plan"
-          hint={rotationFor(state.profile!, phase).map(workoutName).join(', ')}
-          onClick={() => (location.hash = '#/routine')}
-        />
-      </ul>
-
-      <h2>Your own workouts</h2>
-      {state.templates.size > 0 && (
-        <ul class="menu">
-          {[...state.templates].map(([id, t]) => {
-            const targets = targetsFor(
-              customSlots(t.items, (e) => similar(e, place)),
-              state,
-              today,
-            );
-            return (
-              <MenuItem
-                key={id}
-                label={t.name}
-                hint={targets.map((x) => x.exercise.name).join(', ')}
-                value={`${libraryMinutes(targets)} min`}
-                onClick={() => setOpen({ name: t.name, about: 'You made this one.', targets })}
-              />
-            );
-          })}
-        </ul>
-      )}
-      <div class="row">
-        <a class="button quiet" href="#/build">
-          Make a workout
-        </a>
-        {state.templates.size > 0 && (
-          <a class="back" href="#/build/edit">
-            Edit yours
-          </a>
-        )}
-      </div>
-
-      <h2>Do something else</h2>
-      <p class="muted">These count toward your progress, and your plan stays where it is.</p>
+      <h2>Extra workouts</h2>
       <ul class="menu">
         {LIBRARY.map((item) => {
           const targets = libraryTargets(item, state, today);
@@ -108,8 +72,9 @@ export function WorkoutsScreen() {
         })}
       </ul>
 
-      <h2>Circuits</h2>
-      <p class="muted">Follow the timer from move to move. Good for your heart when you're short on time.</p>
+      <Titled about="circuits">
+        <h2>Circuits</h2>
+      </Titled>
       <ul class="menu">
         {CIRCUITS.filter((c) => c.needs === 'none' || place !== 'none').map((c) => (
           <MenuItem
@@ -146,6 +111,40 @@ export function WorkoutsScreen() {
           onClick={() => start() && startStretch(today, true)}
         />
       </ul>
+
+      <Titled about="own">
+        <h2>Your own workouts</h2>
+      </Titled>
+      {state.templates.size > 0 && (
+        <ul class="menu">
+          {[...state.templates].map(([id, t]) => {
+            const targets = targetsFor(
+              customSlots(t.items, (e) => similar(e, place)),
+              state,
+              today,
+            );
+            return (
+              <MenuItem
+                key={id}
+                label={t.name}
+                hint={targets.map((x) => x.exercise.name).join(', ')}
+                value={`${libraryMinutes(targets)} min`}
+                onClick={() => setOpen({ name: t.name, about: 'You made this one.', targets })}
+              />
+            );
+          })}
+        </ul>
+      )}
+      <div class="row">
+        <a class="button quiet" href="#/build">
+          Make a workout
+        </a>
+        {state.templates.size > 0 && (
+          <a class="back" href="#/build/edit">
+            Edit yours
+          </a>
+        )}
+      </div>
 
       <h2>Every exercise</h2>
       <p class="muted">All {Object.keys(EXERCISES).length}, with animations and step-by-step instructions.</p>
@@ -225,7 +224,7 @@ export function ExercisesScreen() {
   return (
     <main class="arrive">
       <a class="back" href="#/workouts">
-        Back to workouts
+        Back to library
       </a>
       <h1>Every exercise</h1>
       <ExerciseList onPick={setOpen} />
@@ -250,7 +249,7 @@ export function BuildScreen({ id }: { id?: string }) {
     return (
       <main>
         <a class="back" href="#/workouts">
-          Back to workouts
+          Back to library
         </a>
         <h1>Edit yours</h1>
         <ul class="menu">
@@ -275,7 +274,7 @@ export function BuildScreen({ id }: { id?: string }) {
   return (
     <main class="build">
       <a class="back" href="#/workouts">
-        Back to workouts
+        Back to library
       </a>
       <h1>{saved ? 'Edit workout' : 'Make a workout'}</h1>
       <label class="field">

@@ -95,6 +95,8 @@ export interface Settings {
   /** Already offered reminders, or a saved plan. */
   askedNotify?: boolean;
   askedSave?: boolean;
+  /** Has started or turned down the tour. */
+  toured?: boolean;
   /** No notification when a rest ends. */
   quietRest?: boolean;
 }
@@ -117,6 +119,8 @@ interface Snapshot {
   /** False when the browser refused to save. */
   saved: boolean;
   account: SavedAccount | null;
+  /** Which stop of the app tour is showing, or null. */
+  tour: number | null;
   toast: ToastMessage | null;
   /** Badges earned by the latest workout, for the finish screen. */
   freshBadges: Badge[];
@@ -150,6 +154,7 @@ let snapshot: Snapshot = {
   today: localDay(),
   saved: true,
   account: load<SavedAccount | null>(ACCOUNT_KEY, null),
+  tour: null,
   toast: null,
   freshBadges: [],
 };
@@ -299,6 +304,12 @@ export function setTimer(timer: Timer | null) {
 
 export function setSettings(settings: Settings) {
   update({ saved: save(SETTINGS_KEY, settings), settings });
+}
+
+/** Shows a stop of the tour. Starting it counts as having seen it. */
+export function setTour(tour: number | null) {
+  update({ tour });
+  if (!snapshot.settings.toured) setSettings({ ...snapshot.settings, toured: true });
 }
 
 export function eraseEverything() {
