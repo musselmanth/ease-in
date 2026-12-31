@@ -3,7 +3,7 @@ import { ACTIVITIES, ACTIVITY_LIST, activityName, EFFORTS } from '../plan/activi
 import { cardioPlan, cardioSteps, type CardioPlan } from '../plan/cardio';
 import { BALANCE_NAME, balanceSteps, stretchSteps } from '../plan/stretches';
 import type { ActivityId, Day, Effort } from '../plan/types';
-import { record, setTimer, useApp } from '../store';
+import { latest, record, setTimer, showToast, useApp, type Timer } from '../store';
 import { Segments, Sheet, Stepper } from './parts';
 import { unlockSound } from './signals';
 
@@ -60,9 +60,19 @@ export function LogActivity(props: {
   );
 }
 
+/** Opens a guided timer. One that's paused comes first, so starting another never loses it. */
+function begin(timer: Timer) {
+  const open = latest().timer;
+  if (!open) {
+    unlockSound();
+    setTimer(timer);
+  } else if (open.title !== timer.title || open.day !== timer.day)
+    showToast('Finish this one first', 'Or leave it, and then start the other.');
+  location.hash = '#/timer';
+}
+
 export function startCardio(plan: CardioPlan, activity: ActivityId, title: string, day: Day) {
-  unlockSound();
-  setTimer({
+  begin({
     day,
     activity,
     title,
@@ -72,12 +82,10 @@ export function startCardio(plan: CardioPlan, activity: ActivityId, title: strin
     elapsed: 0,
     runningSince: Date.now(),
   });
-  location.hash = '#/timer';
 }
 
 export function startBalance(day: Day) {
-  unlockSound();
-  setTimer({
+  begin({
     day,
     activity: 'stretch',
     title: 'Balance practice',
@@ -86,12 +94,10 @@ export function startBalance(day: Day) {
     effort: 0,
     elapsed: 0,
   });
-  location.hash = '#/timer';
 }
 
 export function startStretch(day: Day, short = false) {
-  unlockSound();
-  setTimer({
+  begin({
     day,
     activity: 'stretch',
     title: 'Stretching',
@@ -99,13 +105,20 @@ export function startStretch(day: Day, short = false) {
     effort: 0,
     elapsed: 0,
   });
-  location.hash = '#/timer';
 }
 
 /** What to do on a day with something other than lifting. */
 export function ActivityToday({ activity, onLog }: { activity: ActivityId; onLog: () => void }) {
-  const { state, today } = useApp();
+  const { state, timer, today } = useApp();
   const name = activityName(activity, state.profile);
+  if (timer)
+    return (
+      <div class="actions">
+        <a class="button" href="#/timer">
+          Continue {timer.title.toLowerCase()}
+        </a>
+      </div>
+    );
   if (activity === 'stretch')
     return (
       <div class="actions">

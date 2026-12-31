@@ -36,7 +36,10 @@ export function TimerScreen({ timer }: { timer: Timer }) {
 
   const lastIndex = useRef(index);
   useEffect(() => {
-    if (index > lastIndex.current) signal(step.effort === 'hard' ? 'strong' : 'soft');
+    // The end of a stretch is the one to feel, since the phone is often on the floor.
+    const last = timer.steps[lastIndex.current]!;
+    const held = last.stretch && last.label !== 'Switch sides';
+    if (index > lastIndex.current) signal(step.effort === 'hard' || held ? 'strong' : 'soft');
     lastIndex.current = index;
   }, [index]);
   useEffect(() => {
@@ -49,9 +52,17 @@ export function TimerScreen({ timer }: { timer: Timer }) {
   }, [waiting, running]);
 
   const jump = (seconds: number) => {
-    const holds = timerAt(timer.steps, seconds).waiting;
+    const { index: to, waiting: holds } = timerAt(timer.steps, seconds);
+    // They skipped here, so there's nothing to announce.
+    lastIndex.current = to;
     setTimer({ ...timer, elapsed: seconds, runningSince: running && !holds ? Date.now() : undefined });
     setNow(Date.now());
+  };
+  /** Stops the clock and keeps the place. A move or stretch cut short starts over. */
+  const pause = () => {
+    const whole = !waiting && (step.stretch || step.exercise);
+    setTimer({ ...timer, elapsed: whole ? before : elapsed, runningSince: undefined });
+    location.hash = '#/';
   };
   const leave = (save: boolean) => {
     location.hash = '#/';
@@ -181,16 +192,16 @@ export function TimerScreen({ timer }: { timer: Timer }) {
       {leaving && (
         <Sheet title={`Leave ${timer.title.toLowerCase()}?`} onClose={() => setLeaving(false)}>
           <div class="actions stack">
-            <button class="button" onClick={() => setLeaving(false)}>
-              Keep going
+            <button class="button" onClick={pause}>
+              Pause and come back later
             </button>
             {elapsed >= 30 && (
               <button class="button quiet" onClick={() => leave(true)}>
-                Stop and save {Math.round(elapsed / 60)} min
+                End now and save {Math.round(elapsed / 60)} min
               </button>
             )}
             <button class="button quiet danger" onClick={() => leave(false)}>
-              Stop without saving
+              Throw it away
             </button>
           </div>
         </Sheet>

@@ -14,9 +14,12 @@ export function unlockSound() {
   }
 }
 
+/** Long enough to feel through a mat or a pocket. */
+const BUZZ = { soft: [450], strong: [350, 150, 350, 150, 350] };
+
 /** Buzzes, and beeps if sound is on. */
 export function signal(kind: 'soft' | 'strong' = 'soft') {
-  navigator.vibrate?.(kind === 'strong' ? [200, 100, 200] : 200);
+  navigator.vibrate?.(BUZZ[kind]);
   if (!latest().settings.sound || !audio) return;
   const beep = (at: number) => {
     const tone = audio!.createOscillator();

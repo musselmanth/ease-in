@@ -10,6 +10,7 @@ import { backup, record, openCopy, restore, setSettings, setTour, showToast, use
 import { eraseAll, SavedPlan } from './account';
 import { Reminders } from './reminders';
 import { MenuItem, Segments, Sheet } from './parts';
+import { signal, unlockSound } from './signals';
 import {
   AboutFields,
   aboutProblem,
@@ -145,6 +146,21 @@ export function SettingsScreen({ open }: { open?: Page }) {
               { value: 'beep', label: 'Beep and buzz' },
             ]}
           />
+          <div class="actions">
+            <button
+              class="button quiet"
+              onClick={() => {
+                unlockSound();
+                signal('strong');
+              }}
+            >
+              Try it
+            </button>
+          </div>
+          <p class="muted">
+            Can't feel it? Check that your phone isn't on Do Not Disturb and that vibration is on in its
+            settings. iPhones don't let web apps buzz, so choose the beep there.
+          </p>
         </Sheet>
       )}
       {page && !['equipment', 'sound', 'backup', 'reminders', 'saved'].includes(page) && (

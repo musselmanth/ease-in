@@ -77,10 +77,10 @@ export function TodayScreen() {
         <a class="resume-bar" href="#/timer">
           <span>
             {timer.day === today
-              ? `${timer.title} in progress`
+              ? `${timer.title} ${timer.runningSince ? 'in progress' : 'paused'}`
               : `Your ${timer.title.toLowerCase()} isn't saved yet`}
           </span>
-          <b>{timer.day === today ? 'Open timer' : 'Finish up'}</b>
+          <b>{timer.day === today ? 'Continue' : 'Finish up'}</b>
         </a>
       )}
 
