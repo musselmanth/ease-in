@@ -63,6 +63,16 @@ export function topReps(exercise: Exercise, weight: number, step: number): numbe
   return Math.min(high + 8, Math.max(high, needed));
 }
 
+/** The most reps that still build muscle well, for when there's nothing heavier to use. */
+const MOST_REPS = 30;
+
+/** The heaviest this exercise can go with the dumbbells they own. */
+export function heaviest(exercise: Exercise, profile: Profile): number {
+  const dumbbell = exercise.gear === 'dumbbell' || exercise.gear === 'dumbbells';
+  if (!dumbbell || !profile.heaviestLb || placeOf(profile) !== 'dumbbells') return Infinity;
+  return Math.round(fromPounds(profile.heaviestLb, unitsOf(profile)) * 2) / 2;
+}
+
 type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'>;
 
 /** What to do for one exercise, from its own history. */
@@ -73,6 +83,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
   const weighted = load.kind === 'weight';
   const [lowReps, highReps] = repRange(exercise);
   const startReps = lowReps + 2;
+  const most = heaviest(exercise, placeOn(state, day));
   let weight = startingWeight(exercise, state.profile!);
   let aim = weighted ? startReps : load.start;
   let why: Target['why'] = 'first';
@@ -99,7 +110,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
       }
       continue;
     }
-    const top = topReps(exercise, weight, step);
+    const top = weight >= most ? MOST_REPS : topReps(exercise, weight, step);
     const bigJump = top > highReps;
     if (lowest < lowReps) {
       // One rough day is normal. Two in a row, or missing by a lot, means it's too heavy.
@@ -113,7 +124,11 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     }
     misses = 0;
     const easy = result.feel === 'easy' && lowest >= aim;
-    const steps = bigJump ? (lowest >= top ? 1 : 0) : (lowest >= highReps ? 1 : 0) + (easy ? 1 : 0);
+    const steps = bigJump
+      ? lowest >= top && weight < most
+        ? 1
+        : 0
+      : (lowest >= highReps ? 1 : 0) + (easy ? 1 : 0);
     if (complete && steps) {
       weight += step * steps;
       aim = bigJump ? lowReps : startReps;
@@ -131,6 +146,12 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     why = 'break';
   }
   if (weighted) weight = Math.max(weight, lightest(exercise, unitsOf(state.profile!)));
+  if (weight > most) {
+    // More reps make up for the missing weight.
+    aim = Math.min(MOST_REPS, Math.max(aim, Math.round(((30 + aim) * weight) / most - 30)));
+    weight = most;
+    if (why === 'up') why = 'same';
+  }
   return { exercise, weight, aim, why, lastWeight };
 }
 

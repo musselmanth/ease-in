@@ -271,6 +271,21 @@ describe('weights', () => {
     expect(next(raise('2026-12-31', 15, 'good', 40))).toMatchObject({ weight: 42.5, aim: 12 });
   });
 
+  it('adds reps at home once the heaviest dumbbell is reached', () => {
+    const home: Profile = { ...profile, place: 'dumbbells', heaviestLb: 25 };
+    const row = (weight: number, reps: number, aim = 12) =>
+      done('2026-12-31', 'A', [
+        { exercise: 'db-row', weight, aim, plannedSets: 2, sets: [reps, reps], feel: 'good' },
+      ]);
+    const next = (p: Profile, ...events: NewEvent[]) =>
+      nextTarget('db-row', readLog(log(begin(p), ...events)), '2027-01-03');
+    expect(next(home, row(25, 12))).toMatchObject({ weight: 25, aim: 13 });
+    expect(next(home, row(25, 30, 30))).toMatchObject({ weight: 25, aim: 30 });
+    expect(next(home, row(30, 10, 10))).toMatchObject({ weight: 25, aim: 19 });
+    // At a full gym there's always a heavier one.
+    expect(next({ ...home, place: 'gym' }, row(50, 12)).weight).toBe(55);
+  });
+
   it('drops right away after missing by a lot', () => {
     const press = {
       exercise: 'chest-press',

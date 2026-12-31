@@ -24,7 +24,7 @@ import type { Day, DayType } from '../plan/types';
 import { latest, record, useApp } from '../store';
 import { MenuItem, Sheet } from './parts';
 import { weekProblem, WeekPicker } from './profile-form';
-import { startSession } from './workout';
+import { startSession } from './session';
 
 export function relativeDay(day: Day, today: Day): string {
   const n = daysBetween(today, day);

@@ -81,6 +81,7 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 - **Slower lowering once a bodyweight exercise tops out.** A simple way to keep it hard without equipment.
 - **Barbell starting weights and the safety bar advice.** Common coaching practice.
 - **How many extra reps before a big jump, and dropping the weight after one very low set.** Based on the common estimate that each rep is worth about a thirtieth of the most you can lift. Checked by simulating a year for 17 kinds of people.
+- **Up to 30 reps with the heaviest dumbbell at home.** Light weights grow muscle too when sets are hard [6]. Where to stop is judgment.
 - **Circuit work and rest times.** Chosen to be doable, not taken from one study.
 
 - **Legs on push and pull days without equipment.** There are few ways to push or pull without gear, so two easy leg moves replace repeats of the same one.

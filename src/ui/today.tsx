@@ -16,7 +16,7 @@ import { Info } from './info';
 import { InstallCard } from './install';
 import { formatAim, formatWeight, GearIcon, HowTo, Sheet, whyText } from './parts';
 import { PlacePicker } from './place';
-import { saveSession, startSession } from './workout';
+import { saveSession, startSession } from './session';
 
 export function TodayScreen() {
   const { state, session, timer, today } = useApp();

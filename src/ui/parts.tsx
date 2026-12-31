@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useHold } from './gestures';
 import { latest } from '../store';
 import { isPerSide, VIDEOS, videoSearch, type Exercise, type Gear } from '../plan/exercises';
-import { repRange, unitsOf, type Target } from '../plan/progress';
+import { heaviest, placeOn, repRange, unitsOf, type Target } from '../plan/progress';
 
 /** A picture of the equipment to look for. The yellow part is what you hold or set. */
 export function GearIcon({ gear }: { gear: Gear }) {
@@ -73,9 +73,9 @@ export function formatAim(exercise: Exercise, aim: number) {
   return `${aim} ${unit}${isPerSide(exercise) ? ' per side' : ''}`;
 }
 
-type Numbers = Pick<Target, 'exercise' | 'why' | 'lastWeight' | 'aim'>;
+type Numbers = Pick<Target, 'exercise' | 'why' | 'lastWeight' | 'aim' | 'weight'>;
 
-export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
+export function whyText({ exercise, why, lastWeight, aim, weight }: Numbers): string {
   const weighted = exercise.load.kind === 'weight';
   if (why === 'light') return 'Lighter on purpose today. It should feel easy the whole way.';
   if (why === 'first')
@@ -94,6 +94,8 @@ export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
     return `Down from ${lastWeight} ${unitsOf(latest().state.profile)}, so you can get at least ${repRange(exercise)[0]} good reps.`;
   if (why === 'break')
     return `A bit lighter than ${lastWeight} ${unitsOf(latest().state.profile)}, since it's been a while.`;
+  if (weighted && weight >= heaviest(exercise, placeOn(latest().state, latest().today)))
+    return `Your heaviest dumbbell, for ${aim} reps. To make it harder, take 3 seconds to lower.`;
   if (weighted && aim > repRange(exercise)[1])
     return `Same weight, ${aim} reps. The next weight up is a big jump, so a few more reps come first.`;
   return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';

@@ -21,7 +21,7 @@ import { Titled } from './info';
 import { PlacePicker } from './place';
 import { unlockSound } from './signals';
 import { TargetList } from './today';
-import { startExtra } from './workout';
+import { startExtra } from './session';
 
 /** Everything someone can do besides today's plan. */
 export function WorkoutsScreen() {

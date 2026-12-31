@@ -6,7 +6,11 @@ import { fromPounds, toPounds } from '../plan/units';
 import { ACTIVITY_LIST } from '../plan/activities';
 import { Choice, Segments } from './parts';
 
-export type Draft = Omit<Profile, 'age' | 'weightLb'> & { age: string; weightLb: string };
+export type Draft = Omit<Profile, 'age' | 'weightLb' | 'heaviestLb'> & {
+  age: string;
+  weightLb: string;
+  heaviestLb?: string;
+};
 
 export const emptyDraft: Draft = {
   sex: 'unspecified',
@@ -24,6 +28,7 @@ export const toDraft = (p: Profile): Draft => ({
   ...p,
   age: String(p.age),
   weightLb: shown(p.weightLb, p.units),
+  heaviestLb: p.heaviestLb ? shown(p.heaviestLb, p.units) : undefined,
 });
 
 export function aboutProblem(draft: Draft): string | null {
@@ -57,6 +62,7 @@ export const toProfile = (draft: Draft): Profile => ({
   ...draft,
   age: Number(draft.age),
   weightLb: Math.round(toPounds(Number(draft.weightLb), draft.units ?? 'lb') * 10) / 10,
+  heaviestLb: Math.round(toPounds(Number(draft.heaviestLb) || 0, draft.units ?? 'lb') * 10) / 10 || undefined,
 });
 
 interface Props {
@@ -92,11 +98,11 @@ export function AboutFields({ draft, onChange }: Props) {
         legend="Weights in"
         value={draft.units ?? 'lb'}
         onChange={(units) => {
-          const pounds = toPounds(Number(draft.weightLb), draft.units ?? 'lb');
-          set({
-            units,
-            weightLb: draft.weightLb && pounds ? shown(Math.round(pounds), units) : draft.weightLb,
-          });
+          const convert = (text = '') => {
+            const pounds = toPounds(Number(text), draft.units ?? 'lb');
+            return text && pounds ? shown(Math.round(pounds), units) : text;
+          };
+          set({ units, weightLb: convert(draft.weightLb), heaviestLb: convert(draft.heaviestLb) });
         }}
         options={[
           { value: 'lb', label: 'Pounds' },
@@ -273,20 +279,34 @@ export const FOCUS_LABEL: Record<Focus, string> = {
 
 export function PlaceFields({ draft, onChange }: Props) {
   return (
-    <Choice
-      legend="Where will you work out?"
-      value={draft.place ?? 'gym'}
-      onChange={(place) => onChange({ ...draft, place })}
-      options={[
-        { value: 'gym', label: 'Full gym', hint: 'Machines, cables and dumbbells' },
-        {
-          value: 'dumbbells',
-          label: 'Just dumbbells',
-          hint: 'At home or a small gym, with a sturdy chair or bench',
-        },
-        { value: 'none', label: 'No equipment', hint: 'Just you, some floor and a solid table' },
-      ]}
-    />
+    <>
+      <Choice
+        legend="Where will you work out?"
+        value={draft.place ?? 'gym'}
+        onChange={(place) => onChange({ ...draft, place })}
+        options={[
+          { value: 'gym', label: 'Full gym', hint: 'Machines, cables and dumbbells' },
+          {
+            value: 'dumbbells',
+            label: 'Just dumbbells',
+            hint: 'At home or a small gym, with a sturdy chair or bench',
+          },
+          { value: 'none', label: 'No equipment', hint: 'Just you, some floor and a solid table' },
+        ]}
+      />
+      {draft.place === 'dumbbells' && (
+        <label class="field">
+          Your heaviest dumbbell, in {draft.units === 'kg' ? 'kilograms' : 'pounds'}
+          <input
+            inputMode="decimal"
+            autocomplete="off"
+            value={draft.heaviestLb ?? ''}
+            onInput={(e) => onChange({ ...draft, heaviestLb: e.currentTarget.value.trim() })}
+          />
+          <small>When you reach it, the plan adds reps instead. Leave it empty if you have a full set.</small>
+        </label>
+      )}
+    </>
   );
 }
 

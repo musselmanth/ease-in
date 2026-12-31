@@ -89,6 +89,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 30** (Dec 31): someone with an hour to train. Calves got 2 sets a week and glutes 14, so hour-long workouts now fit a third small exercise before extra leg sets.
 - **Round 31** (Dec 31): someone whose first language isn't English. Checked every word shown for rare ones. Instructions now say butt, backs of your thighs and so on, and the muscle names are explained.
 - **Round 32** (Dec 31): someone who wants to see a real person do it. Compared all 68 drawings with their steps, then added 27 short trainer videos from PureGym, matched by title and channel, with the button right under the drawing.
+- **Round 33** (Dec 31): someone training at home with a few dumbbells. They can say their heaviest one, and the plan adds reps instead of asking for weights they don't have. The workout screen loads separately, just after Today.
 
 ### 3D figures (being tried)
 

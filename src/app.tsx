@@ -6,9 +6,10 @@ import { SafetyNet } from './ui/crash';
 import { Toast } from './ui/celebrate';
 import { TodayScreen } from './ui/today';
 import { WelcomeScreen } from './ui/welcome';
-import { WorkoutScreen } from './ui/workout';
 
 // Loaded when first opened. The service worker keeps them, so they also work offline.
+const workout = () => import('./ui/workout');
+const WorkoutScreen = lazy(() => workout().then((m) => ({ default: m.WorkoutScreen })));
 const library = () => import('./ui/library');
 const WorkoutsScreen = lazy(() => library().then((m) => ({ default: m.WorkoutsScreen })));
 const ExercisesScreen = lazy(() => library().then((m) => ({ default: m.ExercisesScreen })));
@@ -57,6 +58,8 @@ export const App = () => (
 function Screens() {
   const { state, session, timer, saved, tour } = useApp();
   const route = useRoute();
+  // Most people open the app to work out, so have that ready before they tap Start.
+  useEffect(() => void setTimeout(workout, 1000), []);
 
   if (route.startsWith('join/')) return <JoinScreen link={route.slice(5)} />;
   if (!state.profile)
