@@ -45,4 +45,5 @@ python3 scripts/walk/first_week.py
 | `restore.py`        | Restoring a cut-off, damaged or older copy                                        |
 | `travel.py`         | A reminder after a flight, and a switch to kilograms on another phone mid-workout |
 | `sick.py`           | Starting, extending and ending a break, then an easier first day                  |
+| `balance.py`        | A 70-year-old does the balance practice                                           |
 | `phone.py`          | Shared helpers                                                                    |

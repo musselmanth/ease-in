@@ -3,6 +3,7 @@ import { addDays, daysBetween, weekday } from './dates';
 import { liftDays, PHASE_STARTS, planCount, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
 import { nextTarget, unitsOf, type Target } from './progress';
+import { BALANCE_NAME } from './stretches';
 import type { Day, DoneEvent } from './types';
 import { EXERCISES } from './exercises';
 
@@ -10,6 +11,8 @@ export interface CoachNote {
   text: string;
   /** A version of today's workout that fits the note, one tap away. */
   offer?: 'light' | 'short';
+  /** Starts the balance practice. */
+  balance?: boolean;
   /** Links to where their days are set. */
   changeWeek?: boolean;
 }
@@ -36,6 +39,15 @@ function justBack(state: State, last: Day, today: Day): boolean {
   return [...state.pauses].some(
     ([from, until]) => until < today && until >= last && daysBetween(from, until) >= 2,
   );
+}
+
+/** Guidelines ask for balance practice from 65 on, and three times a week worked best in trials. */
+const BALANCE_AGE = 65;
+const BALANCE_TIMES = 3;
+function needsBalance(state: State, now: PlanDay, today: Day): boolean {
+  if (state.profile!.age < BALANCE_AGE || now.status === 'paused') return false;
+  const week = state.active.filter((e) => e.name === BALANCE_NAME && e.day > addDays(today, -7));
+  return week.length < BALANCE_TIMES && !week.some((e) => e.day === today);
 }
 
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
@@ -103,6 +115,11 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
     return say(
       `A ${Math.max(10, Math.ceil(left / 5) * 5)} minute brisk walk would finish your heart minutes for the week.`,
     );
+  if (needsBalance(state, now, today))
+    return {
+      text: 'Got 4 minutes? Practicing your balance a few times a week helps you stay steady and avoid falls.',
+      balance: true,
+    };
   if (count === 0 && now.type === 'rest')
     return say(
       `Want to do something today? A walk counts toward your heart minutes. The goal builds slowly to ${FULL_GOAL} a week.`,

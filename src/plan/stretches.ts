@@ -67,6 +67,41 @@ export const STRETCHES: Stretch[] = [
   },
 ];
 
+/** Practice for staying steady, which matters more every year. Done like stretches: shown first, then timed. */
+export const BALANCE: Stretch[] = [
+  {
+    id: 'sit-to-stand',
+    name: 'Sit to stand',
+    where: 'Thighs and glutes',
+    how: 'Put a sturdy chair against a wall. Stand all the way up, then sit down slowly. Push off with your hands if you need to.',
+    perSide: false,
+  },
+  {
+    id: 'heel-raise',
+    name: 'Rise onto your toes',
+    where: 'Calves and ankles',
+    how: 'Stand beside a kitchen counter with a hand on it. Rise up, pause, and lower slowly.',
+    perSide: false,
+  },
+  {
+    id: 'heel-to-toe',
+    name: 'Heel to toe',
+    where: 'Ankles and hips',
+    how: 'Hold the counter and put one foot right in front of the other, like on a tightrope. If it feels easy, use just one finger.',
+    perSide: true,
+  },
+  {
+    id: 'one-foot',
+    name: 'Stand on one foot',
+    where: 'Ankles and hips',
+    how: 'Hold the counter and lift one foot. Put it down whenever you need to, then lift it again. If it feels easy, use just one finger.',
+    perSide: true,
+  },
+];
+/** Everything the timer can show with a picture. */
+export const GUIDED = [...STRETCHES, ...BALANCE];
+export const BALANCE_NAME = 'Balance';
+
 const HOLD = 30;
 const SWITCH = 8;
 /** After lifting: the spots that get tightest from sitting. */
@@ -74,7 +109,14 @@ const SHORT = ['hip-flexor', 'hamstring', 'chest', 'child'];
 
 /** A guided routine. The full one is about 8 minutes, and the short one about 4. */
 export function stretchSteps(short = false): TimerStep[] {
-  return STRETCHES.filter((s) => !short || SHORT.includes(s.id)).flatMap((s): TimerStep[] => {
+  return timed(STRETCHES.filter((s) => !short || SHORT.includes(s.id)));
+}
+
+/** About 4 minutes. */
+export const balanceSteps = () => timed(BALANCE);
+
+const timed = (moves: Stretch[]) =>
+  moves.flatMap((s): TimerStep[] => {
     const step = { hint: s.how, effort: 'easy' as const, stretch: s.id };
     // Each new stretch is shown first, and the clock starts when they're in place.
     if (!s.perSide) return [{ ...step, label: s.name, seconds: HOLD + 10, wait: true }];
@@ -84,4 +126,3 @@ export function stretchSteps(short = false): TimerStep[] {
       { ...step, label: `${s.name}, other side`, seconds: HOLD },
     ];
   });
-}

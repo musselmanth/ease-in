@@ -482,6 +482,28 @@ describe('coach', () => {
   });
 });
 
+describe('balance practice', () => {
+  it('is suggested from 65 on, up to three times a week', () => {
+    const note = (age: number, days: string[], today = '2027-01-08') => {
+      const did = days.map((day): NewEvent => ({
+        type: 'active',
+        day,
+        activity: 'stretch',
+        minutes: 4,
+        effort: 0,
+        name: 'Balance',
+      }));
+      const state = readLog(log(begin({ ...profile, age }), done('2027-01-07'), ...did));
+      return !!coachNote(state, planDays(state, today, today).at(-1)!, [], today)?.balance;
+    };
+    expect(note(70, [])).toBe(true);
+    expect(note(64, [])).toBe(false);
+    expect(note(70, ['2027-01-04', '2027-01-06'])).toBe(true);
+    expect(note(70, ['2027-01-08'])).toBe(false);
+    expect(note(70, ['2027-01-03', '2027-01-05', '2027-01-07'])).toBe(false);
+  });
+});
+
 describe('a damaged copy', () => {
   const good = () => log(begin(), done('2026-12-31'));
   it('keeps every usable entry exactly as it was', () => {

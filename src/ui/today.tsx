@@ -10,7 +10,7 @@ import type { Profile } from '../plan/types';
 import { fromPounds } from '../plan/units';
 import { streak, weekSummary } from '../plan/rewards';
 import { record, setSettings, setTour, useApp } from '../store';
-import { ActivityToday, LogActivity, startStretch } from './activity';
+import { ActivityToday, LogActivity, startBalance, startStretch } from './activity';
 import { ChangePlans, endBreak, inText } from './change-plans';
 import { Info } from './info';
 import { InstallCard } from './install';
@@ -111,6 +111,11 @@ export function TodayScreen() {
                 {note.changeWeek && (
                   <button class="text" onClick={() => (location.hash = '#/settings/week')}>
                     Change your days
+                  </button>
+                )}
+                {note.balance && (
+                  <button class="text" onClick={() => startBalance(today)}>
+                    Start balance practice
                   </button>
                 )}
                 {note.offer && (

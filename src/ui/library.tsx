@@ -14,7 +14,7 @@ import {
 import { similar } from '../plan/program';
 import { placeOn, targetsFor, type Target } from '../plan/progress';
 import { record, setTimer, showToast, useApp } from '../store';
-import { startCardio, startStretch } from './activity';
+import { startBalance, startCardio, startStretch } from './activity';
 import { GearIcon, HowTo, MenuItem, Sheet, Stepper } from './parts';
 import { ExerciseList } from './exercise-list';
 import { Titled } from './info';
@@ -122,7 +122,7 @@ export function WorkoutsScreen() {
         ))}
       </ul>
 
-      <h2>Cardio and stretching</h2>
+      <h2>Cardio, stretching and balance</h2>
       <ul class="menu">
         <MenuItem
           label={cardio.kind === 'intervals' ? 'Intervals' : 'Steady cardio'}
@@ -144,6 +144,12 @@ export function WorkoutsScreen() {
           hint="The four spots that get tightest"
           value="4 min"
           onClick={() => start() && startStretch(today, true)}
+        />
+        <MenuItem
+          label="Balance practice"
+          hint="Stay steady on your feet, with a counter to hold"
+          value="4 min"
+          onClick={() => start() && startBalance(today)}
         />
       </ul>
 

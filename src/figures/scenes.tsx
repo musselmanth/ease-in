@@ -5,6 +5,7 @@ import * as legs from './legs';
 import { legPress, romanianDeadlift } from './press-and-hinge';
 import * as pull from './pull';
 import * as push from './push';
+import * as balance from './balance';
 import * as stretches from './stretches';
 import type { Scene } from './scene';
 
@@ -84,4 +85,8 @@ export const SCENES: Record<string, Scene> = {
   'stretch-calf': stretches.wallCalf,
   'stretch-chest': stretches.doorwayChest,
   'stretch-child': stretches.childsPose,
+  'stretch-sit-to-stand': balance.sitToStand,
+  'stretch-heel-raise': balance.heelRaise,
+  'stretch-heel-to-toe': balance.heelToToe,
+  'stretch-one-foot': balance.oneFoot,
 };

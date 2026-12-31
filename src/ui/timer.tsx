@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
 import { timerAt } from '../plan/cardio';
-import { STRETCHES } from '../plan/stretches';
+import { BALANCE_NAME, GUIDED } from '../plan/stretches';
 import { record, setTimer, type Timer } from '../store';
 import { Sheet } from './parts';
 import { signal, unlockSound, useWakeLock } from './signals';
@@ -14,6 +14,7 @@ const clock = (seconds: number) =>
 export function TimerScreen({ timer }: { timer: Timer }) {
   const [now, setNow] = useState(Date.now());
   const [leaving, setLeaving] = useState(false);
+  const balance = timer.name === BALANCE_NAME;
   const running = timer.runningSince !== undefined;
   useWakeLock(running);
   useEffect(() => {
@@ -70,7 +71,7 @@ export function TimerScreen({ timer }: { timer: Timer }) {
   };
   // Rests between moves aren't worth announcing.
   const next = timer.steps.slice(index + 1).find((s) => s.label !== 'Rest' && s.label !== 'Switch sides');
-  const stretch = STRETCHES.find((s) => s.id === step.stretch);
+  const stretch = GUIDED.find((s) => s.id === step.stretch);
   // Skipping a stretch skips both sides of it.
   const skipTo = timer.steps.reduce(
     (sum, s, i) => (i < index || s.stretch === step.stretch ? sum + s.seconds : sum),
@@ -109,7 +110,9 @@ export function TimerScreen({ timer }: { timer: Timer }) {
           <p>
             {timer.effort
               ? 'Keep moving gently for a minute or two, and have some water.'
-              : 'A few minutes, most days, is what makes the difference with stretching.'}
+              : balance
+                ? 'Balance gets better with practice. Three times a week is plenty.'
+                : 'A few minutes, most days, is what makes the difference with stretching.'}
           </p>
           <div class="actions dock">
             <button class="button" onClick={() => leave(true)}>
@@ -129,7 +132,12 @@ export function TimerScreen({ timer }: { timer: Timer }) {
           {!waiting && <p class="muted">{clock(Math.ceil(total - elapsed))} left in all</p>}
           {stretch && (
             <Suspense fallback={<div class="figure loading" />}>
-              <Figure key={stretch.id} id={`stretch-${stretch.id}`} muscles={stretch.where} stretching />
+              <Figure
+                key={stretch.id}
+                id={`stretch-${stretch.id}`}
+                muscles={stretch.where}
+                stretching={!balance}
+              />
             </Suspense>
           )}
           {step.exercise && (

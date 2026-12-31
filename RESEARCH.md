@@ -51,6 +51,10 @@ A 2024 review of why people quit health apps found about 70% stop within 100 day
 
 An experiment found competition in fitness apps raised stress, while exploring at your own pace didn't have that problem. [22] So there are no leaderboards or feeds, and every badge is about beating your own past.
 
+## Balance
+
+Adults 65 and over need balance activities every week, along with strength and cardio. [32] Practice improves balance in healthy older adults, and three sessions a week did best when trials were compared, though that comparison is indirect. [33] So there's a 4-minute guided practice in the library, and people 65 and over get a nudge on days without lifting. The four moves and their order are judgment.
+
 ## After being sick
 
 After being sick, wait until a fever has been gone for a day [30], and make the first workout back very light [31]. So the first workout after a break of three days or more offers a lighter version. The app never records why someone was away.
@@ -123,3 +127,5 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 29. [Plotkin and colleagues, 2022: adding reps or adding weight](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903)
 30. [Guidelines for return to exercise after infections, 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC7176256/table/Tab4)
 31. [Harvard Health: exercise after the flu](https://www.health.harvard.edu/exercise-and-fitness/recovery-time-after-flu)
+32. [CDC: older adult activity](https://cdc.gov/physical-activity-basics/guidelines/older-adults.html)
+33. [Lesinski and colleagues, 2015: balance training in healthy older adults](https://pubmed.ncbi.nlm.nih.gov/26325622/)

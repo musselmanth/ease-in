@@ -101,6 +101,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 42** (Dec 31): someone who travels, and someone with two phones. Reminders move to the new time zone after the first one, without opening the app, and never repeat on the same day when flying west. Only a device that gets reminders sets the time zone, so a laptop at home can't. A workout under way changes units when another phone switches between pounds and kilograms.
 - **Round 43** (Dec 31): someone whose thumb slipped. Anything deleted from the calendar can be undone for a few seconds, and fixing a workout can add a forgotten set or change how hard it felt.
 - **Round 44** (Dec 31): someone who gets the flu. A break can be set in two taps without knowing when it ends, changed while it's under way, and the first workout back offers a lighter version.
+- **Round 45** (Dec 31): a 70-year-old. Added a 4-minute guided balance practice with four new animations. It's in the library for everyone, and suggested from 65 on.
 
 ### 3D figures (being tried)
 

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { ACTIVITIES, ACTIVITY_LIST, activityName, EFFORTS } from '../plan/activities';
 import { cardioPlan, cardioSteps, type CardioPlan } from '../plan/cardio';
-import { stretchSteps } from '../plan/stretches';
+import { BALANCE_NAME, balanceSteps, stretchSteps } from '../plan/stretches';
 import type { ActivityId, Day, Effort } from '../plan/types';
 import { record, setTimer, useApp } from '../store';
 import { Segments, Sheet, Stepper } from './parts';
@@ -71,6 +71,20 @@ export function startCardio(plan: CardioPlan, activity: ActivityId, title: strin
     intervals: plan.kind === 'intervals' || undefined,
     elapsed: 0,
     runningSince: Date.now(),
+  });
+  location.hash = '#/timer';
+}
+
+export function startBalance(day: Day) {
+  unlockSound();
+  setTimer({
+    day,
+    activity: 'stretch',
+    title: 'Balance practice',
+    name: BALANCE_NAME,
+    steps: balanceSteps(),
+    effort: 0,
+    elapsed: 0,
   });
   location.hash = '#/timer';
 }

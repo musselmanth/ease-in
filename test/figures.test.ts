@@ -2,12 +2,12 @@ import { renderToString as render } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { frameAt } from '../src/figures/figure';
 import { SCENES } from '../src/figures/scenes';
-import { STRETCHES } from '../src/plan/stretches';
+import { GUIDED } from '../src/plan/stretches';
 import { EXERCISES, VIDEOS } from '../src/plan/exercises';
 
 describe('animations', () => {
   it('cover every exercise', () => {
-    const wanted = [...Object.keys(EXERCISES), ...STRETCHES.map((s) => `stretch-${s.id}`)];
+    const wanted = [...Object.keys(EXERCISES), ...GUIDED.map((s) => `stretch-${s.id}`)];
     expect(Object.keys(SCENES).sort()).toEqual(wanted.sort());
     for (const id of Object.keys(VIDEOS)) expect(EXERCISES[id], id).toBeDefined();
   });
