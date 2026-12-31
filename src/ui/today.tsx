@@ -104,6 +104,11 @@ export function TodayScreen() {
             {note && (
               <div class="coach">
                 <p>{note.text}</p>
+                {note.changeWeek && (
+                  <button class="text" onClick={() => (location.hash = '#/settings/week')}>
+                    Change your days
+                  </button>
+                )}
                 {note.offer && (
                   <button
                     class="text"

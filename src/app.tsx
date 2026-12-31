@@ -95,7 +95,7 @@ function Screens() {
           {current === 'workouts' && <WorkoutsScreen />}
           {current === 'progress' && <ProgressScreen />}
           {current === 'settings' && (
-            <SettingsScreen key={detail} open={detail as 'reminders' | 'saved' | undefined} />
+            <SettingsScreen key={detail} open={detail as 'reminders' | 'saved' | 'week' | undefined} />
           )}
           {current === '' && <TodayScreen />}
         </Suspense>

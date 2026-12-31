@@ -1,6 +1,6 @@
 import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
-import { daysBetween, weekday } from './dates';
-import { PHASE_STARTS, planCount, stageCount, type PlanDay, type State } from './engine';
+import { addDays, daysBetween, weekday } from './dates';
+import { liftDays, PHASE_STARTS, planCount, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
 import { nextTarget, unitsOf, type Target } from './progress';
 import type { Day, DoneEvent } from './types';
@@ -10,8 +10,23 @@ export interface CoachNote {
   text: string;
   /** A version of today's workout that fits the note, one tap away. */
   offer?: 'light' | 'short';
+  /** Links to where their days are set. */
+  changeWeek?: boolean;
 }
 const say = (text: string, offer?: CoachNote['offer']): CoachNote => ({ text, offer });
+
+/**
+ * True after two weeks of making less than half of the planned workouts. Breaks and a week that was just
+ * changed don't count.
+ */
+function weekDoesNotFit(state: State, now: PlanDay, today: Day): boolean {
+  const from = addDays(today, -14);
+  const profile = state.profile!;
+  const planned = profile.perWeek ?? liftDays(profile.week, now.phase).length;
+  const paused = [...state.pauses].some(([start, until]) => start < today && until >= from);
+  const recent = state.done.filter((e) => !e.extra && e.day >= from && e.day < today).length;
+  return planned > 1 && !paused && state.profiles.at(-1)!.day <= from && recent < planned;
+}
 
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
 export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): CoachNote | null {
@@ -32,6 +47,12 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
         "Welcome back. Weights start a little lighter today, and they'll climb back quickly. Just want to get through the door? Do the short version.",
         'short',
       );
+    // Early in the week only, so it's an offer and not nagging.
+    if (count > 0 && weekday(today) <= 2 && weekDoesNotFit(state, now, today))
+      return {
+        text: "Busy couple of weeks? If these days aren't working, pick ones that fit you better. Fewer days still build strength.",
+        changeWeek: true,
+      };
     if (count > 0 && stage === PHASE_STARTS[2])
       return say("You've got the basics down. Your full plan starts now, with a few new exercises.");
     if (count > 0 && stage === PHASE_STARTS[3])

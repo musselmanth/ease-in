@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekday } from '../src/plan/dates';
+import { coachNote } from '../src/plan/coach';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
 import { nextTarget, placeOn, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
@@ -406,5 +407,28 @@ describe('fixing a workout', () => {
     const again = { ...fix, id: 'fix3', at: 1e9 + 2 };
     const after = readLog([...events, fix, moved, again] as LogEvent[]);
     expect(after.done.find((d) => d.id === events[1]!.id)!.day).toBe('2027-01-01');
+  });
+});
+
+describe('coach', () => {
+  it('offers a different week after two weeks that mostly did not happen', () => {
+    const on = (today: string, ...events: NewEvent[]) => {
+      const state = readLog(log(...events));
+      return coachNote(
+        state,
+        planDays(state, today, today).find((d) => d.day === today)!,
+        [],
+        today,
+      )?.changeWeek;
+    };
+    const slow = [...phase2(), done('2027-01-20'), done('2027-01-28')];
+    expect(on('2027-01-31', ...slow)).toBe(true);
+    expect(on('2027-01-31', ...slow, done('2027-01-24'))).toBeUndefined();
+    // Not in the middle of the week, after a planned break, or right after changing it.
+    expect(on('2027-02-04', ...slow)).toBeUndefined();
+    expect(on('2027-01-31', ...slow, { type: 'pause', day: '2027-01-21', until: '2027-01-26' })).not.toBe(
+      'week',
+    );
+    expect(on('2027-01-31', ...slow, { type: 'profile', day: '2027-01-29', profile })).toBeUndefined();
   });
 });
