@@ -57,12 +57,14 @@ export function TimerScreen({ timer }: { timer: Timer }) {
         activity: timer.activity,
         minutes,
         effort: timer.effort,
+        name: timer.name,
         // Stopping before the hard part makes it an ordinary easy session.
         intervals: timer.intervals && elapsed > total / 2 ? true : undefined,
       });
     setTimer(null);
   };
-  const next = timer.steps[index + 1];
+  // Rests between moves aren't worth announcing.
+  const next = timer.steps.slice(index + 1).find((s) => s.label !== 'Rest');
   const stretch = STRETCHES.find((s) => s.id === step.stretch);
 
   return (
@@ -102,7 +104,14 @@ export function TimerScreen({ timer }: { timer: Timer }) {
               <Figure key={stretch.id} id={`stretch-${stretch.id}`} muscles={stretch.where} stretching />
             </Suspense>
           )}
-          <p class="muted">{next ? `Next: ${next.label}` : 'Last one'}</p>
+          {step.exercise && (
+            <Suspense fallback={<div class="figure loading" />}>
+              <Figure key={step.exercise} id={step.exercise} bare />
+            </Suspense>
+          )}
+          <p class="muted">
+            {step.exercise && step.effort === 'easy' ? '' : next ? `Next: ${next.label}` : 'Last one'}
+          </p>
           <div class="actions dock">
             <button
               class="button"

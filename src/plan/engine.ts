@@ -29,6 +29,7 @@ export interface State {
   prefers: Map<string, string>;
   missing: Set<string>;
   notes: Map<string, string>;
+  templates: Map<string, { name: string; items: { exercise: string; sets: number }[] }>;
   /** Times away from the usual place. The latest one that covers a day wins. */
   places: { from: Day; until: Day; place: Place }[];
 }
@@ -61,6 +62,7 @@ export function readLog(log: LogEvent[]): State {
     prefers: new Map(),
     missing: new Set(),
     notes: new Map(),
+    templates: new Map(),
     places: [],
   };
   // Older workouts may have been logged in the other unit.
@@ -91,7 +93,10 @@ export function readLog(log: LogEvent[]): State {
       if (e.exercise) state.prefers.set(e.slot, e.exercise);
       else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
-    else if (e.type === 'place') {
+    else if (e.type === 'template') {
+      if (e.items.length) state.templates.set(e.template, { name: e.name, items: e.items });
+      else state.templates.delete(e.template);
+    } else if (e.type === 'place') {
       // Back at the usual place, so earlier plans to be away are over.
       for (const p of state.places) if (p.until >= e.day) p.until = addDays(e.day, -1);
       if (e.place !== (state.profile?.place ?? 'gym'))
@@ -108,6 +113,8 @@ export function readLog(log: LogEvent[]): State {
 export const PHASE_STARTS = { 2: 4, 3: 16 } as const;
 /** People who already lift skip the learning stage, so their count starts further along. */
 const HEAD_START = { new: 0, some: 4, regular: 16 } as const;
+/** Workouts from the plan, without extras. */
+export const planCount = (state: State) => state.done.filter((e) => !e.extra).length;
 /** How far along someone is, in workouts. */
 export const stageCount = (state: Pick<State, 'profile'>, workouts: number) =>
   workouts + HEAD_START[state.profile?.experience ?? 'new'];
@@ -160,8 +167,10 @@ export function planDays(state: State, today: Day, until: Day): PlanDay[] {
   const start = state.profiles[0]?.day;
   if (!start) return [];
   const doneByDay = new Map<Day, DoneEvent[]>();
-  for (const e of state.done) doneByDay.set(e.day, [...(doneByDay.get(e.day) ?? []), e]);
-  const first = state.done[0] && state.done[0].day < start ? state.done[0].day : start;
+  const planned = state.done.filter((e) => !e.extra);
+  for (const e of planned) doneByDay.set(e.day, [...(doneByDay.get(e.day) ?? []), e]);
+  // Flying west can make today earlier than the day the plan was made.
+  const first = [start, today, planned[0]?.day ?? start].sort()[0]!;
   const pinned = new Set(state.moves.values());
   const activeDays = new Set(state.active.map((e) => e.day));
 

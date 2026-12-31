@@ -321,6 +321,13 @@ describe('plan styles', () => {
   });
 });
 
+describe('time zones', () => {
+  it('still has a plan when today is before the day it was made', () => {
+    const days = planDays(readLog(log(begin())), addDays(START, -1), addDays(START, 3));
+    expect(days[0]!.day).toBe(addDays(START, -1));
+  });
+});
+
 describe('working out somewhere else', () => {
   const start = {
     type: 'profile',

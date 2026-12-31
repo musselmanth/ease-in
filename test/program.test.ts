@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cardioPlan, cardioSteps, heartGoal, weekHeartMinutes } from '../src/plan/cardio';
-import { readLog, type State } from '../src/plan/engine';
+import { planDays, readLog, type State } from '../src/plan/engine';
 import { EXERCISES } from '../src/plan/exercises';
-import { ALL_SLOTS, countSets, FACTS, fits } from '../src/plan/program';
-import { cardioFor, slotsFor, workoutMinutes, workoutTargets } from '../src/plan/progress';
+import { ALL_SLOTS, countSets, FACTS, fits, similar } from '../src/plan/program';
+import { platesFor } from '../src/plan/units';
+import { cardioFor, slotsFor, targetsFor, workoutMinutes, workoutTargets } from '../src/plan/progress';
+import { CIRCUITS, circuitSteps, customSlots, LIBRARY, libraryTargets } from '../src/plan/library';
 import { rotationFor } from '../src/plan/styles';
 import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
 
@@ -69,7 +71,11 @@ describe('splits', () => {
 describe('program', () => {
   it('has facts for every exercise, and every exercise is used', () => {
     expect(Object.keys(FACTS).sort()).toEqual(Object.keys(EXERCISES).sort());
-    const used = new Set(ALL_SLOTS.flatMap((s) => s.options));
+    const used = new Set([
+      ...ALL_SLOTS.flatMap((s) => s.options),
+      ...LIBRARY.flatMap((w) => w.slots.flatMap((s) => s.options)),
+      ...CIRCUITS.flatMap((c) => c.moves),
+    ]);
     expect(Object.keys(EXERCISES).filter((id) => !used.has(id))).toEqual([]);
     expect(new Set(ALL_SLOTS.map((s) => s.id)).size).toBe(ALL_SLOTS.length);
     for (const s of ALL_SLOTS) for (const id of s.options) expect(EXERCISES[id], id).toBeDefined();
@@ -258,5 +264,51 @@ describe('cardio', () => {
       expect(plan.kind).toBe('intervals');
       expect(cardioSteps(plan).reduce((sum, s) => sum + s.seconds, 0)).toBe(plan.minutes * 60);
     }
+  });
+});
+
+describe('library', () => {
+  it('fits every place, with no repeats', () => {
+    for (const place of PLACES) {
+      const state = stateWith({ place });
+      const open = LIBRARY.flatMap((w) => libraryTargets(w, state, DAY) ?? []);
+      expect(open.length, place).toBeGreaterThan(20);
+      for (const w of LIBRARY) {
+        const ids = libraryTargets(w, state, DAY)?.map((t) => t.exercise.id) ?? [];
+        expect(new Set(ids).size, w.id).toBe(ids.length);
+        for (const id of ids) expect(fits(id, place), `${w.id} ${id}`).toBe(true);
+      }
+    }
+    for (const c of CIRCUITS) {
+      for (const id of c.moves) expect(fits(id, c.needs), id).toBe(true);
+      expect(circuitSteps(c)).toHaveLength(2 * c.rounds * c.moves.length);
+    }
+  });
+  it('never moves the plan along', () => {
+    const extra: NewEvent = {
+      type: 'done',
+      day: DAY,
+      workout: 'A',
+      extra: 'Arms',
+      results: [],
+      cardio: false,
+    };
+    const state = stateWith({}, 0, extra);
+    const plan = planDays(state, DAY, DAY);
+    expect(plan.at(-1)!.next).toBe('A');
+    expect(plan.at(-1)!.phase).toBe(1);
+  });
+  it('keeps the exercises someone chose, even with barbells on', () => {
+    const state = stateWith({ barbells: true }, 6);
+    const slots = customSlots([{ exercise: 'kb-swing', sets: 2 }], (id) => similar(id, 'gym'));
+    expect(targetsFor(slots, state, DAY)[0]!.exercise.id).toBe('kb-swing');
+  });
+  it('uses barbells when asked, never below the empty bar', () => {
+    const state = stateWith({ barbells: true, weightLb: 110, sex: 'female' }, 5);
+    const targets = workoutTargets('A', 2, state, DAY).filter((t) => t.exercise.gear === 'barbell');
+    expect(targets.map((t) => t.exercise.id)).toContain('back-squat');
+    for (const t of targets) expect(t.weight).toBeGreaterThanOrEqual(45);
+    expect(platesFor(190, 'lb')).toEqual([45, 25, 2.5]);
+    expect(platesFor(60, 'kg')).toEqual([20]);
   });
 });

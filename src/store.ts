@@ -19,6 +19,8 @@ const SETTINGS_KEY = 'ease-in-settings-v1';
 export interface Session {
   day: Day;
   workout: WorkoutId;
+  /** The name of a workout from outside the plan. */
+  extra?: string;
   /** When it was started, in ms. */
   startedAt?: number;
   /** 0 is the warm-up, then one step per exercise, then cardio. */
@@ -53,6 +55,8 @@ export interface Timer {
   day: Day;
   activity: ActivityId;
   title: string;
+  /** Saved with the activity, for circuits. */
+  name?: string;
   steps: TimerStep[];
   effort: Effort;
   intervals?: boolean;

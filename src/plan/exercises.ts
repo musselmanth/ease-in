@@ -1,8 +1,8 @@
-export type Gear = 'stack' | 'dumbbell' | 'dumbbells' | 'floor';
+export type Gear = 'stack' | 'dumbbell' | 'dumbbells' | 'floor' | 'barbell' | 'kettlebell' | 'bar';
 
 type Load =
   /** `start` is a fraction of body weight for a man under 50 who is new to lifting. */
-  | { kind: 'weight'; start: number; step: number; each?: boolean; lower?: boolean }
+  | { kind: 'weight'; start: number; step: number; each?: boolean; lower?: boolean; bar?: boolean }
   | { kind: 'reps'; start: number; step: number; max: number; perSide?: boolean }
   | { kind: 'seconds'; start: number; step: number; max: number; perSide?: boolean };
 
@@ -31,6 +31,10 @@ const pin = (start: number, more: { step?: number; lower?: boolean } = {}): Load
 });
 const pair = (start: number, more: { step?: number; lower?: boolean } = {}): Load =>
   ({ ...pin(start, more), each: true }) as Load;
+
+/** A barbell, with the bar itself included in the weight. */
+const barbell = (start: number, more: { step?: number; lower?: boolean } = {}): Load =>
+  ({ ...pin(start, more), bar: true }) as Load;
 
 const list: Exercise[] = [
   {
@@ -891,6 +895,219 @@ const list: Exercise[] = [
     ],
     feel: 'The fronts of your upper arms and your forearms.',
     avoid: "Don't swing your back to get the weight up.",
+  },
+  {
+    id: 'back-squat',
+    name: 'Barbell squat',
+    gear: 'barbell',
+    muscles: 'Thighs, glutes and core',
+    load: barbell(0.35, { lower: true }),
+    reps: [6, 10],
+    find: 'A squat rack. Set the hooks at mid-chest height, and set the safety bars just below where the bar is at your lowest point. They catch it if you get stuck.',
+    steps: [
+      'Step under the bar so it rests on the meat of your upper back, not your neck. Stand up and take two small steps back.',
+      'Feet shoulder-width, toes slightly out. Take a breath and tighten your stomach.',
+      'Sit down and back until your thighs are about level with the floor, or as low as you can with a flat back.',
+      'Push the floor away to stand. When you finish, walk forward until the bar touches the rack, then lower it onto the hooks.',
+    ],
+    feel: 'Your thighs and glutes, with your whole middle working.',
+    avoid: "Don't skip the safety bars. If you get stuck, sit down slowly until they take the weight.",
+  },
+  {
+    id: 'barbell-bench',
+    name: 'Barbell bench press',
+    gear: 'barbell',
+    muscles: 'Chest, shoulders and triceps',
+    load: barbell(0.28),
+    reps: [6, 10],
+    find: 'A flat bench inside a squat rack. Set the safety bars just below the height of your chest, so they hold the bar if you get stuck.',
+    steps: [
+      'Lie with your eyes under the bar and feet flat. Grip a bit wider than your shoulders, thumbs around the bar.',
+      'Lift it off the hooks and hold it over your shoulders.',
+      'Lower it to the middle of your chest with your elbows about halfway out from your sides.',
+      'Press back up over your shoulders.',
+    ],
+    feel: 'Your chest, the fronts of your shoulders and your triceps.',
+    avoid: "Don't bench alone without safety bars. If there aren't any, use dumbbells or the machine.",
+  },
+  {
+    id: 'deadlift',
+    name: 'Barbell deadlift',
+    gear: 'barbell',
+    muscles: 'Back of your legs, glutes and back',
+    load: barbell(0.5, { step: 10, lower: true }),
+    reps: [5, 8],
+    find: 'A barbell on the floor with clear space around it. If you are not using the big plates, rest the bar on blocks or low rack bars so it starts at mid-shin height.',
+    steps: [
+      'Stand with the bar over your shoelaces, feet hip-width. Bend down and grip just outside your legs.',
+      'Bring your shins to the bar, lift your chest and flatten your back. Pull until your arms are tight.',
+      'Push the floor away and stand up, keeping the bar against your legs.',
+      'Push your hips back to lower it, then bend your knees once it passes them.',
+    ],
+    feel: 'The backs of your legs, your glutes and your whole back.',
+    avoid: "Don't let your back round or yank the bar. If your back rounds, take some weight off.",
+  },
+  {
+    id: 'barbell-rdl',
+    name: 'Barbell Romanian deadlift',
+    gear: 'barbell',
+    muscles: 'Hamstrings and glutes',
+    load: barbell(0.35, { lower: true }),
+    find: 'A barbell on rack hooks at mid-thigh height, so you do not have to lift it off the floor.',
+    steps: [
+      'Hold the bar just outside your thighs and stand tall with soft knees.',
+      'Push your hips straight back and slide the bar down your legs, keeping your back flat.',
+      'Stop when you feel a stretch behind your thighs, usually just below the knees.',
+      'Drive your hips forward to stand.',
+    ],
+    feel: 'A stretch in your hamstrings, then your glutes.',
+    avoid: "Don't bend your knees more to get lower. The movement comes from your hips.",
+  },
+  {
+    id: 'barbell-row',
+    name: 'Barbell row',
+    gear: 'barbell',
+    muscles: 'Upper back and biceps',
+    load: barbell(0.25),
+    find: 'A barbell on rack hooks at mid-thigh height.',
+    steps: [
+      'Hold the bar a bit wider than your legs. Push your hips back until your chest faces mostly down, back flat.',
+      'Let the bar hang under your shoulders.',
+      'Pull it to your belly button, squeezing your shoulder blades together.',
+      'Lower it slowly without standing up.',
+    ],
+    feel: 'Your upper back, with your lower back holding you steady.',
+    avoid: "Don't jerk or stand up with each rep. Go lighter if you can't keep still.",
+  },
+  {
+    id: 'barbell-press',
+    name: 'Barbell overhead press',
+    gear: 'barbell',
+    muscles: 'Shoulders and triceps',
+    load: barbell(0.18),
+    reps: [6, 10],
+    find: 'A barbell on rack hooks at the height of your collarbone. An empty bar is plenty to start with.',
+    steps: [
+      'Grip just outside your shoulders and hold the bar at your collarbone.',
+      'Squeeze your glutes and stomach, and lean your head back slightly.',
+      'Press straight up, then move your head through so the bar ends over your ears.',
+      'Lower it to your collarbone slowly.',
+    ],
+    feel: 'Your shoulders and triceps.',
+    avoid: "Don't lean back to push it up. If you can't finish a rep, lower it to your collarbone and stop.",
+  },
+  {
+    id: 'hip-thrust',
+    name: 'Barbell hip thrust',
+    gear: 'barbell',
+    muscles: 'Glutes and hamstrings',
+    load: barbell(0.4, { step: 10, lower: true }),
+    find: 'A bench that will not slide, a barbell, and a thick pad for the bar. Some gyms have a hip thrust machine, which works the same way.',
+    steps: [
+      'Sit with your upper back on the edge of the bench and roll the padded bar over your hips.',
+      'Put your feet flat, about hip-width.',
+      'Drive your hips up until your body is level from shoulders to knees. Squeeze for a second.',
+      'Lower slowly.',
+    ],
+    feel: 'Your glutes, strongly.',
+    avoid: "Don't arch your lower back at the top. Keep your chin tucked and ribs down.",
+  },
+  {
+    id: 'pull-up',
+    name: 'Pull-up',
+    gear: 'bar',
+    muscles: 'Back and biceps',
+    load: { kind: 'reps', start: 3, step: 1, max: 12 },
+    find: 'A pull-up bar. If you can not do one yet, use the assisted pull-up machine or a loop band, or stay with the pulldown for now.',
+    steps: [
+      'Hang with your hands a bit wider than your shoulders.',
+      'Pull your shoulder blades down, then drive your elbows toward your ribs.',
+      'Bring your chin over the bar.',
+      'Lower all the way until your arms are straight.',
+    ],
+    feel: 'The sides of your back and your biceps.',
+    avoid: "Don't kick or swing to get up.",
+  },
+  {
+    id: 'kb-swing',
+    name: 'Kettlebell swing',
+    gear: 'kettlebell',
+    muscles: 'Glutes, hamstrings and heart',
+    load: pin(0.12, { lower: true }),
+    reps: [12, 20],
+    find: 'A kettlebell, or a dumbbell held by one end with both hands. Make sure nobody is in front of you.',
+    steps: [
+      'Stand with feet a bit wider than your shoulders and the weight in both hands.',
+      'Push your hips back and let it swing between your legs, back flat.',
+      'Snap your hips forward so it floats up to chest height.',
+      'Let it fall, and go straight into the next one.',
+    ],
+    feel: 'Your glutes and hamstrings, and your heart rate going up.',
+    avoid: "Don't squat it or lift it with your arms. Your hips do the work.",
+  },
+  {
+    id: 'mountain-climber',
+    name: 'Mountain climber',
+    gear: 'floor',
+    muscles: 'Core, shoulders and heart',
+    load: { kind: 'seconds', start: 20, step: 5, max: 45 },
+    find: 'A mat or clear floor. Put your hands on a bench or step to make it easier.',
+    steps: [
+      'Start at the top of a push-up with your hands under your shoulders.',
+      'Bring one knee toward your chest.',
+      'Switch legs, keeping your hips low.',
+      'Go as fast as you can while staying steady.',
+    ],
+    feel: 'Your stomach and shoulders, and your breathing.',
+    avoid: "Don't let your hips bounce up and down.",
+  },
+  {
+    id: 'high-knees',
+    name: 'Marching high knees',
+    gear: 'floor',
+    muscles: 'Thighs, core and heart',
+    load: { kind: 'seconds', start: 30, step: 5, max: 60 },
+    find: 'A bit of clear floor.',
+    steps: [
+      'Stand tall with your elbows bent.',
+      'Lift one knee to hip height as the opposite arm swings forward.',
+      'Switch in a steady rhythm.',
+      'March for no impact, or run in place to work harder.',
+    ],
+    feel: 'The fronts of your hips and thighs, and your breathing.',
+    avoid: "Don't lean back as your knees come up.",
+  },
+  {
+    id: 'wall-sit',
+    name: 'Wall sit',
+    gear: 'floor',
+    muscles: 'Thighs and glutes',
+    load: { kind: 'seconds', start: 20, step: 5, max: 60 },
+    find: 'A smooth wall and shoes that grip.',
+    steps: [
+      'Lean your back on the wall and walk your feet out.',
+      'Slide down until your knees are at about a right angle. Higher is easier.',
+      'Hold with your whole back on the wall, breathing the whole time.',
+      'Push through your heels to stand back up.',
+    ],
+    feel: 'A steady burn in your thighs.',
+    avoid: "Don't rest your hands on your legs or let your knees fall in.",
+  },
+  {
+    id: 'jumping-jack',
+    name: 'Jumping jack',
+    gear: 'floor',
+    muscles: 'Whole body and heart',
+    load: { kind: 'seconds', start: 30, step: 5, max: 60 },
+    find: 'Clear floor and headroom. For no impact, step one foot out at a time.',
+    steps: [
+      'Stand with feet together and arms down.',
+      'Jump your feet apart as your arms go up overhead.',
+      'Jump back to the start.',
+      'Land softly, with your knees a little bent.',
+    ],
+    feel: 'Your heart rate going up, and your shoulders and calves.',
+    avoid: "Don't land with stiff legs.",
   },
 ];
 

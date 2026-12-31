@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { phaseAfter, stageCount, type State } from '../plan/engine';
+import { phaseAfter, planCount, stageCount, type State } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
-import { WARM_UP_MINUTES } from '../plan/program';
+import { customSlots } from '../plan/library';
+import { similar, WARM_UP_MINUTES } from '../plan/program';
 import {
   cardioFor,
   nextTarget,
   placeOn,
   restSeconds,
+  targetsFor,
   unitsOf,
   warmUpSet,
   workoutTargets,
@@ -15,9 +17,10 @@ import {
 } from '../plan/progress';
 import { setBest, setPraise, type Best } from '../plan/rewards';
 import type { Day, Feel, Phase, WorkoutId } from '../plan/types';
-import { stepOf } from '../plan/units';
+import { lightest, platesFor, stepOf } from '../plan/units';
 import { latest, record, setSession, useApp, type Session, type SessionItem } from '../store';
 import { Burst } from './celebrate';
+import { ExerciseList } from './exercise-list';
 import { bestText } from './summary';
 import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyText } from './parts';
 import { useSwipe } from './gestures';
@@ -55,6 +58,12 @@ export function startSession(
   location.hash = '#/workout';
 }
 
+/** Starts something from outside the plan. */
+export function startExtra(name: string, targets: Target[], day: Day) {
+  setSession({ day, workout: 'A', extra: name, step: 0, startedAt: Date.now(), items: targets.map(toItem) });
+  location.hash = '#/workout';
+}
+
 /** Saves the finished sets, and says whether there were any. A workout with none is dropped. */
 export function saveSession(session: Session, cardioMinutes: number): boolean {
   const results = session.items
@@ -76,6 +85,7 @@ export function saveSession(session: Session, cardioMinutes: number): boolean {
       cardio: cardioMinutes > 0,
       cardioMinutes,
       light: session.light,
+      extra: session.extra,
       minutes: session.startedAt
         ? Math.min(180, Math.round((Date.now() - session.startedAt) / 60_000))
         : undefined,
@@ -87,6 +97,7 @@ export function saveSession(session: Session, cardioMinutes: number): boolean {
 export function WorkoutScreen({ session }: { session: Session }) {
   const { state } = useApp();
   const [leaving, setLeaving] = useState(false);
+  const [adding, setAdding] = useState(false);
   useWakeLock();
 
   const { step, items } = session;
@@ -102,10 +113,10 @@ export function WorkoutScreen({ session }: { session: Session }) {
   };
   const cardio = cardioFor(
     session.workout,
-    phaseAfter(stageCount(state, state.done.length)),
+    phaseAfter(stageCount(state, planCount(state))),
     placeOn(state, session.day),
   );
-  const noCardio = session.short || session.light || cardio.minutes === 0;
+  const noCardio = !!session.extra || session.short || session.light || cardio.minutes === 0;
   const anySets = items.some((i) => i.sets.length);
   const first = EXERCISES[items[0]!.exercise]!;
 
@@ -184,6 +195,9 @@ export function WorkoutScreen({ session }: { session: Session }) {
               <p>Slow down for the last two minutes.</p>
             </>
           )}
+          <button class="text add-more" onClick={() => setAdding(true)}>
+            Add another exercise
+          </button>
           {!anySets && <p class="muted">You haven't logged any sets, so this won't count as a workout.</p>}
           <div class="actions dock">
             <button class="button" onClick={() => finish(noCardio ? 0 : cardio.minutes)}>
@@ -198,6 +212,27 @@ export function WorkoutScreen({ session }: { session: Session }) {
         </>
       )}
 
+      {adding && (
+        <Sheet title="Add another exercise" onClose={() => setAdding(false)}>
+          <ExerciseList
+            here
+            picked={items.map((i) => i.exercise)}
+            onPick={(id) => {
+              if (items.some((i) => i.exercise === id)) return;
+              const { place } = placeOn(state, session.day);
+              const [target] = targetsFor(
+                customSlots([{ exercise: id, sets: 2 }], (e) => similar(e, place)),
+                state,
+                session.day,
+              );
+              if (!target) return;
+              setSession({ ...session, items: [...items, toItem(target)] });
+              setAdding(false);
+              scrollTo(0, 0);
+            }}
+          />
+        </Sheet>
+      )}
       {leaving && (
         <Sheet title="Leave this workout?" onClose={() => setLeaving(false)}>
           <div class="actions stack">
@@ -294,9 +329,23 @@ function ExerciseStep(props: {
           value={item.weight}
           text={formatWeight(exercise, item.weight)}
           step={stepOf(exercise, units)}
-          min={stepOf(exercise, units)}
+          min={lightest(exercise, units)}
           onChange={(weight) => update({ weight })}
         />
+      )}
+      {load.kind === 'weight' && load.bar && (
+        <p class="plates">
+          {platesFor(item.weight, units).length ? (
+            <>
+              On each side: <b>{platesFor(item.weight, units).join(' + ')}</b>
+            </>
+          ) : (
+            'Just the empty bar'
+          )}
+          <small>
+            Counting the bar as {units === 'kg' ? '20 kg' : '45 lb'}. Some are lighter, so check yours.
+          </small>
+        </p>
       )}
       {lastTime && (
         <p class="last-time">
@@ -583,7 +632,7 @@ function RestTimer(props: { until: number; cheer?: string; onMore: () => void; o
         +15 s
       </button>
       <button class="text" onClick={onSkip}>
-        Skip rest
+        Skip
       </button>
     </div>
   );

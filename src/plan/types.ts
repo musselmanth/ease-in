@@ -45,6 +45,8 @@ export interface Profile {
   /** Length of a whole workout, warm-up and cardio included. 45 if not set. */
   minutes?: 30 | 45 | 60;
   focus?: Focus;
+  /** Uses barbells for the big lifts, once the first four workouts are done. */
+  barbells?: boolean;
   /** Keeps the same exercises instead of rotating the smaller ones. */
   steady?: boolean;
   /** Units for lifting weights. Pounds if not set. */
@@ -82,6 +84,8 @@ export type LogEvent = Base &
         cardio: boolean;
         cardioMinutes?: number;
         light?: boolean;
+        /** The name of a workout from outside the plan. It doesn't move the plan along. */
+        extra?: string;
         /** How long it took. */
         minutes?: number;
       }
@@ -96,11 +100,20 @@ export type LogEvent = Base &
     /** From early versions: that day's planned activity was done. */
     | { type: 'activity'; done: boolean }
     /** Anything other than lifting that was done. */
-    | { type: 'active'; activity: ActivityId; minutes: number; effort: Effort; intervals?: boolean }
+    | {
+        type: 'active';
+        activity: ActivityId;
+        minutes: number;
+        effort: Effort;
+        intervals?: boolean;
+        name?: string;
+      }
     /** Always use this exercise in a slot. Null goes back to the plan's choice. */
     | { type: 'prefer'; slot: string; exercise: string | null }
     /** Their own reminder for an exercise, such as a seat setting. */
     | { type: 'note'; exercise: string; text: string }
+    /** A workout someone made. No items deletes it. */
+    | { type: 'template'; template: string; name: string; items: { exercise: string; sets: number }[] }
     /** Working out somewhere else from this day through `until`. */
     | { type: 'place'; place: Place; until: Day }
     | { type: 'equipment'; exercise: string; missing: boolean }

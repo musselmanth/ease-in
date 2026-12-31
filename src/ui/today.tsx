@@ -59,7 +59,7 @@ export function TodayScreen() {
 
       {session ? (
         <section>
-          <h1>{workoutName(session.workout!)} in progress</h1>
+          <h1>{session.extra ?? workoutName(session.workout)} in progress</h1>
           {session.day !== today && <p>You started it {inText(session.day, today)}.</p>}
           <div class="actions">
             {session.day === today ? (

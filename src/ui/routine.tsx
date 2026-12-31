@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { phaseAfter, stageCount } from '../plan/engine';
+import { phaseAfter, planCount, stageCount } from '../plan/engine';
 import { EXERCISES } from '../plan/exercises';
 import { fits } from '../plan/program';
 import { LEAVE_OUT, placeOf, slotsFor, workoutTargets } from '../plan/progress';
@@ -11,7 +11,7 @@ import { formatAim, formatWeight, GearIcon, HowTo, Segments, Sheet, whyText } fr
 /** Every workout in the plan, and the place to change any exercise in it. */
 export function RoutineScreen() {
   const { state, today } = useApp();
-  const phase = phaseAfter(stageCount(state, state.done.length));
+  const phase = phaseAfter(stageCount(state, planCount(state)));
   const workouts = rotationFor(state.profile!, phase);
   const [workout, setWorkout] = useState<WorkoutId>(workouts[0]!);
   const [open, setOpen] = useState<string | null>(null);
@@ -26,8 +26,8 @@ export function RoutineScreen() {
 
   return (
     <main class="routine">
-      <a class="back" href="#/settings">
-        Back to settings
+      <a class="back" href="#/workouts">
+        Back to workouts
       </a>
       <h1>Your workouts</h1>
       <Segments

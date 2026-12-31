@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
 import { Icon } from './ui/brand';
@@ -5,7 +6,6 @@ import { Toast } from './ui/celebrate';
 import { CalendarScreen } from './ui/calendar';
 import { ProgressScreen } from './ui/progress';
 import { RoutineScreen } from './ui/routine';
-import { SettingsScreen } from './ui/settings';
 import { SetupScreen } from './ui/setup';
 import { SummaryScreen } from './ui/summary';
 import { TimerScreen } from './ui/timer';
@@ -13,9 +13,17 @@ import { TodayScreen } from './ui/today';
 import { WelcomeScreen } from './ui/welcome';
 import { WorkoutScreen } from './ui/workout';
 
+// Loaded when first opened. The service worker keeps them, so they also work offline.
+const library = () => import('./ui/library');
+const WorkoutsScreen = lazy(() => library().then((m) => ({ default: m.WorkoutsScreen })));
+const ExercisesScreen = lazy(() => library().then((m) => ({ default: m.ExercisesScreen })));
+const BuildScreen = lazy(() => library().then((m) => ({ default: m.BuildScreen })));
+const SettingsScreen = lazy(() => import('./ui/settings').then((m) => ({ default: m.SettingsScreen })));
+
 const TABS = [
   { route: '', label: 'Today', icon: 'today' },
   { route: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { route: 'workouts', label: 'Workouts', icon: 'workouts' },
   { route: 'progress', label: 'Progress', icon: 'progress' },
   { route: 'settings', label: 'Settings', icon: 'settings' },
 ] as const;
@@ -34,7 +42,13 @@ function useRoute() {
   return route;
 }
 
-export function App() {
+export const App = () => (
+  <Suspense fallback={null}>
+    <Screens />
+  </Suspense>
+);
+
+function Screens() {
   const { state, session, timer, saved } = useApp();
   const route = useRoute();
 
@@ -47,6 +61,8 @@ export function App() {
   if (route === 'workout' && session) return <WorkoutScreen session={session} />;
 
   if (route === 'timer' && timer) return <TimerScreen timer={timer} />;
+  if (route === 'exercises') return <ExercisesScreen />;
+  if (route.startsWith('build')) return <BuildScreen key={route} id={route.split('/')[1]} />;
   if (route === 'routine') return <RoutineScreen />;
   if (route === 'summary') return <SummaryScreen />;
 
@@ -61,10 +77,13 @@ export function App() {
             you close it.
           </p>
         )}
-        {current === 'calendar' && <CalendarScreen key={detail} day={detail} />}
-        {current === 'progress' && <ProgressScreen />}
-        {current === 'settings' && <SettingsScreen />}
-        {current === '' && <TodayScreen />}
+        <Suspense fallback={null}>
+          {current === 'calendar' && <CalendarScreen key={detail} day={detail} />}
+          {current === 'workouts' && <WorkoutsScreen />}
+          {current === 'progress' && <ProgressScreen />}
+          {current === 'settings' && <SettingsScreen />}
+          {current === '' && <TodayScreen />}
+        </Suspense>
       </main>
       <Toast />
       <nav class="tabs" aria-label="Main">

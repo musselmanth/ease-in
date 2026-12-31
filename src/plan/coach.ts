@@ -1,6 +1,6 @@
 import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
 import { daysBetween, weekday } from './dates';
-import { PHASE_STARTS, stageCount, type PlanDay, type State } from './engine';
+import { PHASE_STARTS, planCount, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
 import { nextTarget, unitsOf, type Target } from './progress';
 import type { Day, DoneEvent } from './types';
@@ -8,7 +8,7 @@ import { EXERCISES } from './exercises';
 
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
 export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): string | null {
-  const count = state.done.length;
+  const count = planCount(state);
   const stage = stageCount(state, count);
   const last = state.done.at(-1);
   const lifting = now.type === 'lift' && now.status === 'planned';
@@ -21,7 +21,7 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
     if (last && daysBetween(last.day, today) > 10)
       return "Welcome back. Weights start a little lighter today, and they'll climb back quickly.";
     if (count > 0 && stage === PHASE_STARTS[2])
-      return "You've got the basics down. Workout C starts today, and a couple of smaller exercises join in.";
+      return "You've got the basics down. Your full plan starts now, with a few new exercises.";
     if (count > 0 && stage === PHASE_STARTS[3])
       return 'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change now and then.';
     if (

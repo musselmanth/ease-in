@@ -28,10 +28,10 @@ Three rotating full-body workouts suit someone training 2 or 3 days a week. A fu
 
 - [x] **R. What people want from workout apps.** See "What people say about other apps" in `RESEARCH.md`. Built from it: last time's numbers, notes for each exercise, extra rest, kilograms, saved copies, no account, no feed or leaderboards.
 - [x] **T1. Plan styles.** Full body (2 or 3 days), upper/lower (4 days), push/pull/legs (up to 6 days). Results are about the same at equal weekly sets, so people choose what they like.
-- [ ] **T2. Workout library.** Ready-made workouts to do any day (core, arms, glutes, circuits, travel), and build your own.
+- [x] **T2. Workout library.** Ready-made workouts to do any day (core, arms, glutes, circuits, travel), and build your own.
 - [x] **T4. Training somewhere else.** A switch on Today for a hotel, home or no equipment, for a day or a trip.
 - [x] **T5. Touch.** Swipe months and exercises, drag sheets down, hold or type numbers, tap a day to open it.
-- [ ] **T3. Barbells.** Squat, bench, deadlift, row and overhead press, with animations, a plate guide and how to stay safe alone.
+- [x] **T3. Barbells.** Squat, bench, deadlift, row and overhead press, with animations, a plate guide and how to stay safe alone.
 - [ ] **6. Review and polish.** Simulate months for different people, small screens, dark mode, screen readers, offline, old saved data.
 - [ ] Later: sync codes, 5 AM reminders, hand-picked videos.
 

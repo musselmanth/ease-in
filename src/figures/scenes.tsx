@@ -1,3 +1,4 @@
+import * as bar from './barbell';
 import * as core from './core';
 import * as more from './more-lifts';
 import * as legs from './legs';
@@ -62,6 +63,19 @@ export const SCENES: Record<string, Scene> = {
   'reverse-fly': more.reverseFly,
   'prone-w': more.proneW,
   'hammer-curl': more.hammerCurl,
+  'back-squat': bar.backSquat,
+  'barbell-bench': bar.barbellBench,
+  deadlift: bar.deadlift,
+  'barbell-rdl': bar.barbellRdl,
+  'barbell-row': bar.barbellRow,
+  'barbell-press': bar.barbellPress,
+  'hip-thrust': bar.hipThrust,
+  'pull-up': bar.pullUp,
+  'kb-swing': bar.kettlebellSwing,
+  'mountain-climber': bar.mountainClimber,
+  'high-knees': bar.highKnees,
+  'wall-sit': bar.wallSit,
+  'jumping-jack': bar.jumpingJack,
   'stretch-cat-cow': stretches.catCow,
   'stretch-hip-flexor': stretches.hipFlexor,
   'stretch-hamstring': stretches.lyingHamstring,

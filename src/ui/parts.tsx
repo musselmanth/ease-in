@@ -26,6 +26,24 @@ export function GearIcon({ gear }: { gear: Gear }) {
           <Dumbbell y={22} />
         </>
       )}
+      {gear === 'barbell' && (
+        <>
+          <rect class="grip" x="1" y="18.5" width="38" height="3" rx="1.5" />
+          <path class="metal" d="M7 9h4v22H7zM29 9h4v22h-4zM3.5 13h2.5v14H3.5zM34 13h2.5v14H34z" />
+        </>
+      )}
+      {gear === 'kettlebell' && (
+        <>
+          <path class="grip-line" d="M14 17C12 5 28 5 26 17" />
+          <circle class="metal" cx="20" cy="25" r="11" />
+        </>
+      )}
+      {gear === 'bar' && (
+        <>
+          <path class="metal" d="M5 6h4v30H5zM31 6h4v30h-4z" />
+          <rect class="grip" x="3" y="7" width="34" height="4" rx="2" />
+        </>
+      )}
       {gear === 'floor' && (
         <>
           <rect class="metal" x="3" y="25" width="34" height="5" rx="2.5" />

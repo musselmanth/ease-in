@@ -25,7 +25,17 @@ import {
 } from './profile-form';
 
 type Page =
-  'style' | 'place' | 'minutes' | 'focus' | 'week' | 'about' | 'variety' | 'equipment' | 'sound' | 'backup';
+  | 'style'
+  | 'place'
+  | 'minutes'
+  | 'focus'
+  | 'week'
+  | 'about'
+  | 'variety'
+  | 'barbells'
+  | 'equipment'
+  | 'sound'
+  | 'backup';
 
 const joinDays = (days: string[]) =>
   days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days.at(-1)}` : (days[0] ?? 'None');
@@ -52,6 +62,8 @@ export function SettingsScreen() {
         {item('Plan style', STYLES[styleFor(profile, 2)].name, 'style')}
         {item('Your week', lifting, 'week')}
         {item('Extra focus', FOCUS_LABEL[profile.focus ?? 'balanced'], 'focus')}
+        {placeOf(profile) === 'gym' &&
+          item('Barbells', profile.barbells ? 'For big lifts' : 'Off', 'barbells')}
         {item('Variety', profile.steady ? 'Keep the same' : 'Some', 'variety')}
       </ul>
       <h2>Exercises</h2>
@@ -172,6 +184,7 @@ const TITLES: Partial<Record<Page, string>> = {
   week: 'Your week',
   about: 'About you',
   variety: 'Variety',
+  barbells: 'Barbells',
 };
 
 function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onClose: () => void }) {
@@ -229,6 +242,27 @@ function Editor({ page, profile, onClose }: { page: Page; profile: Profile; onCl
                 { value: 'same', label: 'Keep the same' },
               ]}
             />
+          </>
+        )}
+        {page === 'barbells' && (
+          <>
+            <p>
+              Barbells let you lift the heaviest and are the best practice if you want to get strong at the
+              classic lifts. Machines and dumbbells build about as much muscle, so this is up to you.
+            </p>
+            <Segments
+              legend="For the big lifts"
+              value={draft.barbells ? 'on' : 'off'}
+              onChange={(value) => fields.onChange({ ...draft, barbells: value === 'on' || undefined })}
+              options={[
+                { value: 'off', label: 'Machines and dumbbells' },
+                { value: 'on', label: 'Barbells' },
+              ]}
+            />
+            <p class="muted">
+              You don't need a spotter. Squat and bench inside a rack with the safety bars set, and the app
+              shows where they go. Barbells start after your first four workouts.
+            </p>
           </>
         )}
         {problem && (

@@ -88,6 +88,19 @@ export const FACTS: Record<string, Facts> = {
   'cable-crunch': f('gym', ['core']),
   'ab-machine': f('gym', ['core']),
   'pallof-press': f('gym', ['core']),
+  'back-squat': f('gym', ['thighs', 'glutes'], ['core']),
+  'barbell-bench': f('gym', ['chest'], ['triceps', 'shoulders']),
+  deadlift: f('gym', ['hamstrings', 'glutes'], ['back', 'thighs']),
+  'barbell-rdl': f('gym', ['hamstrings', 'glutes']),
+  'barbell-row': f('gym', ['back'], ['biceps']),
+  'barbell-press': f('gym', ['shoulders'], ['triceps']),
+  'hip-thrust': f('gym', ['glutes', 'hamstrings']),
+  'pull-up': f('gym', ['back'], ['biceps']),
+  'kb-swing': f('dumbbells', ['glutes', 'hamstrings']),
+  'mountain-climber': f('none', ['core'], ['shoulders']),
+  'high-knees': f('none', [], ['thighs', 'core']),
+  'wall-sit': f('none', ['thighs'], ['glutes']),
+  'jumping-jack': f('none', [], ['calves', 'shoulders']),
 };
 
 /** main is a big lift, small is a single-muscle exercise, and core is core. */
@@ -101,6 +114,8 @@ export interface Slot {
   options: string[];
   /** How many of the leading options to rotate through over the months. */
   rotate?: number;
+  /** Someone picked this workout for what's in it, so only swap when the first choice isn't possible. */
+  fixed?: boolean;
 }
 
 const slot = (id: string, kind: SlotKind, options: string, rotate = 1): Slot => ({
@@ -113,10 +128,10 @@ const slot = (id: string, kind: SlotKind, options: string, rotate = 1): Slot => 
 /** In order of priority: when time is short, the ones at the end drop off first. */
 const SLOTS: Record<WorkoutId, Slot[]> = {
   A: [
-    slot('A-legs', 'main', 'leg-press goblet-squat step-up squat split-squat'),
-    slot('A-push', 'main', 'chest-press db-bench floor-press incline-push-up push-up'),
-    slot('A-pull', 'main', 'cable-row db-row row-machine table-row'),
-    slot('A-hinge', 'main', 'db-rdl leg-curl glute-bridge single-leg-bridge'),
+    slot('A-legs', 'main', 'leg-press goblet-squat step-up squat split-squat back-squat'),
+    slot('A-push', 'main', 'chest-press db-bench floor-press incline-push-up push-up barbell-bench'),
+    slot('A-pull', 'main', 'cable-row db-row row-machine table-row barbell-row'),
+    slot('A-hinge', 'main', 'db-rdl leg-curl glute-bridge single-leg-bridge barbell-rdl'),
     slot('A-core', 'core', 'dead-bug reverse-crunch bird-dog', 2),
     slot('A-side', 'small', 'lateral-raise cable-lateral-raise', 2),
     slot('A-triceps', 'small', 'triceps-pushdown triceps-extension close-push-up', 2),
@@ -125,9 +140,9 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
   B: [
     slot('B-legs', 'main', 'goblet-squat leg-press step-up squat split-squat'),
-    slot('B-pull', 'main', 'lat-pulldown straight-arm-pulldown db-row table-row'),
-    slot('B-press', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
-    slot('B-hamstrings', 'main', 'leg-curl db-rdl glute-bridge single-leg-bridge'),
+    slot('B-pull', 'main', 'lat-pulldown straight-arm-pulldown db-row table-row pull-up'),
+    slot('B-press', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up barbell-press'),
+    slot('B-hamstrings', 'main', 'leg-curl db-rdl glute-bridge single-leg-bridge deadlift'),
     slot('B-core', 'core', 'cable-crunch ab-machine reverse-crunch', 2),
     slot('B-chest', 'small', 'chest-fly push-up incline-push-up'),
     slot('B-curl', 'small', 'db-curl cable-curl', 2),
@@ -139,7 +154,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('C-legs', 'main', 'db-split-squat step-up leg-press split-squat squat'),
     slot('C-push', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
     slot('C-pull', 'main', 'db-row row-machine cable-row table-row'),
-    slot('C-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge glute-bridge'),
+    slot('C-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge glute-bridge hip-thrust'),
     slot('C-core', 'core', 'side-plank pallof-press bird-dog', 2),
     slot('C-calves', 'small', 'calf-raise db-calf-raise'),
     slot('C-curl', 'small', 'hammer-curl cable-curl', 2),
@@ -149,9 +164,9 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
 
   upper1: [
-    slot('U1-press', 'main', 'chest-press db-bench floor-press push-up incline-push-up'),
-    slot('U1-row', 'main', 'cable-row row-machine db-row table-row'),
-    slot('U1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
+    slot('U1-press', 'main', 'chest-press db-bench floor-press push-up incline-push-up barbell-bench'),
+    slot('U1-row', 'main', 'cable-row row-machine db-row table-row barbell-row'),
+    slot('U1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up barbell-press'),
     slot('U1-pulldown', 'main', 'lat-pulldown straight-arm-pulldown reverse-fly prone-w'),
     slot('U1-core', 'core', 'pallof-press dead-bug bird-dog', 2),
     slot('U1-curl', 'small', 'db-curl cable-curl', 2),
@@ -160,8 +175,8 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('U1-rear', 'small', 'face-pull reverse-fly hammer-curl'),
   ],
   lower1: [
-    slot('L1-squat', 'main', 'leg-press goblet-squat squat'),
-    slot('L1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge'),
+    slot('L1-squat', 'main', 'leg-press goblet-squat squat back-squat'),
+    slot('L1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge barbell-rdl'),
     slot('L1-single', 'main', 'db-split-squat step-up split-squat'),
     slot('L1-curl', 'main', 'leg-curl back-extension single-leg-bridge'),
     slot('L1-core', 'core', 'cable-crunch reverse-crunch dead-bug', 2),
@@ -170,7 +185,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('L1-hold', 'core', 'side-plank plank'),
   ],
   upper2: [
-    slot('U2-pulldown', 'main', 'lat-pulldown db-row table-row'),
+    slot('U2-pulldown', 'main', 'lat-pulldown db-row table-row pull-up'),
     slot('U2-incline', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
     slot('U2-row', 'main', 'db-row row-machine cable-row reverse-fly prone-w'),
     slot('U2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
@@ -181,10 +196,10 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('U2-chest', 'small', 'chest-fly push-up'),
   ],
   lower2: [
-    slot('L2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge'),
+    slot('L2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge deadlift'),
     slot('L2-squat', 'main', 'goblet-squat leg-press squat'),
     slot('L2-curl', 'main', 'leg-curl db-rdl glute-bridge'),
-    slot('L2-single', 'main', 'step-up db-split-squat split-squat'),
+    slot('L2-single', 'main', 'step-up db-split-squat split-squat hip-thrust'),
     slot('L2-core', 'core', 'side-plank bird-dog', 2),
     slot('L2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
     slot('L2-thighs', 'small', 'leg-extension db-split-squat'),
@@ -192,8 +207,8 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
 
   push1: [
-    slot('P1-press', 'main', 'chest-press db-bench floor-press push-up'),
-    slot('P1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up'),
+    slot('P1-press', 'main', 'chest-press db-bench floor-press push-up barbell-bench'),
+    slot('P1-overhead', 'main', 'db-shoulder-press shoulder-press kneeling-press pike-push-up barbell-press'),
     slot('P1-incline', 'main', 'incline-press push-up incline-push-up'),
     slot('P1-core', 'core', 'dead-bug pallof-press', 2),
     slot('P1-side', 'small', 'lateral-raise cable-lateral-raise', 2),
@@ -201,8 +216,8 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('P1-chest', 'small', 'chest-fly close-push-up incline-push-up'),
   ],
   pull1: [
-    slot('Q1-pulldown', 'main', 'lat-pulldown db-row table-row'),
-    slot('Q1-row', 'main', 'cable-row row-machine db-row table-row'),
+    slot('Q1-pulldown', 'main', 'lat-pulldown db-row table-row pull-up'),
+    slot('Q1-row', 'main', 'cable-row row-machine db-row table-row barbell-row'),
     slot('Q1-rear', 'main', 'face-pull reverse-fly prone-w'),
     slot('Q1-core', 'core', 'cable-crunch reverse-crunch', 2),
     slot('Q1-curl', 'small', 'db-curl cable-curl', 2),
@@ -210,8 +225,8 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('Q1-hammer', 'small', 'hammer-curl cable-curl db-curl'),
   ],
   legs1: [
-    slot('G1-squat', 'main', 'leg-press goblet-squat squat'),
-    slot('G1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge'),
+    slot('G1-squat', 'main', 'leg-press goblet-squat squat back-squat'),
+    slot('G1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge barbell-rdl'),
     slot('G1-single', 'main', 'db-split-squat step-up split-squat'),
     slot('G1-core', 'core', 'plank side-plank', 2),
     slot('G1-curl', 'small', 'leg-curl back-extension single-leg-bridge'),
@@ -229,7 +244,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
   pull2: [
     slot('Q2-row', 'main', 'db-row row-machine cable-row table-row'),
-    slot('Q2-pulldown', 'main', 'lat-pulldown reverse-fly table-row prone-w'),
+    slot('Q2-pulldown', 'main', 'lat-pulldown reverse-fly table-row prone-w pull-up'),
     slot('Q2-back', 'main', 'row-machine cable-row prone-w'),
     slot('Q2-core', 'core', 'ab-machine reverse-crunch dead-bug', 2),
     slot('Q2-curl', 'small', 'hammer-curl db-curl', 2),
@@ -237,9 +252,9 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('Q2-cable-curl', 'small', 'cable-curl db-curl hammer-curl'),
   ],
   legs2: [
-    slot('G2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge'),
+    slot('G2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge deadlift'),
     slot('G2-squat', 'main', 'goblet-squat leg-press squat'),
-    slot('G2-single', 'main', 'step-up db-split-squat split-squat'),
+    slot('G2-single', 'main', 'step-up db-split-squat split-squat hip-thrust'),
     slot('G2-core', 'core', 'side-plank bird-dog', 2),
     slot('G2-curl', 'small', 'leg-curl db-rdl glute-bridge'),
     slot('G2-calves', 'small', 'db-calf-raise machine-calf-raise calf-raise', 2),
@@ -367,6 +382,16 @@ export function planSlots(options: {
 /** The first 16 workouts use the first choices. After that, smaller exercises change every 18 workouts. */
 export const BLOCK = 18;
 export const blockAfter = (workouts: number) => (workouts < 16 ? 0 : 1 + Math.floor((workouts - 16) / BLOCK));
+
+/** Other exercises for the same main muscle, closest match first. */
+export function similar(id: string, place: Place): string[] {
+  const [main, ...rest] = FACTS[id]!.main;
+  const shared = (x: string) => FACTS[x]!.main.filter((m) => rest.includes(m)).length;
+  return Object.keys(FACTS)
+    .filter((x) => x !== id && main && FACTS[x]!.main[0] === main && fits(x, place))
+    .sort((a, b) => shared(b) - shared(a))
+    .slice(0, 6);
+}
 
 /** Every slot by ID, for showing favorites. */
 export const ALL_SLOTS: Slot[] = [

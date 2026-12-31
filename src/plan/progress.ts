@@ -1,6 +1,6 @@
 import { finisher } from './cardio';
 import { daysBetween } from './dates';
-import { stageCount, type State } from './engine';
+import { phaseAfter, planCount, stageCount, type State } from './engine';
 import { EXERCISES, type Exercise } from './exercises';
 import {
   blockAfter,
@@ -13,7 +13,7 @@ import {
   type SlotKind,
 } from './program';
 import type { Day, Phase, Place, Profile, Units, WorkoutId } from './types';
-import { fromPounds, stepOf } from './units';
+import { fromPounds, lightest, stepOf } from './units';
 
 export interface Target {
   exercise: Exercise;
@@ -44,7 +44,8 @@ function startingWeight(exercise: Exercise, profile: Profile) {
   ];
   const age = profile.age >= 65 ? 0.7 : profile.age >= 50 ? 0.85 : 1;
   const pounds = load.start * body * sex * age * EXPERIENCE[profile.experience];
-  return round(fromPounds(pounds, unitsOf(profile)), stepOf(exercise, unitsOf(profile)));
+  const units = unitsOf(profile);
+  return Math.max(lightest(exercise, units), round(fromPounds(pounds, units), stepOf(exercise, units)));
 }
 
 /** Rounds to the nearest step the equipment allows, never below one step. */
@@ -114,6 +115,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     aim = startReps;
     why = 'break';
   }
+  if (weighted) weight = Math.max(weight, lightest(exercise, unitsOf(state.profile!)));
   return { exercise, weight, aim, why, lastWeight };
 }
 
@@ -152,10 +154,11 @@ export const LEAVE_OUT = 'none';
  * Null means everything that could fill the slot is already in the workout.
  */
 export function chooseExercises(
-  slots: Pick<PlannedSlot, 'id' | 'options' | 'rotate'>[],
+  slots: Pick<PlannedSlot, 'id' | 'options' | 'rotate' | 'fixed'>[],
   state: State,
 ): (string | null)[] {
-  const block = state.profile!.steady ? 0 : blockAfter(stageCount(state, state.done.length));
+  const block = state.profile!.steady ? 0 : blockAfter(stageCount(state, planCount(state)));
+  const barbells = state.profile!.barbells && phaseAfter(stageCount(state, planCount(state))) > 1;
   const chosen: (string | null)[] = [];
   for (const slot of slots) {
     const free = usable(slot.options, state).filter((id) => !chosen.includes(id));
@@ -167,7 +170,9 @@ export function chooseExercises(
     }
     const rotating = here.slice(0, slot.rotate ?? 1);
     let pick =
-      (favorite && here.includes(favorite) ? favorite : rotating[block % Math.max(1, rotating.length)]) ??
+      (favorite && here.includes(favorite) ? favorite : null) ??
+      (barbells && !slot.fixed ? here.find((id) => EXERCISES[id]!.gear === 'barbell') : null) ??
+      rotating[block % Math.max(1, rotating.length)] ??
       free[0];
     if (!pick) {
       chosen.push(null);
@@ -175,7 +180,8 @@ export function chooseExercises(
     }
     // Once a bodyweight exercise gets easy, move up to a harder one.
     const { harder } = FACTS[pick]!;
-    if (pick !== favorite && harder && !chosen.includes(harder) && toppedOut(pick, state)) pick = harder;
+    if (!slot.fixed && pick !== favorite && harder && !chosen.includes(harder) && toppedOut(pick, state))
+      pick = harder;
     chosen.push(pick);
   }
   return chosen;
@@ -222,12 +228,22 @@ export function workoutTargets(
   const profile = placeOn(state, day);
   state = { ...state, profile };
   const slots = slotsFor(workout, phase, profile, version);
+  return targetsFor(slots, state, day, version === 'light');
+}
+
+/** Picks an exercise for each slot and works out its numbers. */
+export function targetsFor(slots: PlannedSlot[], state: State, day: Day, light = false): Target[] {
+  state = { ...state, profile: placeOn(state, day) };
   return chooseExercises(slots, state).flatMap((id, i) => {
     if (!id) return [];
     const slot = slots[i]!;
     const numbers = nextTarget(id, state, day);
-    if (version === 'light' && numbers.exercise.load.kind === 'weight') {
-      numbers.weight = roundDown(numbers.weight * 0.8, stepOf(numbers.exercise, unitsOf(state.profile!)));
+    if (light && numbers.exercise.load.kind === 'weight') {
+      const units = unitsOf(state.profile!);
+      numbers.weight = Math.max(
+        lightest(numbers.exercise, units),
+        roundDown(numbers.weight * 0.8, stepOf(numbers.exercise, units)),
+      );
       numbers.why = 'light';
     }
     return {
@@ -251,7 +267,7 @@ export function warmUpSet(
 ): number | null {
   const { exercise, weight, kind } = targets[index]!;
   if (index > 1 || kind !== 'main' || exercise.load.kind !== 'weight') return null;
-  const half = roundDown(weight / 2, stepOf(exercise, units));
+  const half = Math.max(lightest(exercise, units), roundDown(weight / 2, stepOf(exercise, units)));
   return half < weight ? half : null;
 }
 

@@ -50,7 +50,7 @@ export function SummaryScreen() {
         <p>
           {count === 1
             ? 'Your first workout is done, and the first one is the hardest. A little soreness over the next two days is normal.'
-            : `${workoutName(event.workout!)} is done. That's ${count} so far${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
+            : `${event.extra ?? workoutName(event.workout)} is done. That's ${count} so far${weeks > 1 ? `, and ${weeks} weeks in a row` : ''}.`}
         </p>
         <dl class="stats">
           <div>

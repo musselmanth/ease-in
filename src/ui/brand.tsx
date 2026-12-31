@@ -18,7 +18,9 @@ export function Mark({ class: className = '' }: { class?: string }) {
 }
 
 const ICONS = {
-  today: 'M4 10v4M7.5 7v10M16.5 7v10M20 10v4M7.5 12h9',
+  workouts: 'M4 10v4M7.5 7v10M16.5 7v10M20 10v4M7.5 12h9',
+  today:
+    'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1',
   calendar:
     'M5 6.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM4 11h16M8.5 4v4M15.5 4v4',
   progress: 'M5 20v-4M10 20v-7M15 20v-10M20 20V5',

@@ -25,7 +25,7 @@ const title = (d: PlanDay, profile: Profile) =>
 export function CalendarScreen({ day: opened }: { day?: Day }) {
   const { state, today } = useApp();
   const profile = state.profile!;
-  const extra = new Set(state.active.map((e) => e.day));
+  const extra = new Set([...state.active, ...state.done.filter((e) => e.extra)].map((e) => e.day));
   const [month, setMonth] = useState((opened ?? today).slice(0, 7));
   const [selected, setSelected] = useState<Day>(opened ?? today);
   const [message, setMessage] = useState('');
@@ -165,13 +165,25 @@ export function CalendarScreen({ day: opened }: { day?: Day }) {
 function DayActivities({ day }: { day: Day }) {
   const { state } = useApp();
   const list = state.active.filter((e) => e.day === day);
-  if (!list.length) return null;
+  const extras = state.done.filter((e) => e.extra && e.day === day);
+  if (!list.length && !extras.length) return null;
   return (
     <ul class="results">
+      {extras.map((e) => (
+        <li key={e.id}>
+          <span>
+            {e.extra}
+            <small>{e.results.map((r) => EXERCISES[r.exercise]?.name).join(', ')}</small>
+          </span>
+          <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
+            Delete
+          </button>
+        </li>
+      ))}
       {list.map((e) => (
         <li key={e.id}>
           <span>
-            {activityName(e.activity, state.profile)}
+            {e.name ?? activityName(e.activity, state.profile)}
             <small>
               {e.minutes} min, {e.intervals ? 'intervals' : EFFORTS[e.effort]!.label.toLowerCase()}
             </small>
