@@ -345,3 +345,21 @@ describe('library', () => {
     expect(platesFor(60, 'kg')).toEqual([20]);
   });
 });
+
+describe('push, pull, legs on a trip with no equipment', () => {
+  const state = stateWith({ style: 'ppl', experience: 'some' }, 20, {
+    type: 'place',
+    day: DAY,
+    place: 'none',
+    until: '2027-01-10',
+  });
+  for (const workout of ['push1', 'push2', 'pull1', 'pull2'] as const)
+    it(`${workout} mixes in legs instead of repeating one move`, () => {
+      const ids = workoutTargets(workout, 3, state, DAY).map((t) => t.exercise.id);
+      expect(ids.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.filter((id) => id.includes('push-up')).length).toBeLessThanOrEqual(2);
+      const legs = ids.filter((id) => FACTS[id]!.main.some((m) => m === 'glutes'));
+      expect(legs).toHaveLength(2);
+    });
+});

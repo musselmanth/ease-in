@@ -366,9 +366,10 @@ function HeartRow({ onAdd }: { onAdd: () => void }) {
         <b>
           {done} of {goal}
         </b>{' '}
-        heart minutes{' '}
+        {done >= goal ? 'done!' : 'this week'}
+        <br />
         <span class="together">
-          {done >= goal ? 'done!' : 'this week'}
+          heart minutes
           <Info about="heart" />
         </span>
       </div>

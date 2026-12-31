@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import { activityName, EFFORTS } from '../plan/activities';
 import { planDays, type PlanDay, type State } from '../plan/engine';
-import { unitsOf, workoutTargets } from '../plan/progress';
+import { placeOf, placeOn, unitsOf, workoutTargets } from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
 import { lightest, stepOf } from '../plan/units';
 import type { Day, DoneEvent, Profile, Result } from '../plan/types';
@@ -12,6 +12,7 @@ import { LogActivity } from './activity';
 import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { useSwipe } from './gestures';
 import { formatWeight, Sheet, Stepper } from './parts';
+import { PLACE_LABEL } from './profile-form';
 import { dayLabel } from './today';
 
 const title = (d: PlanDay, profile: Profile) =>
@@ -281,6 +282,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
 
   const { state } = useApp();
   const profile = state.profile!;
+  const { place } = placeOn(state, d.day);
   if (d.event)
     return (
       <>
@@ -358,6 +360,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
       <p>
         {title(d, profile)}
         {d.moved && ', moved from another day'}.
+        {d.type === 'lift' && place !== placeOf(profile) && ` ${PLACE_LABEL[place]} that day.`}
       </p>
       <button class="button quiet" onClick={onChange}>
         Change plans

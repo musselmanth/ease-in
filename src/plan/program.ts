@@ -302,6 +302,34 @@ export interface PlannedSlot extends Slot {
 const MOST_PER_WORKOUT = 11;
 
 /** Picks which slots fit in the time, then adds third sets while there's room. */
+/**
+ * With no equipment there are only so many ways to push or pull. Rather than four kinds of push-up, those
+ * days keep their two best moves and add some legs.
+ */
+const NO_GEAR_LEGS: Record<'push' | 'pull', Slot[]> = {
+  push: [slot('N1-squat', 'main', 'squat'), slot('N1-hips', 'main', 'glute-bridge')],
+  pull: [slot('N2-single', 'main', 'split-squat'), slot('N2-hips', 'main', 'single-leg-bridge')],
+};
+
+function slotsAt(workout: WorkoutId, place: Place): Slot[] {
+  const slots = SLOTS[workout].filter((s) => s.options.some((id) => fits(id, place)));
+  const day = workout.startsWith('push') ? 'push' : workout.startsWith('pull') ? 'pull' : null;
+  if (place !== 'none' || !day) return slots;
+  const seen = new Set<string>();
+  const own = slots
+    .filter((s) => s.kind === 'main')
+    .filter((s) => {
+      const best = s.options.find((id) => fits(id, place) && !seen.has(id));
+      if (!best) return false;
+      seen.add(best);
+      return true;
+    })
+    .slice(0, 2);
+  const [first, second] = NO_GEAR_LEGS[day];
+  // Taking turns lets one half rest while the other works.
+  return [own[0]!, first!, ...own.slice(1), second!, ...slots.filter((s) => s.kind === 'core')];
+}
+
 export function planSlots(options: {
   workout: WorkoutId;
   phase: Phase;
@@ -313,7 +341,7 @@ export function planSlots(options: {
   const { workout, phase, place, budget } = options;
   const focus = options.focus === 'balanced' ? null : FOCUS[options.focus];
   const usable = (s: Slot) => s.options.some((id) => fits(id, place));
-  const all = SLOTS[workout].filter(usable);
+  const all = slotsAt(workout, place);
   const inFocus = (s: Slot) => {
     const best = s.options.find((id) => fits(id, place))!;
     return !!focus && FACTS[best]!.main.some((m) => focus.muscles.includes(m));
@@ -397,6 +425,7 @@ export function similar(id: string, place: Place): string[] {
 export const ALL_SLOTS: Slot[] = [
   ...Object.values(SLOTS).flat(),
   ...Object.values(FOCUS).flatMap((x) => x.extra),
+  ...Object.values(NO_GEAR_LEGS).flat(),
 ];
 
 /** Weekly sets for each muscle group, counting helpers as half. */

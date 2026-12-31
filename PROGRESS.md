@@ -70,6 +70,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 - **Round 12** (Dec 31): a runner who does yoga. The timer shows the whole session at a glance, and an old timer asks to be finished instead of claiming to run.
 - **Round 13** (Dec 31): someone a year in. Repeats in an exercise's history fold together, long lists are shorter, and last week's recap leaves by Wednesday.
+- **Round 14** (Dec 31): a push/pull/legs lifter using kilograms, on a trip. Without equipment, push and pull days mix in legs instead of four kinds of push-up, and the calendar says when a day is somewhere else.
 
 ### Ideas
 
@@ -89,7 +90,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 ## Waiting on the owner
 
-- **Name and branding.** The owner doesn't love "Ease In" and wants a new name, new branding and a domain before finalizing. Don't change the name, mark or colors until they choose. Improvement rounds can carry on with everything else.
+- **Name and branding.** The owner doesn't love "Ease In" and wants a new name, new branding and a domain before finalizing. Suggested on Dec 31: Slow Build (slowbuild.app was open, $8.75 then about $15 a year), or Bit by Fit (bitby.fit). Don't change the name, mark or colors until they choose. Improvement rounds can carry on with everything else.
 
 ## Design decisions
 

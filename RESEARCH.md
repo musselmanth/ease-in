@@ -79,6 +79,8 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 - **Barbell starting weights and the safety bar advice.** Common coaching practice.
 - **Circuit work and rest times.** Chosen to be doable, not taken from one study.
 
+- **Legs on push and pull days without equipment.** There are few ways to push or pull without gear, so two easy leg moves replace repeats of the same one.
+
 ## Sources
 
 1. [ACSM 2026 resistance training update](https://acsm.org/resistance-training-guidelines-update-2026/)
