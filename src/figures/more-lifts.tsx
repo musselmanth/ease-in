@@ -123,7 +123,7 @@ export const legExtension = sideScene(
 export const oneLegDeadlift = sideScene(
   'A person stands on one leg holding two dumbbells. They tip forward from the hips with a flat back while their other leg floats behind, then stand tall.',
   ['hamstrings', 'glutes'],
-  lowerFirst(['Push your hips back', 'Back flat, hips level', 'Squeeze your glute to stand', 'Stand tall']),
+  lowerFirst(['Push your hips back', 'Back flat, hips level', 'Squeeze your butt to stand', 'Stand tall']),
   0.87,
   (p) => {
     const ankle: Point = [232, 298];
@@ -163,7 +163,7 @@ export const backExtension = sideScene(
   lowerFirst([
     'Bend at your hips',
     'Back stays flat',
-    'Squeeze your glutes to rise',
+    'Squeeze your butt to rise',
     'Stop when you are straight',
   ]),
   1,

@@ -43,7 +43,7 @@ export const catCow = sideScene(
 export const hipFlexor = sideScene(
   'A person kneels on one knee and shifts their hips forward to stretch the front of the back hip.',
   ['quads'],
-  ease('Squeeze that glute, shift forward', 'Hold, chest tall'),
+  ease('Squeeze your butt, shift forward', 'Hold, chest tall'),
   0.95,
   (p) => {
     const knee: Point = [166, 299];

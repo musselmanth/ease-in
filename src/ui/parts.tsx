@@ -116,7 +116,7 @@ function Video({ exercise }: { exercise: Exercise }) {
     return (
       <button type="button" class="button quiet" onClick={() => setPlaying(true)}>
         Watch a real one
-        <small>YouTube video by {video.by}</small>
+        <small>Short video by {video.by}, on YouTube</small>
       </button>
     );
   return (
@@ -147,6 +147,7 @@ export function HowTo({ exercise, words }: { exercise: Exercise; words?: boolean
   return (
     <div class="how-to">
       {!words && <Animation exercise={exercise} />}
+      <Video key={exercise.id} exercise={exercise} />
       <h3>Find it</h3>
       <p>{exercise.find}</p>
       <h3>Do it</h3>
@@ -159,7 +160,6 @@ export function HowTo({ exercise, words }: { exercise: Exercise; words?: boolean
       <p>{exercise.feel}</p>
       <h3>Watch out</h3>
       <p>{exercise.avoid}</p>
-      <Video key={exercise.id} exercise={exercise} />
     </div>
   );
 }

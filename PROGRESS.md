@@ -88,6 +88,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 29** (Dec 31): someone with five years of workouts. Progress froze for 3.5 seconds on a slow phone, and now takes 0.3. Badges and streaks are counted in one pass.
 - **Round 30** (Dec 31): someone with an hour to train. Calves got 2 sets a week and glutes 14, so hour-long workouts now fit a third small exercise before extra leg sets.
 - **Round 31** (Dec 31): someone whose first language isn't English. Checked every word shown for rare ones. Instructions now say butt, backs of your thighs and so on, and the muscle names are explained.
+- **Round 32** (Dec 31): someone who wants to see a real person do it. Compared all 68 drawings with their steps, then added 27 short trainer videos from PureGym, matched by title and channel, with the button right under the drawing.
 
 ### 3D figures (being tried)
 
@@ -96,7 +97,7 @@ The owner wants movement that looks more human, seen from any angle. A trial is 
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
-- Hand-picked videos for the rest of the exercises
+- Videos for the other 37 exercises. PureGym's channel (`youtube.com/@PureGymVideo`) has 5 to 60 second clips for most of them. Match the equipment too, not only the name.
 - Body weight and measurements over time, off unless wanted
 - Two people sharing one phone (each would need their own plan)
 

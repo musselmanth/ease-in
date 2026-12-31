@@ -173,7 +173,7 @@ export const barbellPress = sideScene(
     'Press straight up',
     'Bar over your ears',
     'Lower to your collarbone',
-    'Squeeze your glutes and stomach',
+    'Squeeze your butt and stomach',
   ]),
   0.72,
   (p) => {

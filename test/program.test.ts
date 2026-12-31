@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardioPlan, cardioSteps, heartGoal, timerAt, weekHeartMinutes } from '../src/plan/cardio';
 import { planDays, readLog, type State } from '../src/plan/engine';
-import { EXERCISES } from '../src/plan/exercises';
+import { EXERCISES, VIDEOS } from '../src/plan/exercises';
 import { ALL_SLOTS, countSets, FACTS, fits, similar } from '../src/plan/program';
 import { platesFor } from '../src/plan/units';
 import {
@@ -392,5 +392,14 @@ describe('a gym with only machines and cables', () => {
     const state = stateWith({ experience: 'some' }, 20, ...missing);
     for (const workout of ['A', 'C'] as const)
       expect(workoutTargets(workout, 3, state, DAY).map((t) => t.exercise.id)).toContain('chest-press');
+  });
+});
+
+describe('videos', () => {
+  it('belong to real exercises, once each', () => {
+    const ids = Object.values(VIDEOS).map((v) => v.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[\w-]{11}$/);
+    for (const id of Object.keys(VIDEOS)) expect(EXERCISES[id], id).toBeDefined();
   });
 });
