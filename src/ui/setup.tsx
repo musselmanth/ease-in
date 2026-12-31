@@ -120,7 +120,8 @@ export function SetupScreen() {
             {problem}
           </p>
         )}
-        <div class="actions dock">
+        {/* New buttons for each step, so focus moves up to the new heading (see focus.ts). */}
+        <div class="actions dock" key={step}>
           <button class="button">{step === LAST ? 'Make my plan' : 'Continue'}</button>
           <button
             type="button"

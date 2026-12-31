@@ -1,9 +1,11 @@
 import { startSyncing } from './sync';
 import { render } from 'preact';
 import { App } from './app';
+import { followFocus } from './ui/focus';
 import './styles/base.css';
 
 startSyncing();
+followFocus();
 render(<App />, document.getElementById('app')!);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

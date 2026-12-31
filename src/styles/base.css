@@ -107,6 +107,10 @@ html:has(dialog[open]) {
   outline: 3px solid var(--pin);
   outline-offset: 2px;
 }
+/* Headings only take focus so a screen reader reads them out. */
+[tabindex='-1']:focus {
+  outline: none;
+}
 .button {
   display: inline-block;
   min-height: 3.25rem;

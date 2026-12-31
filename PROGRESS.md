@@ -81,6 +81,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 22** (Dec 31): someone in their late 60s who only uses machines. With dumbbells off, the plan now picks a machine before a push-up.
 - **Round 23** (Dec 31): someone who trains twice in a day, then changes plan style. Today says what else was done, and extra workouts read properly in the calendar.
 - **Round 24** (Dec 31): someone whose shoulder hurts mid-exercise. "Does something hurt?" explains normal soreness and real pain, keeps the sets already done, and can pick a different exercise from then on.
+- **Round 25** (Dec 31): someone using a screen reader or only a keyboard. Focus used to drop to the top of the page when a button was replaced. Now it moves to the new heading or question (`src/ui/focus.ts`).
 
 ### 3D figures (being tried)
 
