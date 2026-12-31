@@ -31,4 +31,5 @@ python3 scripts/walk/first_week.py
 | `stretches.py`     | Stretching, from preview to both sides                          |
 | `no_lifting.py`    | Someone who only walks and does circuits                        |
 | `twice_a_day.py`   | Two workouts in one day, then a new plan style                  |
+| `hurts.py`         | Pain before and partway through an exercise                     |
 | `phone.py`         | Shared helpers                                                  |

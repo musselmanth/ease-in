@@ -80,6 +80,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 21** (Dec 31): someone who only walks and does circuits. Circuits show the first move and wait for Start, the progress bar fits the screen, and Progress drops the lifting parts. Setup, the routine, the summary and the timer load when needed, which took 2 kB off the main script.
 - **Round 22** (Dec 31): someone in their late 60s who only uses machines. With dumbbells off, the plan now picks a machine before a push-up.
 - **Round 23** (Dec 31): someone who trains twice in a day, then changes plan style. Today says what else was done, and extra workouts read properly in the calendar.
+- **Round 24** (Dec 31): someone whose shoulder hurts mid-exercise. "Does something hurt?" explains normal soreness and real pain, keeps the sets already done, and can pick a different exercise from then on.
 
 ### 3D figures (being tried)
 
@@ -90,6 +91,7 @@ The owner wants movement that looks more human, seen from any angle. A trial is 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
 - Hand-picked videos for the rest of the exercises
 - Body weight and measurements over time, off unless wanted
+- Two people sharing one phone (each would need their own plan)
 
 ## How saving works
 

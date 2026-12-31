@@ -325,7 +325,8 @@ function ExerciseStep(props: {
 }) {
   const { session, item, index, state } = props;
   const swipe = useSwipe<HTMLDivElement>((direction) => (direction === 1 ? props.onSkip() : props.onBack()));
-  const [swapping, setSwapping] = useState(false);
+  const [swapping, setSwapping] = useState<SwapFor | null>(null);
+  const [hurts, setHurts] = useState(false);
   const exercise = EXERCISES[item.exercise]!;
   const target = nextTarget(item.exercise, state, session.day);
   const { load } = exercise;
@@ -483,7 +484,7 @@ function ExerciseStep(props: {
             Undo last set
           </button>
         ) : (
-          <button class="text" onClick={() => setSwapping(true)}>
+          <button class="text" onClick={() => setSwapping('today')}>
             Use something else
           </button>
         )}
@@ -502,6 +503,9 @@ function ExerciseStep(props: {
       </div>
 
       <Note exercise={item.exercise} />
+      <button class="text" onClick={() => setHurts(true)}>
+        Does something hurt?
+      </button>
 
       <details open={isNew}>
         <summary>
@@ -569,12 +573,56 @@ function ExerciseStep(props: {
         )}
       </div>
 
+      {hurts && (
+        <Sheet title="Does something hurt?" onClose={() => setHurts(false)}>
+          <p>A muscle that burns or gets tired is doing its job, and you can carry on.</p>
+          <p>
+            If it's a sharp pain, or it's in a joint like your shoulder or knee, stop this exercise. One set
+            never matters that much, and other exercises work the same muscles.
+          </p>
+          <div class="actions stack">
+            <button
+              class="button"
+              onClick={() => {
+                setHurts(false);
+                if (item.sets.length) props.onNext();
+                else props.onSkip();
+              }}
+            >
+              {item.sets.length ? 'Stop here and move on' : 'Skip it today'}
+            </button>
+            {(item.slot || !item.sets.length) && (
+              <button
+                class="button quiet"
+                onClick={() => {
+                  setHurts(false);
+                  setSwapping(item.slot ? 'always' : 'today');
+                }}
+              >
+                {item.sets.length ? 'Stop, and pick another for next time' : 'Use something else'}
+              </button>
+            )}
+          </div>
+          <p class="muted">
+            See a doctor if it's sharp or constant, makes you limp, swells, or still hurts two hours after you
+            finish. If you have chest pain, faint, or can't catch your breath, stop and call for emergency
+            help.
+          </p>
+        </Sheet>
+      )}
+
       {swapping && (
         <SwapSheet
           session={session}
           item={item}
           state={state}
+          until={swapping}
           onPick={(id) => {
+            // Partway through, keep what was done. The new one starts next time.
+            if (item.sets.length) {
+              setSwapping(null);
+              return props.onNext();
+            }
             const next = nextTarget(id, state, session.day);
             update({
               exercise: id,
@@ -584,9 +632,9 @@ function ExerciseStep(props: {
               sets: [],
               feel: undefined,
             });
-            setSwapping(false);
+            setSwapping(null);
           }}
-          onClose={() => setSwapping(false)}
+          onClose={() => setSwapping(null)}
         />
       )}
     </>
@@ -637,11 +685,12 @@ function SwapSheet(props: {
   session: Session;
   item: SessionItem;
   state: State;
+  until: SwapFor;
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
   const { session, item, state } = props;
-  const [until, setUntil] = useState<SwapFor>('today');
+  const [until, setUntil] = useState<SwapFor>(props.until);
   const inUse = session.items.map((i) => i.exercise);
   // Anything marked as not at this gym goes to the end, in case it turns up after all.
   const options = item.options
@@ -664,20 +713,24 @@ function SwapSheet(props: {
     );
   return (
     <Sheet title="Use something else" onClose={props.onClose}>
-      <Choice
-        legend={`Instead of ${name.toLowerCase()}`}
-        value={until}
-        onChange={setUntil}
-        options={[
-          { value: 'today', label: 'Just today', hint: 'It is taken, or you want a change' },
-          ...(item.slot
-            ? [{ value: 'always' as const, label: 'From now on', hint: 'You like the other one better' }]
-            : []),
-          ...(EXERCISES[item.exercise]!.gear === 'floor'
-            ? []
-            : [{ value: 'missing' as const, label: "My gym doesn't have it" }]),
-        ]}
-      />
+      {item.sets.length > 0 ? (
+        <p>From next time, instead of {name.toLowerCase()}. You can change it back in Settings.</p>
+      ) : (
+        <Choice
+          legend={`Instead of ${name.toLowerCase()}`}
+          value={until}
+          onChange={setUntil}
+          options={[
+            { value: 'today', label: 'Just today', hint: 'It is taken, or you want a change' },
+            ...(item.slot
+              ? [{ value: 'always' as const, label: 'From now on', hint: 'The other one suits you better' }]
+              : []),
+            ...(EXERCISES[item.exercise]!.gear === 'floor'
+              ? []
+              : [{ value: 'missing' as const, label: "My gym doesn't have it" }]),
+          ]}
+        />
+      )}
       <p class="label">Pick one. They work the same muscles.</p>
       <ul class="targets">
         {options.map((id) => {
