@@ -49,62 +49,64 @@ You move up by finishing workouts. If life gets in the way, the plan waits.
 
 | Phase    | Lifting workouts done | Lifting                                        | Cardio                                         |
 | -------- | --------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| 1. Learn | 0 to 4                | 2 days a week, 2 sets each, about 35 min       | 10 min easy walk or bike after lifting         |
+| 1. Learn | 0 to 4                | 2 days a week, 2 sets each, about 40 min       | 10 min easy walk or bike after lifting         |
 | 2. Build | 5 to 16               | 3 days a week, 2 to 3 sets                     | 15 min after lifting, optional 20 min Saturday |
 | 3. Grow  | 17 and up             | 3 days a week, 3 sets, plus arms and shoulders | 15 to 20 min, one day with gentle intervals    |
 
-A typical week with Saturday yoga:
+Each person sets what every weekday is for: lifting, yoga, cardio or rest. The default is lifting on Sunday, Tuesday and Thursday. Phase 1 uses the two lifting days that are spread out most evenly:
 
-| Phase | Mon  | Tue  | Wed  | Thu  | Fri  | Sat                    | Sun  |
-| ----- | ---- | ---- | ---- | ---- | ---- | ---------------------- | ---- |
-| 1     | Rest | Lift | Rest | Lift | Rest | Yoga                   | Rest |
-| 2, 3  | Lift | Rest | Lift | Rest | Lift | Yoga + optional cardio | Rest |
+| Phase | Sun  | Mon  | Tue  | Wed  | Thu  | Fri  | Sat                    |
+| ----- | ---- | ---- | ---- | ---- | ---- | ---- | ---------------------- |
+| 1     | Lift | Rest | Rest | Rest | Lift | Rest | Yoga                   |
+| 2, 3  | Lift | Rest | Lift | Rest | Lift | Rest | Yoga + optional cardio |
 
 Basis: the American College of Sports Medicine's 2009 guidance suggests 2 to 3 days a week for beginners. Its 2026 update puts consistency first and suggests about 10 sets per muscle group a week for growth, which phase 3 builds toward.
 
 ### Workouts
 
-A and B alternate. Everything is safe without a spotter: machines, cables, dumbbells and floor work, with no barbell bench press or barbell squats. Each exercise has a swap for when a machine is missing or taken.
+A and B alternate. Everything is safe without a spotter: machines, cables, dumbbells and floor work, with no barbell bench press or barbell squats. Every exercise has one or two alternatives that work the same muscles. Swap for one day when a machine is taken, or mark it as not at your gym and the plan always uses an alternative.
 
-| Workout A                  | Swap                 | First weight* |
-| -------------------------- | -------------------- | ------------- |
-| Leg press                  | Goblet squat         | 90 lb         |
-| Chest press machine        | Dumbbell bench press | 50 lb         |
-| Seated cable row           | One-arm dumbbell row | 60 lb         |
-| Dumbbell Romanian deadlift | Seated leg curl      | 20 lb each    |
-| Dead bug                   | Reverse crunch       | Bodyweight    |
-| Plank                      | Plank on knees       | 20 seconds    |
+| Workout A                  | Alternatives                          | First weight\* |
+| -------------------------- | ------------------------------------- | -------------- |
+| Leg press                  | Goblet squat, dumbbell step-up        | 90 lb          |
+| Chest press machine        | Dumbbell bench press, incline push-up | 50 lb          |
+| Seated cable row           | One-arm dumbbell row, row machine     | 60 lb          |
+| Dumbbell Romanian deadlift | Seated leg curl, glute bridge         | 20 lb each     |
+| Dead bug                   | Reverse crunch, bird dog              | Bodyweight     |
+| Plank                      | Plank on knees, side plank            | 20 seconds     |
 
-| Workout B                      | Swap                       | First weight* |
-| ------------------------------ | -------------------------- | ------------- |
-| Goblet squat                   | Leg press                  | 25 lb         |
-| Lat pulldown                   | Assisted pull-up machine   | 70 lb         |
-| Seated dumbbell shoulder press | Shoulder press machine     | 15 lb each    |
-| Seated leg curl                | Dumbbell Romanian deadlift | 50 lb         |
-| Cable crunch                   | Reverse crunch             | 30 lb         |
-| Pallof press                   | Side plank                 | 10 lb         |
+| Workout B                      | Alternatives                                | First weight\* |
+| ------------------------------ | ------------------------------------------- | -------------- |
+| Goblet squat                   | Leg press, dumbbell step-up                 | 25 lb          |
+| Lat pulldown                   | Straight-arm pulldown, one-arm dumbbell row | 70 lb          |
+| Seated dumbbell shoulder press | Shoulder press machine, half-kneeling press | 15 lb each     |
+| Seated leg curl                | Dumbbell Romanian deadlift, glute bridge    | 50 lb          |
+| Cable crunch                   | Ab crunch machine, reverse crunch           | 30 lb          |
+| Pallof press                   | Side plank, bird dog                        | 10 lb          |
 
 Phase 3 adds lateral raises, curls and triceps pushdowns.
 
-\* Example for a 200 lb man who is new to lifting. These are deliberately light estimates scaled from body weight, sex, age and experience, not a published standard, and machines vary. The first session is for finding the right number: if 12 reps feels like you could do 5 or more extra, go up a step.
+\* Example for a 200 lb man who is new to lifting. These are deliberately light estimates scaled from body weight, sex, age and experience, not a published standard, and machines vary. The first session is for finding the right number, so the weight can be changed on the spot.
 
 ### How weights go up
 
 Reps go up first, then weight:
 
-1. Start at 8 to 12 reps. After each exercise, tap **Easy**, **Good** or **Hard**.
-2. Reach 12 reps on every set without tapping Hard, and next time the weight goes up one step: 5 lb per dumbbell or upper-body machine, 10 lb on leg press.
-3. Miss 8 reps two workouts in a row, and it drops about 10%.
-4. Away for more than 10 days, it drops about 10%. After 3 weeks, about 20%.
+1. Start by aiming for 10 reps. After each exercise, tap **Easy**, **Good** or **Hard**.
+2. Hit the target without tapping Hard, and next time it's one rep more.
+3. Reach 12 reps on every set, and the weight goes up one step (5 lb for most things, 10 lb on leg press, 2.5 lb on lateral raises) and the target returns to 10. Tapping Easy moves up a step sooner.
+4. Drop below 8 reps two workouts in a row, and the weight drops about 10%.
+5. Away for more than 10 days, it drops about 10%. After 3 weeks, about 20%.
 
 ### Skipping a day
 
 - The missed workout moves to the next free day, and no workout is lost from the sequence.
 - Lifting days always have at least one day between them.
 - Later workouts resume on your usual days. Two workouts are never crammed together to catch up.
-- Yoga stays on Saturday.
+- Yoga days stay put. A workout moves past them.
+- A past workout that was never logged counts as missed and moves the same way.
 
-Example: skip Wednesday and that workout moves to Thursday. Friday becomes rest, and the next one is Monday.
+Example: skip Tuesday and that workout moves to Wednesday. Thursday becomes rest, and the next one is Sunday.
 
 ### Abs
 
@@ -130,7 +132,7 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 ## Reminders
 
 - Each person's storage sets its own alarm for their next workout morning. The default is 5:00 AM local time.
-- The message says what's on: "Workout A today: 6 exercises, about 35 minutes."
+- The message says what's on: "Workout A today: 6 exercises, about 40 minutes."
 - An optional heads-up the night before, since 5 AM is late to find out.
 - iPhone needs iOS 16.4 or later, the app on the Home Screen, and a tap on "Turn on reminders".
 - Notifications follow the phone's silent and Focus settings. They are not alarms.
@@ -138,19 +140,13 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 ## Milestones
 
 - [x] **0. Foundation.** Repo, app shell, Worker, storage, install support, offline, tests, automatic deploy.
-- [ ] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and video links for every exercise.
+- [x] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and a YouTube search link for every exercise. Until milestone 3, data lives only on the device.
 - [ ] **2. Visuals.** Animations and embedded videos. Two exercises first to agree on the style, then the rest.
 - [ ] **3. Sync.** Codes, automatic sync, delete my data.
 - [ ] **4. Reminders.** Notifications, time setting, night-before option.
 - [ ] **5. Polish.** Progress charts, accessibility and iPhone pass, custom domain if wanted.
 
 Milestone 1 comes first because it's the part that gets someone through the gym door.
-
-## Open questions
-
-1. Is Monday, Wednesday, Friday right, or do other days suit better?
-2. What does the rec center have? Photos of the weight room would help match the swaps.
-3. Any injuries or movements to avoid?
 
 ## Sources
 

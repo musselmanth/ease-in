@@ -1,0 +1,171 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { isPerSide, videoSearch, type Exercise, type Gear } from '../plan/exercises';
+import { MIN_REPS, type Target } from '../plan/progress';
+
+/** A picture of the equipment to look for. The yellow part is what you hold or set. */
+export function GearIcon({ gear }: { gear: Gear }) {
+  return (
+    <svg class="gear" viewBox="0 0 40 40" aria-hidden="true">
+      {gear === 'stack' && (
+        <>
+          <path class="metal" d="M7 4h26v3H7zM19 7h2v5h-2z" />
+          {[12, 17, 22, 27, 32].map((y) => (
+            <rect key={y} class="metal" x="10" y={y} width="20" height="4" rx="1" />
+          ))}
+          <rect class="grip" x="26" y="22.5" width="11" height="3" rx="1.5" />
+        </>
+      )}
+      {gear === 'sled' && (
+        <>
+          <path class="metal" d="M5 35 33 12l2 2.5L7 37.5zM4 21l6-3 7 13-5 3z" />
+          <rect class="grip" x="24" y="3" width="4.5" height="19" rx="1.5" transform="rotate(-39 26 12)" />
+        </>
+      )}
+      {gear === 'dumbbell' && <Dumbbell y={14} />}
+      {gear === 'dumbbells' && (
+        <>
+          <Dumbbell y={4} />
+          <Dumbbell y={22} />
+        </>
+      )}
+      {gear === 'floor' && (
+        <>
+          <rect class="metal" x="3" y="25" width="34" height="5" rx="2.5" />
+          <circle class="grip" cx="33" cy="27.5" r="4.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const Dumbbell = ({ y }: { y: number }) => (
+  <g transform={`translate(0 ${y})`}>
+    <rect class="grip" x="12" y="5" width="16" height="3.5" rx="1" />
+    <rect class="metal" x="8" y="0" width="6" height="13.5" rx="2" />
+    <rect class="metal" x="26" y="0" width="6" height="13.5" rx="2" />
+    <path class="metal" d="M5 3h2.5v7.5H5zM32.5 3H35v7.5h-2.5z" />
+  </g>
+);
+
+export const formatWeight = (exercise: Exercise, weight: number) =>
+  exercise.load.kind !== 'weight' ? 'Bodyweight' : `${weight} lb${exercise.load.each ? ' each' : ''}`;
+
+export function formatAim(exercise: Exercise, aim: number) {
+  const unit = exercise.load.kind === 'seconds' ? 'seconds' : 'reps';
+  return `${aim} ${unit}${isPerSide(exercise) ? ' per side' : ''}`;
+}
+
+export function whyText({ exercise, why, lastWeight, aim }: Target): string {
+  const weighted = exercise.load.kind === 'weight';
+  if (why === 'first')
+    return weighted
+      ? 'First time, so this is a light guess. Try it for a few reps and change it if it feels wrong.'
+      : 'First time. Stop early if your form slips.';
+  if (why === 'up') return weighted ? `Up from ${lastWeight} lb last time.` : 'A little more than last time.';
+  if (why === 'down') return `Down from ${lastWeight} lb, so you can get at least ${MIN_REPS} good reps.`;
+  if (why === 'break') return `A bit lighter than ${lastWeight} lb, since it's been a while.`;
+  return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';
+}
+
+export function HowTo({ exercise }: { exercise: Exercise }) {
+  return (
+    <div class="how-to">
+      <h3>Find it</h3>
+      <p>{exercise.find}</p>
+      <h3>Do it</h3>
+      <ol>
+        {exercise.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <h3>You should feel</h3>
+      <p>{exercise.feel}</p>
+      <h3>Watch out</h3>
+      <p>{exercise.avoid}</p>
+      <a class="button quiet" href={videoSearch(exercise)} target="_blank" rel="noopener">
+        Find a video on YouTube
+      </a>
+    </div>
+  );
+}
+
+export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      class="sheet"
+      aria-label={props.title}
+      onClose={props.onClose}
+      onClick={(event) => event.target === ref.current && ref.current?.close()}
+    >
+      <div class="sheet-body">
+        <header>
+          <h2>{props.title}</h2>
+          <button type="button" class="text" onClick={() => ref.current?.close()}>
+            Close
+          </button>
+        </header>
+        {props.children}
+      </div>
+    </dialog>
+  );
+}
+
+export function Stepper(props: {
+  label: string;
+  value: number;
+  text: string;
+  step: number;
+  min: number;
+  onChange: (value: number) => void;
+}) {
+  const change = (by: number) => props.onChange(Math.max(props.min, props.value + by));
+  return (
+    <div class="stepper" role="group" aria-label={props.label}>
+      <button
+        type="button"
+        aria-label={`Less ${props.label}`}
+        disabled={props.value <= props.min}
+        onClick={() => change(-props.step)}
+      >
+        −
+      </button>
+      <output>{props.text}</output>
+      <button type="button" aria-label={`More ${props.label}`} onClick={() => change(props.step)}>
+        +
+      </button>
+    </div>
+  );
+}
+
+export function Choice<T extends string>(props: {
+  legend: string;
+  value: T | undefined;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset class="choice">
+      <legend>{props.legend}</legend>
+      {props.options.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name={props.legend}
+            checked={props.value === option.value}
+            onChange={() => props.onChange(option.value)}
+          />
+          <span>
+            {option.label}
+            {option.hint && <small>{option.hint}</small>}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}

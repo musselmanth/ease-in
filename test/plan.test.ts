@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, weekday } from '../src/plan/dates';
+import { liftDays, planDays, readLog } from '../src/plan/engine';
+import { EXERCISES, WORKOUTS } from '../src/plan/exercises';
+import { chooseExercises, nextTarget, slotsFor, workoutTargets } from '../src/plan/progress';
+import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
+
+const week: DayType[] = ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'];
+const profile: Profile = { sex: 'male', age: 35, weightLb: 200, experience: 'new', week };
+const START = '2026-12-30'; // a Wednesday
+
+let n = 0;
+const log = (...events: NewEvent[]) => events.map((e) => ({ ...e, id: String(++n), at: n }) as LogEvent);
+const begin = (p = profile): NewEvent => ({ type: 'profile', day: START, profile: p });
+const done = (day: string, workout: 'A' | 'B' = 'A', results: any[] = []): NewEvent => ({
+  type: 'done',
+  day,
+  workout,
+  results,
+  cardio: true,
+});
+const skip = (day: string): NewEvent => ({ type: 'skip', day, skipped: true });
+const lifts = (events: LogEvent[], today: string, until: string) =>
+  planDays(readLog(events), today, until)
+    .filter((d) => d.type === 'lift' && d.status === 'planned')
+    .map((d) => `${d.day} ${d.workout}`);
+
+/** Four workouts finished, which starts phase 2. */
+const phase2 = () => [
+  begin(),
+  done('2026-12-31', 'A'),
+  done('2027-01-03', 'B'),
+  done('2027-01-07', 'A'),
+  done('2027-01-10', 'B'),
+];
+
+describe('calendar', () => {
+  it('spreads two lifting days in phase 1 and uses all three after four workouts', () => {
+    expect(liftDays(week, 1)).toEqual([0, 4]);
+    expect(lifts(log(begin()), START, '2027-01-17')).toEqual([
+      '2026-12-31 A',
+      '2027-01-03 B',
+      '2027-01-07 A',
+      '2027-01-10 B',
+      '2027-01-12 A',
+      '2027-01-14 B',
+      '2027-01-17 A',
+    ]);
+  });
+
+  it('moves a skipped workout to the next day, then returns to the usual days with a rest day between', () => {
+    expect(lifts(log(...phase2(), skip('2027-01-12')), '2027-01-12', '2027-01-19')).toEqual([
+      '2027-01-13 A',
+      '2027-01-17 B',
+      '2027-01-19 A',
+    ]);
+  });
+
+  it('moves a workout past yoga', () => {
+    const events = log(...phase2(), done('2027-01-12'), skip('2027-01-14'), skip('2027-01-15'));
+    expect(lifts(events, '2027-01-14', '2027-01-17')).toEqual(['2027-01-17 B']);
+  });
+
+  it('treats an unlogged past workout as missed and keeps the sequence', () => {
+    const days = planDays(readLog(log(begin())), '2027-01-01', '2027-01-03');
+    expect(days.map((d) => `${d.type} ${d.status}`)).toEqual([
+      'rest planned',
+      'lift missed',
+      'lift planned',
+      'yoga planned',
+      'lift planned',
+    ]);
+    expect(days[2]).toMatchObject({ workout: 'A', moved: true });
+  });
+
+  it('undoes a skip and deletes a workout', () => {
+    const events = log(
+      begin(),
+      skip('2026-12-31'),
+      { type: 'skip', day: '2026-12-31', skipped: false },
+      done('2026-12-31'),
+    );
+    events.push(...log({ type: 'delete', day: '2026-12-31', target: events.at(-1)!.id }));
+    expect(lifts(events, START, '2026-12-31')).toEqual(['2026-12-31 A']);
+  });
+
+  it('changing the week affects the future, not the past', () => {
+    const newWeek: DayType[] = ['rest', 'lift', 'rest', 'lift', 'rest', 'lift', 'rest'];
+    const events = log(begin(), done('2026-12-31'), {
+      type: 'profile',
+      day: '2027-01-04',
+      profile: { ...profile, week: newWeek },
+    });
+    const days = planDays(readLog(events), '2027-01-04', '2027-01-08');
+    expect(days.find((d) => d.day === '2027-01-02')?.type).toBe('yoga');
+    expect(days.find((d) => d.day === '2027-01-04')).toMatchObject({ type: 'lift', workout: 'B' });
+  });
+
+  it('never puts lifting on back-to-back days, whatever is skipped or chosen', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      let x = seed;
+      const random = () => (x = (x * 48271) % 2147483647) / 2147483647;
+      const types: DayType[] = ['lift', 'lift', 'rest', 'yoga', 'cardio'];
+      const w = Array.from({ length: 7 }, () => types[Math.floor(random() * types.length)]!);
+      const skips = Array.from({ length: 60 }, (_, i) => addDays(START, i))
+        .filter(() => random() < 0.3)
+        .map(skip);
+      const days = planDays(
+        readLog(log(begin({ ...profile, week: w }), ...skips)),
+        START,
+        addDays(START, 60),
+      );
+      const planned = days.map((d) => d.type === 'lift' && d.status === 'planned');
+      planned.forEach((on, i) => expect(on && planned[i + 1]).toBeFalsy());
+      days.forEach((d) => w[weekday(d.day)] === 'yoga' && expect(d.type).toBe('yoga'));
+      const order = days.filter((_, i) => planned[i]).map((d) => d.workout);
+      order.forEach((id, i) => expect(id).toBe(i % 2 ? 'B' : 'A'));
+    }
+  });
+});
+
+describe('weights', () => {
+  const press = (reps: number[], feel: Feel, weight = 50, aim = 10) => ({
+    exercise: 'chest-press',
+    weight,
+    aim,
+    plannedSets: 2,
+    sets: reps,
+    feel,
+  });
+  const after = (day: string, ...sessions: any[]) =>
+    nextTarget(
+      'chest-press',
+      2,
+      readLog(log(begin(), ...sessions.map((r, i) => done(addDays('2026-12-31', i * 3), 'A', [r])))),
+      day,
+    );
+
+  it('starts a 200 lb beginner light', () => {
+    const state = readLog(log(begin()));
+    const weights = Object.fromEntries(
+      (['A', 'B'] as const)
+        .flatMap((w) => workoutTargets(w, 3, state, START))
+        .map((t) => [t.exercise.id, t.weight]),
+    );
+    expect(weights).toMatchObject({
+      'leg-press': 90,
+      'chest-press': 50,
+      'cable-row': 60,
+      'db-rdl': 20,
+      'goblet-squat': 25,
+      'lat-pulldown': 70,
+      'db-shoulder-press': 15,
+      'leg-curl': 50,
+      'cable-crunch': 30,
+      'pallof-press': 10,
+      'lateral-raise': 7.5,
+      'dead-bug': 0,
+    });
+  });
+
+  it('adds reps first, then weight', () => {
+    expect(after('2027-01-01', press([10, 10], 'good'))).toMatchObject({ weight: 50, aim: 11, why: 'same' });
+    expect(after('2027-01-01', press([12, 12], 'good'))).toMatchObject({ weight: 55, aim: 10, why: 'up' });
+    expect(after('2027-01-01', press([12, 12], 'hard'))).toMatchObject({ weight: 50, why: 'same' });
+    expect(after('2027-01-01', press([12], 'good'))).toMatchObject({ weight: 50, why: 'same' });
+  });
+
+  it('moves up sooner when it felt easy', () => {
+    expect(after('2027-01-01', press([10, 10], 'easy')).weight).toBe(55);
+    expect(after('2027-01-01', press([12, 12], 'easy')).weight).toBe(60);
+  });
+
+  it('drops after two misses in a row, or after a break', () => {
+    expect(after('2027-01-01', press([10, 6], 'hard')).weight).toBe(50);
+    expect(after('2027-01-04', press([7, 6], 'hard'), press([7, 6], 'hard'))).toMatchObject({
+      weight: 45,
+      why: 'down',
+    });
+    expect(after('2027-01-10', press([10, 10], 'hard')).weight).toBe(50);
+    expect(after('2027-01-11', press([10, 10], 'hard'))).toMatchObject({ weight: 45, why: 'break' });
+    expect(after('2027-01-22', press([10, 10], 'hard')).weight).toBe(40);
+  });
+
+  it('adds time to holds up to a limit', () => {
+    const plank = (aim: number) => ({
+      exercise: 'plank',
+      weight: 0,
+      aim,
+      plannedSets: 2,
+      sets: [aim, aim],
+      feel: 'good',
+    });
+    const next = (aim: number) =>
+      nextTarget('plank', 2, readLog(log(begin(), done('2026-12-31', 'A', [plank(aim)]))), '2027-01-01').aim;
+    expect(next(20)).toBe(25);
+    expect(next(60)).toBe(60);
+  });
+});
+
+describe('exercises', () => {
+  it('every slot has real, distinct alternatives', () => {
+    for (const slot of [...WORKOUTS.A, ...WORKOUTS.B]) {
+      expect(slot.options.length).toBeGreaterThan(1);
+      expect(new Set(slot.options).size).toBe(slot.options.length);
+      for (const id of slot.options) expect(EXERCISES[id], id).toBeDefined();
+    }
+  });
+
+  it('swaps out missing equipment without repeating an exercise', () => {
+    const slots = slotsFor('A', 3);
+    const chosen = chooseExercises(slots, new Set(['leg-press', 'cable-row', 'dead-bug']));
+    expect(chosen).toEqual(expect.arrayContaining(['goblet-squat', 'db-row', 'reverse-crunch']));
+    expect(new Set(chosen).size).toBe(slots.length);
+  });
+});
