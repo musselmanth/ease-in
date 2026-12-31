@@ -15,7 +15,7 @@ import {
   Uint8BufferAttribute,
   Vector3,
 } from 'three';
-import type { Muscle } from '../body';
+import { mix, type Muscle } from '../body';
 
 export const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const X = v(1, 0, 0);
@@ -48,7 +48,56 @@ export interface BodyInfo {
 /** How high an elbow is when it rests on the floor. */
 const ELBOW = 0.045;
 /** How far joints go, in degrees, for an ordinary limber person. */
-const [MOST_HIP, MOST_ANKLE, MOST_SHOULDER, MOST_WRIST] = [138, 72, 95, 88];
+const [MOST_HIP, MOST_ANKLE, MOST_SHOULDER, MOST_WRIST, MOST_FOREARM] = [138, 72, 95, 88, 150];
+/** Degrees each finger joint bends around a bar, and how much it unbends to lie flat. */
+const GRIP = [
+  [55, 17],
+  [60, 9],
+  [60, 7],
+] as const;
+/** Which way each part of the thumb points, flat and around a bar: along the hand, out from the palm, and
+ * toward the index finger. */
+const THUMB = [
+  [
+    [2.2, 0.3, 2.2],
+    [2.3, 2.4, 0.7],
+  ],
+  [
+    [2.9, 0.1, 1.8],
+    [1.6, 3.4, -1.2],
+  ],
+  [
+    [2.9, 0, 0.9],
+    [2.6, 1, -1.4],
+  ],
+] as const;
+/** How a bar slants across the palm. */
+const SLANT = 0.19;
+/** The last part of a limb's reach, where it eases into being straight. */
+const SOFT = 0.06;
+
+/**
+ * Keeps a turn under `most` degrees with no sudden flips. Past the limit it comes back toward nothing at half
+ * a turn, where either way around is as good as the other.
+ */
+function fold(angle: number, most: number) {
+  const turned = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const limit = (most * Math.PI) / 180;
+  const size = Math.abs(turned);
+  return Math.sign(turned) * Math.min(size, ((Math.PI - size) * limit) / (Math.PI - limit));
+}
+
+/** The smallest amount, up to `most`, that makes something true. It's left as the last thing tried. */
+export function least(most: number, works: (amount: number) => boolean) {
+  if (works(0)) return;
+  let [low, high] = [0, most];
+  for (let i = 0; i < 14; i++) {
+    const middle = (low + high) / 2;
+    if (works(middle)) high = middle;
+    else low = middle;
+  }
+  works(high);
+}
 
 /** One soft blue for everyone, so the working muscles stand out. */
 const BODY = 0x9db4cc;
@@ -66,9 +115,10 @@ export class Person {
   readonly grip: Record<Side, Vector3> = { l: v(1, 0, 0), r: v(1, 0, 0) };
   readonly bones: Record<string, Bone> = {};
   private parent: Record<string, string> = {};
-  private names: string[] = [];
+  readonly names: string[] = [];
   private turned: Record<string, Quaternion> = {};
   private pelvis = v(0, 0, 0);
+  private egg = new Vector3();
   private patches: Record<Muscle, Patch[]>;
   private uniforms = {
     from: { value: Array.from({ length: MOST_PATCHES }, () => v(0, 0, 0)) },
@@ -175,6 +225,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     const head = new Mesh(egg, new MeshStandardMaterial({ color: BODY, roughness: 0.75 }));
     const joint = this.rest.head!;
     head.position.set(0, top - 0.12 - joint.y, 0.022);
+    this.egg.copy(head.position);
     this.bones.head!.add(head);
     const neck = new Mesh(new CylinderGeometry(0.044, 0.044, 0.12, 28), head.material);
     const base = this.rest.neck_01!;
@@ -259,7 +310,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     const from = this.at(a);
     const [first, second] = [this.length(a, b), this.length(b, end)];
     const line = target.clone().sub(from);
-    const distance = Math.min(line.length(), (first + second) * 0.998);
+    // Joints ease into being straight. Without this they snap over the last few centimeters.
+    const most = (first + second) * 0.998;
+    const easy = most * (1 - SOFT);
+    const asked = line.length();
+    const distance =
+      asked < easy ? asked : easy + (most - easy) * (1 - Math.exp((easy - asked) / (most - easy)));
     line.normalize();
     const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);
     const out = Math.sqrt(Math.max(0, first ** 2 - along ** 2));
@@ -285,17 +341,30 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
    * Where the elbow points when the shoulder isn't twisted: down with the arm in front, back with it hanging,
    * and forward with it overhead.
    */
-  easyElbow(line: Vector3) {
+  easyElbow(line: Vector3, asked?: Vector3) {
     const chest = this.rotation('spine_03');
     const reach = line.clone().normalize().applyQuaternion(chest.clone().invert());
-    return Y.clone()
-      .negate()
-      .applyQuaternion(new Quaternion().setFromUnitVectors(Z, reach))
-      .applyQuaternion(chest);
+    const down = Y.clone().negate();
+    const direct = down.clone().applyQuaternion(new Quaternion().setFromUnitVectors(Z, reach));
+    // Behind the head, the arm goes up and over, so the elbow points up.
+    const over =
+      clamp((reach.y + 0.45) / 0.4) *
+      clamp(-reach.z / 0.35) *
+      clamp((0.75 - Math.abs(reach.x)) / 0.3) *
+      (asked ? clamp(asked.y / 0.4 + 0.5) : 1);
+    if (over) {
+      const flat = v(0, reach.y, reach.z).normalize();
+      const angle = Math.atan2(flat.y, flat.z);
+      const up = down
+        .applyAxisAngle(X, -(angle < -Math.PI / 2 ? angle + 2 * Math.PI : angle))
+        .applyQuaternion(new Quaternion().setFromUnitVectors(flat, reach));
+      direct.lerp(up, over).normalize();
+    }
+    return direct.applyQuaternion(chest);
   }
 
   /** `out` turns the foot away from the middle, `pitch` points the toes down, and `flat` keeps toes level. */
-  leg(s: Side, ankle: Vector3, knee: Vector3, out: number, pitch: number, flat: boolean) {
+  leg(s: Side, ankle: Vector3, knee: Vector3, out: number, pitch: number, flat: number) {
     const forward = this.rest[`ball_${s}`]!.clone().sub(this.rest[`foot_${s}`]!).setY(0).normalize();
     const angle = (out * Math.PI) / 180;
     const facing = v(Math.sin(angle) * sign(s), 0, Math.cos(angle));
@@ -308,11 +377,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
       this.at(`calf_${s}`)
         .sub(this.at(`thigh_${s}`))
         .angleTo(down);
-    ankle = ankle.clone();
-    for (let i = 0; i < 20 && thigh() > (MOST_HIP * Math.PI) / 180; i++) {
-      ankle.addScaledVector(down, 0.015);
+    const wanted = ankle;
+    least(0.3, (away) => {
+      ankle = wanted.clone().addScaledVector(down, away);
       bend();
-    }
+      return thigh() <= (MOST_HIP * Math.PI) / 180;
+    });
     const level = turn(Y, forward, Y, facing);
     const foot = this.within(
       turnBy(v(facing.z, 0, -facing.x), pitch).multiply(level),
@@ -321,7 +391,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
       MOST_ANKLE,
     );
     this.set(`foot_${s}`, foot);
-    this.set(`ball_${s}`, flat ? level : foot);
+    this.set(`ball_${s}`, foot.clone().slerp(level, flat));
   }
 
   /**
@@ -335,7 +405,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     fingers: Vector3 | null,
     palm: (fingers: Vector3) => Vector3,
     curl = 1,
-    floor = false,
+    floor = 0,
   ) {
     const [upper, lower, hand] = [`upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`];
     const { rest } = this;
@@ -346,63 +416,106 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.10,.07),lit*glow);`,
     const restPole = rest[lower]!.clone().sub(rest[upper]!.clone().add(rest[hand]!).multiplyScalar(0.5));
     // Shoulders only twist so far, so an elbow asked to point further stops at the limit.
     const line = wrist.clone().sub(this.at(upper)).normalize();
-    const easy = this.easyElbow(line);
-    const pole = elbow ? elbow.clone().addScaledVector(line, -elbow.dot(line)).normalize() : easy;
-    const twisted = pole.angleTo(easy);
-    const limit = (MOST_SHOULDER * Math.PI) / 180;
-    if (twisted > limit) {
-      const way = easy.clone().cross(pole).dot(line) < 0 ? -1 : 1;
-      pole.copy(easy).applyAxisAngle(line, way * limit);
+    const asked = elbow?.clone().addScaledVector(line, -elbow.dot(line)).normalize();
+    const easy = this.easyElbow(line, asked);
+    const pole = easy.clone();
+    if (asked) {
+      const twisted = asked.angleTo(easy) * (easy.clone().cross(asked).dot(line) < 0 ? -1 : 1);
+      pole.applyAxisAngle(line, fold(twisted, MOST_SHOULDER));
     }
     this.reach(upper, lower, hand, wrist, pole, restPole);
     // Elbows rest on the floor instead of sinking into it, by turning out to the side.
-    const outward = X.clone().multiplyScalar(sign(s)).cross(pole).dot(line) > 0 ? -1 : 1;
-    if (floor)
-      for (let i = 0; i < 24 && this.at(lower).y < ELBOW; i++) {
-        pole.applyAxisAngle(line, (outward * 5 * Math.PI) / 180);
+    if (floor) {
+      const outward = X.clone().multiplyScalar(sign(s)).cross(pole).dot(line) > 0 ? -1 : 1;
+      const lowest = ELBOW - (1 - floor) * 0.4;
+      const start = pole.clone();
+      least(2, (angle) => {
+        pole.copy(start).applyAxisAngle(line, outward * angle);
         this.reach(upper, lower, hand, wrist, pole, restPole);
-      }
+        return this.at(lower).y >= lowest;
+      });
+    }
 
     const along = rest[`middle_01_${s}`]!.clone().sub(rest[hand]!);
     const across = rest[`index_01_${s}`]!.clone().sub(rest[hand]!);
+    const across0 = across.clone();
     const facing = across.cross(rest[`pinky_01_${s}`]!.clone().sub(rest[hand]!)).normalize();
     facing.multiplyScalar(-sign(s));
-    // A straight wrist, unless the hand has somewhere to be.
-    const point = fingers ?? this.at(hand).sub(this.at(lower));
-    const turned = this.within(turn(along, facing, point, palm(point)), lower, along, MOST_WRIST);
+    // A straight wrist, unless the hand has somewhere to be. A bar lies across the palm at a slant, so a closed
+    // hand tips toward the little finger to hold it square.
+    const closed = clamp((curl - 0.5) / 0.5);
+    const point = (fingers ?? this.at(hand).sub(this.at(lower))).clone().normalize();
+    const inward = palm(point);
+    const tip = inward.clone().addScaledVector(point, -inward.dot(point)).normalize();
+    point.applyAxisAngle(tip, sign(s) * SLANT * closed);
+    const turned = this.within(turn(along, facing, point, inward), lower, along, MOST_WRIST);
     this.set(hand, turned);
 
     // Turning the palm twists the whole forearm, not just the wrist.
     const axis = rest[hand]!.clone().sub(rest[lower]!).normalize();
     const extra = this.turned[lower]!.clone().invert().multiply(turned);
     let twist = 2 * Math.atan2(extra.x * axis.x + extra.y * axis.y + extra.z * axis.z, extra.w);
-    if (twist > Math.PI) twist -= 2 * Math.PI;
-    if (twist < -Math.PI) twist += 2 * Math.PI;
+    twist = fold(twist, MOST_FOREARM);
     const half = new Quaternion().setFromAxisAngle(axis, twist * 0.5);
     this.set(lower, this.turned[lower]!.clone().multiply(half));
 
     const knuckles = along.clone().normalize().cross(facing).normalize();
-    const curled = (name: string, ...more: Quaternion[]) =>
-      this.set(
-        name,
-        more.reduce((q, m) => q.multiply(m), this.rotation(this.parent[name]!).clone()),
+    // Toward the index finger.
+    const thumbward = knuckles.clone().multiplyScalar(Math.sign(knuckles.dot(across0)));
+    const ahead = along.clone().normalize();
+    const pointing = (from: string, to: string) => rest[to]!.clone().sub(rest[from]!).normalize();
+    const flat = 1 - clamp(curl / 0.2);
+    // Fingers sit side by side, not spread, and a relaxed hand curls more toward the little finger.
+    for (const [finger, more] of [
+      ['index', 0.8],
+      ['middle', 0.95],
+      ['ring', 1.1],
+      ['pinky', 1.25],
+    ] as const) {
+      const together = new Quaternion().slerp(
+        new Quaternion().setFromUnitVectors(
+          pointing(`${finger}_01_${s}`, `${finger}_02_${s}`),
+          pointing(`middle_01_${s}`, `middle_02_${s}`),
+        ),
+        0.75,
       );
-    for (const finger of ['index', 'middle', 'ring', 'pinky'])
-      [62, 88, 52].forEach((a, i) => curled(`${finger}_0${i + 1}_${s}`, turnBy(knuckles, a * curl)));
-    [22, 30, 38].forEach((a, i) =>
-      curled(
-        `thumb_0${i + 1}_${s}`,
-        turnBy(along.clone().normalize(), sign(s) * a * curl * 0.55),
-        turnBy(knuckles, a * curl * 0.5),
-      ),
-    );
+      const amount = mix(more, 1, closed) * curl;
+      GRIP.forEach(([bend, straighten], i) => {
+        const turnedBy = turnBy(knuckles, bend * amount - straighten * flat);
+        const held = this.rotation(this.parent[`${finger}_0${i + 1}_${s}`]!).clone();
+        this.set(`${finger}_0${i + 1}_${s}`, held.multiply(i ? turnedBy : together.multiply(turnedBy)));
+      });
+    }
+    // The thumb lies beside a flat hand, and wraps over the fingers around a bar.
+    THUMB.forEach(([open, wrapped], i) => {
+      const name = `thumb_0${i + 1}_${s}`;
+      const resting = i < 2 ? pointing(name, `thumb_0${i + 2}_${s}`) : pointing(`thumb_02_${s}`, name);
+      const toward = ([a, f, k]: readonly [number, number, number]) =>
+        v(0, 0, 0)
+          .addScaledVector(ahead, a)
+          .addScaledVector(facing, f)
+          .addScaledVector(thumbward, k)
+          .normalize();
+      const way = resting
+        .clone()
+        .lerp(toward(open), flat)
+        .lerp(toward(wrapped), clamp((curl - 0.2) / 0.8))
+        .normalize();
+      this.set(name, turned.clone().multiply(new Quaternion().setFromUnitVectors(resting, way)));
+    });
     this.palm[s]
-      .copy(along)
-      .multiplyScalar(0.92)
-      .addScaledVector(facing, 0.028)
+      .copy(ahead)
+      .multiplyScalar(0.0975)
+      .addScaledVector(facing, 0.0275)
       .applyQuaternion(turned)
       .add(this.at(hand));
-    this.grip[s].copy(knuckles).applyQuaternion(turned).normalize();
+    this.grip[s].copy(thumbward).addScaledVector(ahead, Math.tan(SLANT)).applyQuaternion(turned).normalize();
+  }
+
+  /** Where the head is, for keeping hands out of it. */
+  head() {
+    const turned = this.rotation('head');
+    return { turned, middle: this.egg.clone().applyQuaternion(turned).add(this.at('head')) };
   }
 
   /** Moves the drawn body into the pose. */

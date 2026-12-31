@@ -189,7 +189,7 @@ export const doorwayChest = sideScene(
         hand: shift(hip, 10, 2),
         elbow: armTo(shoulder, shift(hip, 10, 2)),
       },
-      back: <path class="frame" d={`M176-60H194V${FLOOR}H176Z`} />,
+      back: <path class="frame" d={`M206-60H224V${FLOOR}H206Z`} />,
     };
   },
 );
