@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, weekday } from '../src/plan/dates';
 import { coachNote } from '../src/plan/coach';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
+import { mendLog } from '../src/plan/mend';
 import { nextTarget, placeOn, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
 
@@ -445,5 +446,30 @@ describe('coach', () => {
       'week',
     );
     expect(on('2027-01-31', ...slow, { type: 'profile', day: '2027-01-29', profile })).toBeUndefined();
+  });
+});
+
+describe('a damaged copy', () => {
+  const good = () => log(begin(), done('2026-12-31'));
+  it('keeps every usable entry exactly as it was', () => {
+    const copy = good();
+    expect(mendLog(copy)).toEqual(copy);
+  });
+  it('leaves out what it cannot use', () => {
+    const [profileEvent, workout] = good() as [LogEvent, any];
+    const result = { exercise: 'leg-press', weight: 90, aim: 10, plannedSets: 2, sets: [10], feel: 'good' };
+    const broken = [
+      profileEvent,
+      null,
+      'x',
+      { type: 'done' },
+      { ...workout, id: 'a', results: null },
+      { ...workout, id: 'b', results: [{ exercise: 'leg-press' }] },
+      { ...workout, id: 'c', results: [{ ...result, exercise: 'gone' }, result] },
+      { type: 'active', id: 'd', at: 9, day: '2027-01-01' },
+    ];
+    const mended = mendLog(broken) as any[];
+    expect(mended.map((e) => e.id)).toEqual([profileEvent.id, 'c']);
+    expect(mended[1].results).toEqual([result]);
   });
 });

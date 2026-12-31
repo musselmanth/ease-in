@@ -42,4 +42,5 @@ python3 scripts/walk/first_week.py
 | `update.py`         | A new version arriving mid-workout                              |
 | `two_tabs.py`       | The app open twice, and a sync reply that gets lost             |
 | `wrong_clock.py`    | Workouts logged with the wrong date                             |
+| `restore.py`        | Restoring a cut-off, damaged or older copy                      |
 | `phone.py`          | Shared helpers                                                  |

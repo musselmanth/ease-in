@@ -6,7 +6,7 @@ import { fits } from '../plan/program';
 import { minutesOf, placeOf, unitsOf } from '../plan/progress';
 import { STYLES, styleFor } from '../plan/styles';
 import type { Profile } from '../plan/types';
-import { backup, record, restore, setSettings, setTour, showToast, useApp } from '../store';
+import { backup, record, openCopy, restore, setSettings, setTour, showToast, useApp } from '../store';
 import { eraseAll, SavedPlan } from './account';
 import { Reminders } from './reminders';
 import { MenuItem, Segments, Sheet } from './parts';
@@ -179,11 +179,20 @@ function Backup({ onClose }: { onClose: () => void }) {
               const input = event.currentTarget;
               const text = await input.files?.[0]?.text();
               input.value = '';
-              if (!text || !confirm('Replace everything here with this copy?')) return;
-              if (restore(text)) {
-                onClose();
-                showToast('Copy restored');
-              } else setProblem("That file isn't an Ease In copy.");
+              if (!text) return;
+              const copy = openCopy(text);
+              if (!copy) return setProblem("That file isn't an Ease In copy, or it's too damaged to use.");
+              const { missing, damaged } = copy;
+              const loses = `This copy is missing ${missing} ${missing === 1 ? 'workout or activity' : 'workouts or activities'} you have here. Replace everything anyway?`;
+              if (!confirm(missing ? loses : 'Replace everything here with this copy?')) return;
+              restore(copy);
+              onClose();
+              showToast(
+                'Copy restored',
+                damaged
+                  ? `${damaged} damaged ${damaged === 1 ? 'entry was' : 'entries were'} left out.`
+                  : undefined,
+              );
             }}
           />
         </label>

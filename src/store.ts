@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'preact/compat';
 import { heartGoal, weekHeartMinutes } from './plan/cardio';
 import { localDay } from './plan/dates';
+import { mendLog } from './plan/mend';
 import { EXERCISES } from './plan/exercises';
 import { unitsOf } from './plan/progress';
 import { convert } from './plan/units';
@@ -290,23 +291,42 @@ export const showToast = (title: string, text?: string, party = false) =>
 /** Everything needed to move to another phone or start over from a saved copy. */
 export const backup = () => JSON.stringify({ app: 'ease-in', version: 1, log: snapshot.log }, null, 1);
 
-/** Replaces everything with a saved copy. Returns false if the file isn't one. */
-export function restore(text: string): boolean {
+export interface Copy {
+  log: LogEvent[];
+  /** Entries that were too damaged to use. */
+  damaged: number;
+  /** Workouts and activities here that the copy doesn't have. */
+  missing: number;
+}
+
+/** Looks inside a saved copy without changing anything. Null if the file isn't one. */
+export function openCopy(text: string): Copy | null {
   try {
-    const data = JSON.parse(text) as { app?: string; log?: LogEvent[] };
-    if (data.app !== 'ease-in' || !Array.isArray(data.log)) return false;
-    const state = readLog(data.log);
-    if (!state.profile) return false;
-    save(SESSION_KEY, null);
-    save(TIMER_KEY, null);
-    update({ saved: save(LOG_KEY, data.log), log: data.log, state, session: null, timer: null });
-    if (snapshot.account) {
-      setAccount({ ...snapshot.account, replace: true, pending: data.log.map((e) => e.id) });
-      recorded();
-    }
-    return true;
+    const data = JSON.parse(text) as { app?: string; log?: unknown[] };
+    if (data.app !== 'ease-in' || !Array.isArray(data.log)) return null;
+    const log = mendLog(data.log);
+    const { profile, done, active } = readLog(log);
+    if (!profile) return null;
+    const inside = new Set([...done, ...active].map((e) => e.id));
+    const here = [...snapshot.state.done, ...snapshot.state.active];
+    return {
+      log,
+      damaged: data.log.length - log.length,
+      missing: here.filter((e) => !inside.has(e.id)).length,
+    };
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/** Replaces everything with a saved copy. */
+export function restore({ log }: Copy) {
+  save(TIMER_KEY, null);
+  setSession(null);
+  update({ saved: save(LOG_KEY, log), log, state: readLog(log), timer: null });
+  if (snapshot.account) {
+    setAccount({ ...snapshot.account, replace: true, pending: log.map((e) => e.id) });
+    recorded();
   }
 }
 
