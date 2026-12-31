@@ -152,7 +152,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
   C: [
     slot('C-legs', 'main', 'db-split-squat step-up leg-press split-squat squat'),
-    slot('C-push', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
+    slot('C-push', 'main', 'incline-press db-bench floor-press chest-press push-up incline-push-up'),
     slot('C-pull', 'main', 'db-row row-machine cable-row table-row'),
     slot('C-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge glute-bridge hip-thrust'),
     slot('C-core', 'core', 'side-plank pallof-press bird-dog', 2),
@@ -176,7 +176,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
   lower1: [
     slot('L1-squat', 'main', 'leg-press goblet-squat squat back-squat'),
-    slot('L1-hinge', 'main', 'db-rdl single-leg-rdl glute-bridge barbell-rdl'),
+    slot('L1-hinge', 'main', 'db-rdl single-leg-rdl back-extension glute-bridge barbell-rdl'),
     slot('L1-single', 'main', 'db-split-squat step-up split-squat'),
     slot('L1-curl', 'main', 'leg-curl back-extension single-leg-bridge'),
     slot('L1-core', 'core', 'cable-crunch reverse-crunch dead-bug', 2),
@@ -186,7 +186,7 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
   ],
   upper2: [
     slot('U2-pulldown', 'main', 'lat-pulldown db-row table-row pull-up'),
-    slot('U2-incline', 'main', 'incline-press db-bench floor-press push-up incline-push-up'),
+    slot('U2-incline', 'main', 'incline-press db-bench floor-press chest-press push-up incline-push-up'),
     slot('U2-row', 'main', 'db-row row-machine cable-row reverse-fly prone-w'),
     slot('U2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
     slot('U2-core', 'core', 'ab-machine reverse-crunch dead-bug', 2),

@@ -78,6 +78,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 19** (Dec 31): someone who logs things wrong. A workout can move to the day it really happened, active days show on the calendar, and a weight that doubles asks to be checked.
 - **Round 20** (Dec 31): the owner found that stretches started counting right away. Each new stretch now shows what to do and waits for Start, then the other side follows after a few seconds to switch.
 - **Round 21** (Dec 31): someone who only walks and does circuits. Circuits show the first move and wait for Start, the progress bar fits the screen, and Progress drops the lifting parts. Setup, the routine, the summary and the timer load when needed, which took 2 kB off the main script.
+- **Round 22** (Dec 31): someone in their late 60s who only uses machines. With dumbbells off, the plan now picks a machine before a push-up.
 
 ### 3D figures (being tried)
 

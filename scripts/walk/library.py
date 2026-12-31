@@ -10,7 +10,7 @@ with sync_playwright() as p:
     btn(g,'Add another exercise'); g.get_by_placeholder('Search by').fill('swing'); shot(g,'e',False); btn(g,'Kettlebell swing',False); g.wait_for_timeout(200); shot(g,'f',False)
     btn(g,'Finish set 1',False); btn(g,'Skip exercise'); btn(g,'Finish workout'); g.wait_for_timeout(1500); shot(g,'g',False)
     day(g,'2027-01-03','calendar'); shot(g,'h',False)
-    day(g,'2027-01-03','workouts'); btn(g,'Seven-minute',False); btn(g,'Start'); g.wait_for_timeout(500); btn(g,'Skip ahead'); g.wait_for_timeout(500); shot(g,'i',False)
+    day(g,'2027-01-03','workouts'); btn(g,'Seven-minute',False); btn(g,'Get set up'); g.wait_for_timeout(500); btn(g,'Start'); g.wait_for_timeout(500); btn(g,'Skip ahead'); g.wait_for_timeout(500); shot(g,'i',False)
     btn(g,'Leave'); btn(g,'Stop without saving'); 
     day(g,'2027-01-03','build'); btn(g,'Add an exercise'); btn(g,'Barbell squat',False); btn(g,'Plank',False); btn(g,'Close'); g.wait_for_timeout(200); g.get_by_label('Name').fill('Saturday'); shot(g,'j',False); btn(g,'Save workout'); g.wait_for_timeout(400); shot(g,'k')
     day(g,'2027-01-03','exercises'); shot(g,'l',False)

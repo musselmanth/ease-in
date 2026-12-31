@@ -384,3 +384,13 @@ describe('the stretching timer', () => {
     expect(timerAt(steps, total - 10, 60).elapsed).toBe(total);
   });
 });
+
+describe('a gym with only machines and cables', () => {
+  const off = Object.values(EXERCISES).filter((e) => !['stack', 'floor'].includes(e.gear));
+  const missing = off.map((e): NewEvent => ({ type: 'equipment', day: DAY, exercise: e.id, missing: true }));
+  it('presses on a machine every time, not on the floor', () => {
+    const state = stateWith({ experience: 'some' }, 20, ...missing);
+    for (const workout of ['A', 'C'] as const)
+      expect(workoutTargets(workout, 3, state, DAY).map((t) => t.exercise.id)).toContain('chest-press');
+  });
+});
