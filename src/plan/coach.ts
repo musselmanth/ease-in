@@ -2,7 +2,7 @@ import { FULL_GOAL, heartGoal, weekHeartMinutes } from './cardio';
 import { addDays, daysBetween, weekday } from './dates';
 import { liftDays, PHASE_STARTS, planCount, stageCount, type PlanDay, type State } from './engine';
 import { BLOCK, blockAfter } from './program';
-import { nextTarget, unitsOf, type Target } from './progress';
+import { nextTarget, unitsOf } from './progress';
 import { BALANCE_NAME } from './stretches';
 import type { Day, DoneEvent } from './types';
 import { EXERCISES } from './exercises';
@@ -53,7 +53,7 @@ function needsBalance(state: State, now: PlanDay, today: Day): boolean {
 }
 
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
-export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): CoachNote | null {
+export function coachNote(state: State, now: PlanDay, today: Day): CoachNote | null {
   const count = planCount(state);
   const stage = stageCount(state, count);
   const last = state.done.at(-1);
@@ -91,7 +91,7 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
       return say("You've got the basics down. Your full plan starts now, with a few new exercises.");
     if (count > 0 && stage === PHASE_STARTS[3])
       return say(
-        'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change now and then.',
+        'You have a solid base now. From here, you get third sets when there is time, and smaller exercises change every month or two.',
       );
     if (
       !state.profile!.steady &&
@@ -110,8 +110,6 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
         "Your last two workouts felt hard. If you're tired today, take it easier. It won't set you back.",
         'light',
       );
-    const up = targets.find((t) => t.why === 'up' && t.exercise.load.kind === 'weight');
-    if (up) return say(`${up.exercise.name} goes up to ${up.weight} ${unitsOf(state.profile)} today.`);
     return null;
   }
 

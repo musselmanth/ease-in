@@ -38,7 +38,7 @@ const STOPS: Stop[] = [
     route: 'calendar',
     target: '.swipe',
     title: 'Look ahead',
-    text: 'Swipe to change months. Tap a day to move a workout or add something you did.',
+    text: 'Tap a day to see its exercises, move it, or add something you did. Nothing here is fixed. It all adjusts after each workout.',
   },
   {
     route: 'workouts',

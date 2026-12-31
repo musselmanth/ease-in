@@ -44,22 +44,27 @@ export const STYLES: Record<PlanStyle, StyleInfo> = {
   },
 };
 
+/**
+ * Named for what they work, not A or B. What's in them changes over time, and a letter sounds like it doesn't.
+ */
 const NAMES: Record<WorkoutId, [name: string, short: string]> = {
-  A: ['Workout A', 'A'],
-  B: ['Workout B', 'B'],
-  C: ['Workout C', 'C'],
-  upper1: ['Upper body 1', 'Upper'],
-  lower1: ['Lower body 1', 'Lower'],
-  upper2: ['Upper body 2', 'Upper'],
-  lower2: ['Lower body 2', 'Lower'],
-  push1: ['Push 1', 'Push'],
-  pull1: ['Pull 1', 'Pull'],
-  legs1: ['Legs 1', 'Legs'],
-  push2: ['Push 2', 'Push'],
-  pull2: ['Pull 2', 'Pull'],
-  legs2: ['Legs 2', 'Legs'],
+  A: ['Full-body workout', 'Lift'],
+  B: ['Full-body workout', 'Lift'],
+  C: ['Full-body workout', 'Lift'],
+  upper1: ['Upper-body workout', 'Upper'],
+  lower1: ['Lower-body workout', 'Lower'],
+  push1: ['Push workout', 'Push'],
+  pull1: ['Pull workout', 'Pull'],
+  legs1: ['Leg workout', 'Legs'],
+  upper2: ['Upper-body workout', 'Upper'],
+  lower2: ['Lower-body workout', 'Lower'],
+  push2: ['Push workout', 'Push'],
+  pull2: ['Pull workout', 'Pull'],
+  legs2: ['Leg workout', 'Legs'],
 };
 export const workoutName = (id: WorkoutId) => NAMES[id][0];
+/** For the middle of a sentence. */
+export const workoutText = (id: WorkoutId) => NAMES[id][0].toLowerCase();
 /** Fits in a calendar cell. */
 export const workoutShort = (id: WorkoutId) => NAMES[id][1];
 

@@ -3,7 +3,7 @@ import { addDays, weekday } from '../src/plan/dates';
 import { coachNote } from '../src/plan/coach';
 import { liftDays, moveOptions, planDays, readLog } from '../src/plan/engine';
 import { mendLog } from '../src/plan/mend';
-import { asPlanned, nextTarget, placeOn, previewWorkout, workoutTargets } from '../src/plan/progress';
+import { asPlanned, lookAhead, nextTarget, placeOn, workoutTargets } from '../src/plan/progress';
 import type { DayType, Feel, LogEvent, NewEvent, Profile } from '../src/plan/types';
 
 const week: DayType[] = ['lift', 'rest', 'lift', 'rest', 'lift', 'rest', 'yoga'];
@@ -99,7 +99,7 @@ describe('calendar', () => {
   it('a lighter version is offered after a short break, once', () => {
     const note = (events: LogEvent[], day: string) => {
       const state = readLog(events);
-      return coachNote(state, planDays(state, day, day).at(-1)!, [], day)?.offer;
+      return coachNote(state, planDays(state, day, day).at(-1)!, day)?.offer;
     };
     const flu = { type: 'pause', day: '2027-01-02', until: '2027-01-04' } as const;
     const events = log(begin(), done('2026-12-31'), flu);
@@ -493,7 +493,6 @@ describe('coach', () => {
       return coachNote(
         state,
         planDays(state, today, today).find((d) => d.day === today)!,
-        [],
         today,
       )?.changeWeek;
     };
@@ -523,7 +522,7 @@ describe('balance practice', () => {
         name: 'Balance',
       }));
       const state = readLog(log(begin({ ...profile, age }), done('2027-01-07'), ...did));
-      return !!coachNote(state, planDays(state, today, today).at(-1)!, [], today)?.balance;
+      return !!coachNote(state, planDays(state, today, today).at(-1)!, today)?.balance;
     };
     expect(note(70, [])).toBe(true);
     expect(note(64, [])).toBe(false);
@@ -567,22 +566,59 @@ describe('looking ahead', () => {
     const today = '2027-01-12';
     const until = '2027-03-31';
     const state = readLog(log(...events));
-    const plan = planDays(state, today, until);
-    const coming = plan.filter((d) => d.type === 'lift' && d.status === 'planned');
+    const coming = lookAhead(planDays(state, today, until), state);
     expect(coming.length).toBeGreaterThan(30);
     coming.forEach((d, i) => {
-      const preview = previewWorkout(plan, d.day, state)!;
-      const real = workoutTargets(d.workout!, d.phase, readLog(log(...events)), d.day);
-      expect(numbers(preview.targets), d.day).toEqual(numbers(real));
-      expect(preview.guess).toBe(i > 0);
+      const real = workoutTargets(d.workout, d.phase, readLog(log(...events)), d.day);
+      expect(numbers(d.targets), d.day).toEqual(numbers(real));
+      expect(d.guess).toBe(i > 0);
       events.push(done(d.day, d.workout as 'A', asPlanned(real)));
     });
   });
 
-  it('has nothing to show for rest days and workouts already done', () => {
-    const state = readLog(log(...phase2()));
-    const plan = planDays(state, '2027-01-10', '2027-01-20');
-    expect(previewWorkout(plan, '2027-01-11', state)).toBeNull();
-    expect(previewWorkout(plan, '2027-01-10', state)).toBeNull();
+  const ahead = (...events: NewEvent[]) => {
+    const state = readLog(log(begin(), ...events));
+    return lookAhead(planDays(state, START, '2027-05-01'), state);
+  };
+  const slotOn = (list: ReturnType<typeof ahead>, day: string, slot: string) =>
+    list.find((d) => d.day === day)!.targets.find((t) => t.slot === slot)!.exercise.id;
+
+  it('says when the plan itself changes, and what swaps', () => {
+    const turns = ahead().flatMap((d) => d.turn ?? []);
+    expect(turns.map((t) => [t.day, t.kind])).toEqual([
+      ['2027-01-12', 'more'],
+      ['2027-02-09', 'fresh'],
+      ['2027-03-23', 'fresh'],
+    ]);
+    expect(turns[1]!.swaps).toContainEqual({
+      slot: 'A-triceps',
+      from: 'triceps-pushdown',
+      to: 'triceps-extension',
+    });
+  });
+
+  it('marks what is new or heavier, but not a first time through', () => {
+    const list = ahead();
+    expect(list[0]!.different.size + list[1]!.different.size).toBe(0);
+    const fresh = list.find((d) => d.day === '2027-02-11')!;
+    expect(fresh.different.get('cable-lateral-raise')).toBe('new');
+    expect(list.some((d) => [...d.different.values()].includes('up'))).toBe(true);
+    expect(list.some((d) => [...d.different.values()].includes('back'))).toBe(true);
+    // Between those, there's nearly always a little more to do.
+    expect(list.find((d) => d.day === '2027-01-07')!.different.get('leg-press')).toBe('more');
+  });
+
+  it('lets a pick last until the next change, or for good', () => {
+    const pick = (until?: number): NewEvent => ({
+      type: 'prefer',
+      day: START,
+      slot: 'A-triceps',
+      exercise: 'close-push-up',
+      ...(until !== undefined && { until }),
+    });
+    const [short, always] = [ahead(pick(0)), ahead(pick())];
+    for (const list of [short, always]) expect(slotOn(list, '2027-01-14', 'A-triceps')).toBe('close-push-up');
+    expect(slotOn(short, '2027-02-11', 'A-triceps')).toBe('triceps-extension');
+    expect(slotOn(always, '2027-02-11', 'A-triceps')).toBe('close-push-up');
   });
 });

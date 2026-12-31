@@ -5,7 +5,16 @@ import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { coachNote } from '../plan/coach';
 import { addDays, formatDay, weekday } from '../plan/dates';
 import { planDays, weekStart, type PlanDay } from '../plan/engine';
-import { cardioFor, placeOn, unitsOf, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
+import {
+  cardioFor,
+  differences,
+  placeOn,
+  unitsOf,
+  workoutMinutes,
+  workoutTargets,
+  type Difference,
+  type Target,
+} from '../plan/progress';
 import type { Profile } from '../plan/types';
 import { fromPounds } from '../plan/units';
 import { streak, weekSummary } from '../plan/rewards';
@@ -34,6 +43,7 @@ export function TodayScreen() {
   const liftToday = now.type === 'lift' && now.status === 'planned';
   const shown = liftToday ? now : nextLift;
   const targets = shown ? workoutTargets(shown.workout!, shown.phase, state, shown.day) : [];
+  const different = shown && differences(targets, shown.workout!, state, shown.day);
   const cardio = shown && cardioFor(shown.workout!, shown.phase, placeOn(state, shown.day));
   const minutes = cardio ? workoutMinutes(targets, cardio.minutes) : 0;
   const lifted = now.type === 'lift' && now.status === 'done';
@@ -42,7 +52,7 @@ export function TodayScreen() {
     ...state.done.filter((e) => e.extra && e.day === today).map((e) => e.extra!),
     ...state.active.filter((e) => e.name && e.day === today).map((e) => e.name!),
   ];
-  const note = session ? null : coachNote(state, now, targets, today);
+  const note = session ? null : coachNote(state, now, today);
   const start = () => startSession(shown!.workout!, shown!.phase, state, today);
   useEffect(() => {
     if (logging && location.hash === '#/add') history.replaceState(null, '', '#/');
@@ -153,12 +163,14 @@ export function TodayScreen() {
       {liftToday && !session && cardio && (
         <section>
           <PlacePicker />
-          <TargetList targets={targets} onOpen={setOpen} />
+          <Changed different={different} first={!state.done.length} />
+          <TargetList targets={targets} different={different} onOpen={setOpen} />
           {cardio.minutes > 0 && (
             <p class="muted">
               Then {cardio.minutes} minutes of cardio. {cardio.how}
             </p>
           )}
+          <PlanLink d={shown!} from="today" />
         </section>
       )}
 
@@ -185,7 +197,9 @@ export function TodayScreen() {
           </h2>
           <p class="muted">About {minutes} minutes. Tap an exercise to see how it's done before you go.</p>
           <PlacePicker />
-          <TargetList targets={targets} onOpen={setOpen} />
+          <Changed different={different} first={!state.done.length} />
+          <TargetList targets={targets} different={different} onOpen={setOpen} />
+          <PlanLink d={shown} from="today" />
           {!lifted && (
             <button class="button quiet" onClick={start}>
               Do this workout today
@@ -413,25 +427,76 @@ export function TargetSheet(props: { target: Target; guess?: boolean; onClose: (
   );
 }
 
-export function TargetList({ targets, onOpen }: { targets: Target[]; onOpen: (target: Target) => void }) {
+/** Where to see how the plan changes over time, and to change it. */
+export const PlanLink = ({ d, from = '' }: { d: PlanDay; from?: 'today' | '' }) => (
+  <a class="extra-link" href={`#/routine/${d.workout}/${d.day}${from && `/${from}`}`}>
+    <span>
+      Change an exercise
+      <small>And see how your plan changes over time</small>
+    </span>
+  </a>
+);
+
+/** What's different since the last workout like this one, in a sentence. */
+export function Changed({ different, first }: { different?: Map<string, Difference>; first?: boolean }) {
+  if (first)
+    return (
+      <p class="changed">These are starting points. After every workout, your plan adjusts to how it went.</p>
+    );
+  const count = (...kinds: Difference[]) =>
+    [...(different?.values() ?? [])].filter((d) => kinds.includes(d)).length;
+  const [fresh, up, down, more] = [count('new', 'back'), count('up'), count('down'), count('more')];
+  const weights = (n: number) => (n === 1 ? '1 weight goes' : `${n} weights go`);
+  const parts = [
+    up && `${weights(up)} up`,
+    down && `${up ? `${down} ${down === 1 ? 'goes' : 'go'}` : weights(down)} down`,
+    more && `${more} ${more === 1 ? 'exercise asks' : 'exercises ask'} for a little more`,
+    fresh && `${fresh} ${fresh === 1 ? 'exercise is' : 'exercises are'} different`,
+  ].filter(Boolean);
+  return parts.length ? <p class="changed">Since last time, {listed(parts as string[])}.</p> : null;
+}
+const listed = (parts: string[]) =>
+  parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+
+export function TargetList(props: {
+  targets: Target[];
+  different?: Map<string, Difference>;
+  onOpen: (target: Target) => void;
+}) {
+  const { state } = useApp();
   return (
     <ul class="targets">
-      {targets.map((target) => (
-        <li key={target.exercise.id}>
-          <button onClick={() => onOpen(target)}>
-            <GearIcon gear={target.exercise.gear} />
-            <span>
-              {target.exercise.name}
-              <small>
-                {target.sets} sets of {formatAim(target.exercise, target.aim)}
-              </small>
-            </span>
-            {target.exercise.load.kind === 'weight' && (
-              <strong>{formatWeight(target.exercise, target.weight)}</strong>
-            )}
-          </button>
-        </li>
-      ))}
+      {props.targets.map((target) => {
+        const { exercise, sets, aim, weight, lastWeight, lastAim } = target;
+        const change = props.different?.get(exercise.id);
+        const by = weight - (lastWeight ?? weight);
+        return (
+          <li key={exercise.id}>
+            <button onClick={() => props.onOpen(target)}>
+              <GearIcon gear={exercise.gear} />
+              <span>
+                {exercise.name}
+                <small>
+                  {change === 'new' && <b class="fresh">New. </b>}
+                  {change === 'back' && <b class="fresh">Back again. </b>}
+                  {sets} sets of {formatAim(exercise, aim)}
+                  {change === 'more' && <b class="fresh">, up from {lastAim}</b>}
+                </small>
+              </span>
+              {exercise.load.kind === 'weight' && (
+                <strong>
+                  {formatWeight(exercise, weight)}
+                  {(change === 'up' || change === 'down') && (
+                    <small class={change}>
+                      {change} {Math.round(Math.abs(by) * 10) / 10} {unitsOf(state.profile)}
+                    </small>
+                  )}
+                </strong>
+              )}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -452,7 +517,7 @@ function WeekStrip({ days, today, profile }: { days: PlanDay[]; today: string; p
       {days.map((d) => (
         <li
           key={d.day}
-          class={`${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout && d.workout.length > 1 ? 'named' : ''} ${d.status}`}
+          class={`${d.type === 'lift' || d.type === 'rest' ? d.type : 'other'} ${d.workout ? 'named' : ''} ${d.status}`}
           aria-current={d.day === today ? 'date' : undefined}
         >
           <a href={`#/calendar/${d.day}`}>

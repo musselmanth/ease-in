@@ -632,7 +632,10 @@ function SwapSheet(props: {
   return (
     <Sheet title="Use something else" onClose={props.onClose}>
       {item.sets.length > 0 ? (
-        <p>From next time, instead of {name.toLowerCase()}. You can change it back in Settings.</p>
+        <p>
+          From next time, instead of {name.toLowerCase()}. You can change it back in the calendar. Tap any
+          workout.
+        </p>
       ) : (
         <Choice
           legend={`Instead of ${name.toLowerCase()}`}
@@ -641,7 +644,13 @@ function SwapSheet(props: {
           options={[
             { value: 'today', label: 'Just today', hint: 'It is taken, or you want a change' },
             ...(item.slot
-              ? [{ value: 'always' as const, label: 'From now on', hint: 'The other one suits you better' }]
+              ? [
+                  {
+                    value: 'always' as const,
+                    label: 'From now on',
+                    hint: 'It stays until you change it back',
+                  },
+                ]
               : []),
             ...(EXERCISES[item.exercise]!.gear === 'floor'
               ? []

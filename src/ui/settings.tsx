@@ -79,8 +79,8 @@ export function SettingsScreen({ open }: { open?: Page }) {
             'equipment',
           )}
         <MenuItem
-          label="Your workouts"
-          hint="See and change every exercise"
+          label="Your plan"
+          hint="What's coming, and how to change it"
           onClick={() => (location.hash = '#/routine')}
         />
       </ul>

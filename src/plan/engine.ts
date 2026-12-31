@@ -26,7 +26,7 @@ export interface State {
   pauses: Map<Day, Day>;
   activities: Set<Day>;
   active: ActiveEvent[];
-  prefers: Map<string, string>;
+  prefers: Map<string, { exercise: string; until?: number }>;
   missing: Set<string>;
   notes: Map<string, string>;
   templates: Map<string, { name: string; items: { exercise: string; sets: number }[] }>;
@@ -92,7 +92,7 @@ export function readLog(log: LogEvent[]): State {
       else state.pauses.delete(e.day);
     } else if (e.type === 'active') state.active.push(e);
     else if (e.type === 'prefer') {
-      if (e.exercise) state.prefers.set(e.slot, e.exercise);
+      if (e.exercise) state.prefers.set(e.slot, { exercise: e.exercise, until: e.until });
       else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
     else if (e.type === 'fix') {

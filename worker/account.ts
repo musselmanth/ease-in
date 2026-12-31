@@ -10,7 +10,7 @@ import { isZone, localTime, momentOf } from '../src/plan/clock';
 import { addDays } from '../src/plan/dates';
 import { moveOptions, planDays, readLog } from '../src/plan/engine';
 import { cleanPrefs, remindersFor, type Reminder, type ReminderPrefs } from '../src/plan/reminders';
-import { workoutName } from '../src/plan/styles';
+import { workoutText } from '../src/plan/styles';
 import type { LogEvent, NewEvent } from '../src/plan/types';
 import type { Env } from './index';
 import { fromBase64, isPushService, send, toBase64, type Subscription } from './push';
@@ -372,16 +372,16 @@ export class Account extends DurableObject<Env> {
     const now = planDays(state, today, today).at(-1);
     if (day !== today || !now || now.type !== 'lift' || now.status !== 'planned')
       return { title: 'Nothing to change', body: 'That workout is already done or moved.' };
-    const name = workoutName(now.workout!);
+    const name = workoutText(now.workout!);
     const tomorrow = addDays(today, 1);
     if (action === 'move' && moveOptions(state, today, now).includes(tomorrow)) {
       this.add({ type: 'move', day: today, to: tomorrow });
       await this.schedule();
-      return { title: 'Moved to tomorrow', body: `${name} will be ready for you.` };
+      return { title: 'Moved to tomorrow', body: `Your ${name} will be ready for you.` };
     }
     this.add({ type: 'skip', day: today, skipped: true });
     await this.schedule();
-    return { title: 'Skipped for today', body: `No problem. ${name} moves to the next good day.` };
+    return { title: 'Skipped for today', body: `No problem. Your ${name} moves to the next good day.` };
   }
 
   /* ---- Reminders ---- */

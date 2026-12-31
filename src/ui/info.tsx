@@ -23,7 +23,7 @@ const TOPICS = {
     title: 'Your own workouts',
     text: [
       'Put together any exercises you like and save them under a name. The app still picks the weights and keeps track of them.',
-      'To change an exercise in your regular plan instead, go to Settings, then Your workouts.',
+      'To change an exercise in your regular plan instead, tap its day in the calendar, then Change an exercise.',
     ],
   },
   heart: {

@@ -87,8 +87,13 @@ function Screens() {
   if (route === 'exercises') return <ExercisesScreen />;
   if (route.startsWith('build')) return <BuildScreen key={route} id={route.split('/')[1]} />;
   if (route.split('/')[0] === 'routine') {
-    const [, workout, day] = route.split('/');
-    return <RoutineScreen key={route} opened={workout} day={day} />;
+    const [, workout, day, from] = route.split('/');
+    return (
+      <>
+        <RoutineScreen key={route} opened={workout} day={day} from={from} />
+        <Toast />
+      </>
+    );
   }
   if (route === 'summary')
     return (

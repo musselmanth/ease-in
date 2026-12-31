@@ -1,4 +1,4 @@
-import { workoutName } from '../plan/styles';
+import { workoutName, workoutText } from '../plan/styles';
 import { nextChanges } from '../plan/coach';
 import { addDays } from '../plan/dates';
 import { planDays } from '../plan/engine';
@@ -91,7 +91,7 @@ export function SummaryScreen() {
             else if (weeks > 1) stats.push([String(weeks), 'weeks in a row']);
             await shareCard({
               title: finishPraise(count),
-              text: `${event.extra ?? workoutName(event.workout)}, workout number ${count}`,
+              text: `${event.extra ?? workoutName(event.workout)}, number ${count}`,
               stats,
             }).catch(() => showToast("The picture didn't work", 'Try a screenshot instead.'));
           }}
@@ -138,7 +138,8 @@ export function SummaryScreen() {
       )}
       {next && (
         <p class="muted">
-          Next is {workoutName(next.workout!)}, {inText(next.day, today)}.
+          Your next {workoutText(next.workout!)} is {inText(next.day, today)}. It's adjusted for how today
+          went.
           {next.day > addDays(event.day, 1) && ' Rest until then is part of the plan.'}
         </p>
       )}

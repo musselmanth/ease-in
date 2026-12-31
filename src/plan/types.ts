@@ -111,8 +111,11 @@ export type LogEvent = Base &
         intervals?: boolean;
         name?: string;
       }
-    /** Always use this exercise in a slot. Null goes back to the plan's choice. */
-    | { type: 'prefer'; slot: string; exercise: string | null }
+    /**
+     * Use this exercise in a slot. Null goes back to the plan's choice. With `until`, it only lasts through that
+     * block, and the plan picks again when the smaller exercises next change.
+     */
+    | { type: 'prefer'; slot: string; exercise: string | null; until?: number }
     /** Their own reminder for an exercise, such as a seat setting. */
     | { type: 'note'; exercise: string; text: string }
     /** Corrected numbers for a finished workout, in the units used now, and its day if that was wrong. */

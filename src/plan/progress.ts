@@ -1,6 +1,7 @@
 import { finisher } from './cardio';
 import { daysBetween } from './dates';
-import { phaseAfter, planCount, stageCount, type PlanDay, type State } from './engine';
+import { PHASE_STARTS, phaseAfter, planCount, stageCount, type PlanDay, type State } from './engine';
+import { rotationFor } from './styles';
 import { EXERCISES, type Exercise } from './exercises';
 import {
   blockAfter,
@@ -24,6 +25,8 @@ export interface Target {
   why: 'first' | 'up' | 'same' | 'down' | 'break' | 'light';
   /** What was used last time, if this exercise has been done before. */
   lastWeight?: number;
+  /** The reps or seconds it asked for last time. */
+  lastAim?: number;
   /** Which slot it fills, and everything else that could. */
   slot: string;
   kind: SlotKind;
@@ -107,7 +110,7 @@ function easingIn(done: DoneEvent[], day: Day): boolean {
   return !!recent[0] && longestGap(recent, recent[0].day, day) > LONG_BREAK;
 }
 
-type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'>;
+type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight' | 'lastAim'>;
 
 /** What to do for one exercise, from its own history. */
 export function nextTarget(id: string, state: State, day: Day): Numbers {
@@ -122,6 +125,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
   let aim = weighted ? startReps : load.start;
   let why: Target['why'] = 'first';
   let lastWeight: number | undefined;
+  let lastAim: number | undefined;
   let lastDay: Day | undefined;
   let misses = 0;
 
@@ -134,6 +138,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     const lowest = Math.min(...result.sets);
     const complete = result.sets.length >= result.plannedSets && result.feel !== 'hard';
     lastWeight = result.weight;
+    lastAim = result.aim;
     lastDay = event.day;
     weight = result.weight;
     aim = result.aim;
@@ -191,7 +196,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     weight = most;
     if (why === 'up') why = 'same';
   }
-  return { exercise, weight, aim, why, lastWeight };
+  return { exercise, weight, aim, why, lastWeight, lastAim };
 }
 
 export const unitsOf = (profile: Profile | null) => profile?.units ?? 'lb';
@@ -224,6 +229,16 @@ const usable = (options: string[], state: State) => options.filter((id) => fits(
 /** Saved as a slot's favorite when someone doesn't want that exercise at all. */
 export const LEAVE_OUT = 'none';
 
+/** Which round of smaller exercises someone is on. */
+export const blockOf = (state: State) =>
+  state.profile!.steady ? 0 : blockAfter(stageCount(state, planCount(state)));
+
+/** Their own choice for a slot, while it lasts. */
+export function pickFor(slot: string, state: State): string | undefined {
+  const pick = state.prefers.get(slot);
+  return pick && (pick.until === undefined || blockOf(state) <= pick.until) ? pick.exercise : undefined;
+}
+
 /**
  * The exercise for each slot. Favorites win, then what the gym has, and nothing repeats in a workout.
  * Null means everything that could fill the slot is already in the workout.
@@ -232,13 +247,13 @@ export function chooseExercises(
   slots: Pick<PlannedSlot, 'id' | 'options' | 'rotate' | 'fixed'>[],
   state: State,
 ): (string | null)[] {
-  const block = state.profile!.steady ? 0 : blockAfter(stageCount(state, planCount(state)));
+  const block = blockOf(state);
   const barbells = state.profile!.barbells && phaseAfter(stageCount(state, planCount(state))) > 1;
   const chosen: (string | null)[] = [];
   for (const slot of slots) {
     const free = usable(slot.options, state).filter((id) => !chosen.includes(id));
     const here = free.filter((id) => !state.missing.has(id));
-    const favorite = state.prefers.get(slot.id);
+    const favorite = pickFor(slot.id, state);
     if (favorite === LEAVE_OUT) {
       chosen.push(null);
       continue;
@@ -318,30 +333,106 @@ export const asPlanned = (targets: Target[]): Result[] =>
     feel: 'good',
   }));
 
+/** What's different about an exercise since the last workout of this kind. */
+export type Difference = 'new' | 'back' | 'up' | 'down' | 'more';
+
+/** What changed in a workout since last time, by exercise. */
+export function differences(targets: Target[], workout: WorkoutId, state: State, day: Day) {
+  const found = new Map<string, Difference>();
+  const planned = state.done.filter((e) => !e.extra);
+  const i = planned.findLastIndex((e) => e.workout === workout);
+  const before = new Map<string, string | null>();
+  if (i >= 0) {
+    // What the plan chose then, not what was done, since someone may have been short on time.
+    const profile = placeOn(state, day);
+    const then = { ...state, profile, done: planned.slice(0, i) };
+    const slots = slotsFor(workout, phaseAfter(stageCount(then, i)), profile);
+    chooseExercises(slots, then).forEach((id, n) => before.set(slots[n]!.id, id));
+  }
+  for (const t of targets) {
+    const { id } = t.exercise;
+    if (i >= 0 && before.get(t.slot) !== id) found.set(id, t.lastWeight === undefined ? 'new' : 'back');
+    else if (t.lastWeight !== undefined && t.weight !== t.lastWeight)
+      found.set(id, t.weight > t.lastWeight ? 'up' : 'down');
+    else if (t.lastAim !== undefined && t.aim > t.lastAim) found.set(id, 'more');
+  }
+  return found;
+}
+
+/** A day when the plan itself changes, beyond the weights. */
+export interface Turn {
+  /** The first full-size workouts, or other smaller exercises. */
+  kind: 'more' | 'fresh';
+  day: Day;
+  swaps: { slot: string; from: string; to: string }[];
+}
+
+export interface Upcoming {
+  day: Day;
+  workout: WorkoutId;
+  phase: Phase;
+  block: number;
+  targets: Target[];
+  cardio: ReturnType<typeof cardioFor>;
+  different: Map<string, Difference>;
+  /** True when other workouts come first, because the numbers will follow how those really go. */
+  guess: boolean;
+  turn?: Turn;
+}
+
+/** The change that starts with this workout, if any. */
+function turnAt(state: State, phase: Phase, day: Day): Turn | undefined {
+  const count = planCount(state);
+  if (!count) return;
+  const stage = stageCount(state, count);
+  if (stage === PHASE_STARTS[2]) return { kind: 'more', day, swaps: [] };
+  const profile = placeOn(state, day);
+  const now = { ...state, profile };
+  const planned = state.done.filter((e) => !e.extra);
+  const before = { ...now, done: planned.slice(0, -1) };
+  if (blockOf(now) === blockOf(before)) return;
+  const swaps = rotationFor(profile, phase).flatMap((workout) => {
+    const slots = slotsFor(workout, phase, profile);
+    const [old, fresh] = [chooseExercises(slots, before), chooseExercises(slots, now)];
+    return slots.flatMap((slot, i) =>
+      old[i] && fresh[i] && old[i] !== fresh[i] ? [{ slot: slot.id, from: old[i], to: fresh[i] }] : [],
+    );
+  });
+  return swaps.length ? { kind: 'fresh', day, swaps } : undefined;
+}
+
 /**
- * A workout still to come. The ones before it haven't happened yet, so this supposes they all go to plan.
- * `guess` is true when there are any, because the numbers will follow how those really go.
+ * The workouts still to come. The ones before each haven't happened yet, so this supposes they all go to
+ * plan. It's worked out again after every workout.
  */
-export function previewWorkout(plan: PlanDay[], day: Day, state: State) {
-  const ahead = plan.filter((d) => d.type === 'lift' && d.status === 'planned' && d.day <= day);
-  const last = ahead.pop();
-  if (last?.day !== day) return null;
+export function lookAhead(plan: PlanDay[], state: State): Upcoming[] {
   const done = [...state.done];
-  for (const d of ahead)
-    done.push({
-      type: 'done',
-      id: `preview-${d.day}`,
-      at: 0,
-      day: d.day,
-      workout: d.workout!,
-      results: asPlanned(workoutTargets(d.workout!, d.phase, { ...state, done }, d.day)),
-      cardio: false,
+  return plan
+    .filter((d) => d.type === 'lift' && d.status === 'planned')
+    .map(({ day, workout, phase }, i) => {
+      const then = { ...state, done: [...done] };
+      const targets = workoutTargets(workout!, phase, then, day);
+      done.push({
+        type: 'done',
+        id: `ahead-${day}`,
+        at: 0,
+        day,
+        workout: workout!,
+        results: asPlanned(targets),
+        cardio: false,
+      });
+      return {
+        day,
+        workout: workout!,
+        phase,
+        block: blockOf(then),
+        targets,
+        cardio: cardioFor(workout!, phase, placeOn(state, day)),
+        different: differences(targets, workout!, then, day),
+        guess: i > 0,
+        turn: turnAt(then, phase, day),
+      };
     });
-  return {
-    targets: workoutTargets(last.workout!, last.phase, { ...state, done }, day),
-    cardio: cardioFor(last.workout!, last.phase, placeOn(state, day)),
-    guess: ahead.length > 0,
-  };
 }
 
 /** Picks an exercise for each slot and works out its numbers. */
