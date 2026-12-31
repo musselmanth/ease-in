@@ -113,8 +113,7 @@ export function nextChanges(state: State, event: DoneEvent): Change[] {
       return { name, text: `${next.weight} ${lb} next time, up from ${result.weight}`, direction: 'up' };
     if (next.weight < result.weight)
       return { name, text: `${next.weight} ${lb} next time, a bit lighter`, direction: 'down' };
-    if (next.aim > result.aim)
-      return { name, text: `Aim for ${next.aim} ${unit} next time`, direction: 'up' };
+    if (next.aim > result.aim) return { name, text: `${next.aim} ${unit} next time`, direction: 'up' };
     return { name, text: 'Same again next time', direction: 'same' };
   });
 }

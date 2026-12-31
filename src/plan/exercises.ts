@@ -1148,6 +1148,7 @@ export const VIDEOS: Record<string, { id: string; by: string }> = {
   'db-curl': { id: 'MtXdEcW3Eog', by: 'PureGym' },
   plank: { id: 'q4rDeHYMcIg', by: 'PureGym' },
   'knee-plank': { id: 'iDSHokfXqyA', by: 'PureGym' },
+  'cable-curl': { id: 'GNlopToAZyg', by: 'PureGym' },
 };
 
 export const videoSearch = (exercise: Exercise) =>

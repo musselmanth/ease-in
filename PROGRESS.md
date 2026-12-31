@@ -92,6 +92,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 33** (Dec 31): someone training at home with a few dumbbells. They can say their heaviest one, and the plan adds reps instead of asking for weights they don't have. The workout screen loads separately, just after Today.
 - **Round 34** (Dec 31): videos for curls and planks, 33 in all.
 - **Round 35** (Dec 31): a nudge arriving mid-workout. The app leaves a note for the service worker while a workout is open, so nothing interrupts it or offers to move it.
+- **Round 36** (Dec 31): someone at the gym at 5 AM, in dark mode. Every main screen reads well. The finish screen's next steps fit on one line, and cable curls have a video.
 
 ### 3D figures (being tried)
 
