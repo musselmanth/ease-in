@@ -13,7 +13,7 @@ A gym plan for people who don't like feeling lost at the gym. Open it, see today
 - Let you skip a day and rearrange the calendar around it.
 - Raise weights based on workouts completed, not days passed.
 - Work for other people: each person enters their own details and gets their own plan.
-- Sync between devices with a code. No accounts.
+- Save across devices with a fingerprint, face or screen lock. Optional.
 - Install on iPhone and Chrome, work offline, and send a 5 AM reminder on workout days.
 
 ## Stack
@@ -137,11 +137,9 @@ Ruled out for now:
 - **Free Exercise DB photos.** The text is public domain, but the project says not to assume the photos are.
 - **MuscleWiki API.** Great front and side videos with a free tier, but its terms bar adding the API key at edge nodes, which is probably how a Worker would do it. Worth asking them if the YouTube embeds fall short.
 
-## Sync codes
+## Saving across devices
 
-The Parcels approach, slightly stronger because this holds body stats: a 12-character code such as `K7Q4 MX2P 9TRW`. The server stores only a hash of it and limits guesses. Sync is optional, and there is a button to delete everything on the server.
-
-On iPhone, the installed app doesn't share saved data with Safari. Setup will therefore suggest installing first, and offer a code to anyone who started in the browser.
+Passkeys and a one-time code to scan. See "How saving works" in `PROGRESS.md`.
 
 ## Reminders
 
@@ -156,8 +154,8 @@ On iPhone, the installed app doesn't share saved data with Safari. Setup will th
 - [x] **0. Foundation.** Repo, app shell, Worker, storage, install support, offline, tests, automatic deploy.
 - [x] **1. Usable at the gym.** Setup questions, plan engine with tests, Today screen, workout screen with sets and rest timer, calendar with skip, weight progression. Written instructions and a YouTube search link for every exercise. Until milestone 3, data lives only on the device.
 - [ ] **2. Visuals.** Animations and embedded videos. All 32 animations are done, and leg press and Romanian deadlift have videos. Still to do: pick videos for the other 30.
-- [ ] **3. Sync.** Codes, automatic sync, delete my data.
-- [ ] **4. Reminders.** Notifications, time setting, night-before option.
+- [x] **3. Saving across devices.**
+- [x] **4. Reminders.**
 - [ ] **5. Polish.** Progress charts, accessibility and iPhone pass, custom domain if wanted.
 
 Milestone 1 comes first because it's the part that gets someone through the gym door.

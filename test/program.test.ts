@@ -4,7 +4,15 @@ import { planDays, readLog, type State } from '../src/plan/engine';
 import { EXERCISES } from '../src/plan/exercises';
 import { ALL_SLOTS, countSets, FACTS, fits, similar } from '../src/plan/program';
 import { platesFor } from '../src/plan/units';
-import { cardioFor, slotsFor, targetsFor, workoutMinutes, workoutTargets } from '../src/plan/progress';
+import {
+  cardioFor,
+  pairedMinutes,
+  pairUp,
+  slotsFor,
+  targetsFor,
+  workoutMinutes,
+  workoutTargets,
+} from '../src/plan/progress';
 import { CIRCUITS, circuitSteps, customSlots, LIBRARY, libraryTargets } from '../src/plan/library';
 import { rotationFor } from '../src/plan/styles';
 import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
@@ -264,6 +272,26 @@ describe('cardio', () => {
       expect(plan.kind).toBe('intervals');
       expect(cardioSteps(plan).reduce((sum, s) => sum + s.seconds, 0)).toBe(plan.minutes * 60);
     }
+  });
+});
+
+describe('going back and forth', () => {
+  it('pairs exercises that share no muscles, loses nothing and saves time', () => {
+    for (const place of PLACES)
+      for (const w of ['A', 'B', 'C', 'upper1', 'legs2'] as WorkoutId[]) {
+        const targets = workoutTargets(w, 3, stateWith({ place }, 20), DAY);
+        const paired = pairUp(targets);
+        expect(paired.map((t) => t.exercise.id).sort()).toEqual(targets.map((t) => t.exercise.id).sort());
+        paired.forEach((t, i) => {
+          const other = paired.find((x, j) => j !== i && t.pair !== undefined && x.pair === t.pair);
+          if (!other) return;
+          const muscles = (id: string) => [...FACTS[id]!.main, ...(FACTS[id]!.helps ?? [])];
+          expect(muscles(t.exercise.id).filter((m) => muscles(other.exercise.id).includes(m))).toEqual([]);
+        });
+        expect(pairedMinutes(paired, 10)).toBeLessThanOrEqual(workoutMinutes(targets, 10));
+      }
+    const full = workoutTargets('A', 3, stateWith({ minutes: 60 }, 20), DAY);
+    expect(workoutMinutes(full, 0) - pairedMinutes(pairUp(full), 0)).toBeGreaterThanOrEqual(10);
   });
 });
 

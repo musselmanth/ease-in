@@ -3,14 +3,15 @@ import { useState } from 'preact/hooks';
 import { addDays, daysBetween, formatDay, weekday } from '../plan/dates';
 import { activityName, EFFORTS } from '../plan/activities';
 import { planDays, type PlanDay, type State } from '../plan/engine';
-import { workoutTargets } from '../plan/progress';
+import { unitsOf, workoutTargets } from '../plan/progress';
 import { EXERCISES } from '../plan/exercises';
-import type { Day, Profile } from '../plan/types';
-import { record, useApp } from '../store';
+import { lightest, stepOf } from '../plan/units';
+import type { Day, DoneEvent, Profile, Result } from '../plan/types';
+import { record, showToast, useApp } from '../store';
 import { LogActivity } from './activity';
 import { ChangePlans, endBreak, relativeDay } from './change-plans';
 import { useSwipe } from './gestures';
-import { formatWeight } from './parts';
+import { formatWeight, Sheet, Stepper } from './parts';
 import { dayLabel } from './today';
 
 const title = (d: PlanDay, profile: Profile) =>
@@ -175,9 +176,12 @@ function DayActivities({ day }: { day: Day }) {
             {e.extra}
             <small>{e.results.map((r) => EXERCISES[r.exercise]?.name).join(', ')}</small>
           </span>
-          <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
-            Delete
-          </button>
+          <span>
+            <FixWorkout event={e} />
+            <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
+              Delete
+            </button>
+          </span>
         </li>
       ))}
       {list.map((e) => (
@@ -194,6 +198,81 @@ function DayActivities({ day }: { day: Day }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Corrects the numbers in a finished workout, for when a tap went wrong. */
+function FixWorkout({ event }: { event: DoneEvent }) {
+  const { state, today } = useApp();
+  const [open, setOpen] = useState(false);
+  const [results, setResults] = useState<Result[]>([]);
+  const units = unitsOf(state.profile);
+  const change = (i: number, part: Partial<Result>) =>
+    setResults(results.with(i, { ...results[i]!, ...part }));
+  return (
+    <>
+      <button
+        class="text"
+        onClick={() => {
+          setResults(event.results);
+          setOpen(true);
+        }}
+      >
+        Fix a mistake
+      </button>
+      {open && (
+        <Sheet title="Fix a mistake" onClose={() => setOpen(false)}>
+          <p>Your next weights are worked out again from the corrected numbers.</p>
+          {results.map((r, i) => {
+            const exercise = EXERCISES[r.exercise];
+            if (!exercise) return null;
+            const { kind } = exercise.load;
+            return (
+              <section key={r.exercise} class="fix">
+                <h3>{exercise.name}</h3>
+                {kind === 'weight' && (
+                  <Stepper
+                    label={`weight for ${exercise.name}`}
+                    value={r.weight}
+                    text={formatWeight(exercise, r.weight)}
+                    step={stepOf(exercise, units)}
+                    min={lightest(exercise, units)}
+                    onChange={(weight) => change(i, { weight })}
+                  />
+                )}
+                {r.sets.map((reps, n) => (
+                  <Stepper
+                    key={n}
+                    label={`set ${n + 1} of ${exercise.name}`}
+                    value={reps}
+                    text={`Set ${n + 1}: ${reps} ${kind === 'seconds' ? 'sec' : 'reps'}`}
+                    step={kind === 'seconds' ? 5 : 1}
+                    min={0}
+                    onChange={(value) => change(i, { sets: r.sets.with(n, value) })}
+                  />
+                ))}
+              </section>
+            );
+          })}
+          <div class="actions dock">
+            <button
+              class="button"
+              onClick={() => {
+                // A set changed to 0 never happened.
+                const fixed = results
+                  .map((r) => ({ ...r, sets: r.sets.filter((n) => n > 0) }))
+                  .filter((r) => r.sets.length);
+                record({ type: 'fix', day: today, target: event.id, results: fixed });
+                setOpen(false);
+                showToast('Fixed', 'Your next weights are up to date.');
+              }}
+            >
+              Save changes
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -223,6 +302,7 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
             );
           })}
         </ul>
+        <FixWorkout event={d.event} />
         <button
           class="text danger"
           onClick={() =>

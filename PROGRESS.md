@@ -44,7 +44,7 @@ When every step above is done, keep going without being asked. One round at a ti
 1. **Use it as someone.** Walk through a real week on a 390 px phone screen as one of these people, and change who each round: a nervous beginner, a busy parent with 30 minutes, a regular lifter on push/pull/legs, a traveler with no equipment, a 65-year-old, someone back after a month off.
 2. **Write down** what was slow, confusing, ugly, dull or missing. Count the taps for common jobs.
 3. **Pick the one to three changes that help the most people.** Prefer removing or simplifying over adding. If it needs a new setting, look for a good default first.
-4. **Build, check, look, push.** Run the checks, look at the changed screens in light and dark, then push.
+4. **Build, check, look, push.** Run the checks and the walkthroughs in `scripts/walk`, look at the changed screens in light and dark, then push.
 5. **Log the round** below in one line, and move anything not done to Ideas.
 
 Stop a round if checks fail and can't be fixed, and never push half-finished work to `main`. Ask the owner first about anything that costs money, collects data, or removes a feature.
@@ -52,16 +52,15 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 ### Rounds
 
 - **Round 1** (Dec 31, 2026): simulated a year for five people. Added long-range badges, badges that don't need weights, a next step for exercises at their top number, and hid plan styles from beginners during setup. Fixed a crash after flying west.
+- **Round 2** (Dec 31): a busy parent with 30 minutes. Added going back and forth between two exercises, and fixing the numbers in a finished workout.
 
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.
 - Different reminder times for weekdays and weekends
-- Pairs of exercises back to back to save time. Results are similar in less time.
 - Hand-picked videos for the rest of the exercises
 - Share picture of a finished workout
 - Body weight and measurements over time, off unless wanted
-- Fix a mistake in a past workout without deleting it
 
 ## How saving works
 

@@ -93,7 +93,15 @@ export function readLog(log: LogEvent[]): State {
       if (e.exercise) state.prefers.set(e.slot, e.exercise);
       else state.prefers.delete(e.slot);
     } else if (e.type === 'activity') toggle(state.activities, e.day, e.done);
-    else if (e.type === 'template') {
+    else if (e.type === 'fix') {
+      const i = state.done.findIndex((d) => d.id === e.target);
+      if (i >= 0)
+        state.done[i] = inUnits(
+          { ...state.done[i]!, results: e.results },
+          state.profile?.units ?? 'lb',
+          units,
+        );
+    } else if (e.type === 'template') {
       if (e.items.length) state.templates.set(e.template, { name: e.name, items: e.items });
       else state.templates.delete(e.template);
     } else if (e.type === 'place') {

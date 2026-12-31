@@ -356,3 +356,22 @@ describe('working out somewhere else', () => {
     expect(placeOn(state, '2027-01-07').place).toBe('gym');
   });
 });
+
+describe('fixing a workout', () => {
+  it('uses the corrected numbers from then on', () => {
+    const wrong = [
+      { exercise: 'chest-press', weight: 500, aim: 10, plannedSets: 2, sets: [10, 10], feel: 'good' },
+    ];
+    const events = log(begin(), done('2026-12-31', 'A', wrong));
+    const fix = {
+      type: 'fix',
+      day: '2027-01-02',
+      target: events[1]!.id,
+      results: [{ ...wrong[0]!, weight: 50 }],
+      id: 'fix',
+      at: 1e9,
+    };
+    const state = readLog([...events, fix as LogEvent]);
+    expect(nextTarget('chest-press', state, '2027-01-03').weight).toBe(50);
+  });
+});

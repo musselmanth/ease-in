@@ -3,8 +3,6 @@ import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './store';
 import { Icon } from './ui/brand';
 import { Toast } from './ui/celebrate';
-import { CalendarScreen } from './ui/calendar';
-import { ProgressScreen } from './ui/progress';
 import { RoutineScreen } from './ui/routine';
 import { SetupScreen } from './ui/setup';
 import { SummaryScreen } from './ui/summary';
@@ -18,6 +16,8 @@ const library = () => import('./ui/library');
 const WorkoutsScreen = lazy(() => library().then((m) => ({ default: m.WorkoutsScreen })));
 const ExercisesScreen = lazy(() => library().then((m) => ({ default: m.ExercisesScreen })));
 const BuildScreen = lazy(() => library().then((m) => ({ default: m.BuildScreen })));
+const CalendarScreen = lazy(() => import('./ui/calendar').then((m) => ({ default: m.CalendarScreen })));
+const ProgressScreen = lazy(() => import('./ui/progress').then((m) => ({ default: m.ProgressScreen })));
 const JoinScreen = lazy(() => import('./ui/account').then((m) => ({ default: m.JoinScreen })));
 const SettingsScreen = lazy(() => import('./ui/settings').then((m) => ({ default: m.SettingsScreen })));
 

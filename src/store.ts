@@ -53,6 +53,8 @@ export interface SessionItem {
   /** The slot this fills. Missing in workouts started by early versions. */
   slot?: string;
   kind?: SlotKind;
+  /** Goes back and forth with the other one that has this number. */
+  pair?: number;
   /** This exercise's alternatives, its usual one first. */
   options: string[];
   exercise: string;

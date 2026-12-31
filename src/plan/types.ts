@@ -112,6 +112,8 @@ export type LogEvent = Base &
     | { type: 'prefer'; slot: string; exercise: string | null }
     /** Their own reminder for an exercise, such as a seat setting. */
     | { type: 'note'; exercise: string; text: string }
+    /** Corrected numbers for a finished workout, in the units used now. */
+    | { type: 'fix'; target: string; results: Result[] }
     /** A workout someone made. No items deletes it. */
     | { type: 'template'; template: string; name: string; items: { exercise: string; sets: number }[] }
     /** Working out somewhere else from this day through `until`. */

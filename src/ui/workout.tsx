@@ -12,6 +12,9 @@ import {
   unitsOf,
   warmUpSet,
   workoutTargets,
+  PAIR_REST,
+  pairUp,
+  type Paired,
   type Target,
   type Version,
 } from '../plan/progress';
@@ -27,7 +30,8 @@ import { Choice, formatAim, formatWeight, GearIcon, HowTo, Sheet, Stepper, whyTe
 import { useSwipe } from './gestures';
 import { signal, unlockSound, useWakeLock } from './signals';
 
-const toItem = (target: Target): SessionItem => ({
+const toItem = (target: Paired): SessionItem => ({
+  pair: target.pair,
   slot: target.slot,
   kind: target.kind,
   options: target.options,
@@ -45,8 +49,10 @@ export function startSession(
   state: State,
   day: Day,
   version: Version = 'full',
+  paired = false,
 ) {
-  const items = workoutTargets(workout, phase, state, day, version).map(toItem);
+  const targets = workoutTargets(workout, phase, state, day, version);
+  const items = (paired ? pairUp(targets) : targets).map(toItem);
   setSession({
     day,
     workout,
@@ -95,18 +101,38 @@ export function saveSession(session: Session, cardioMinutes: number): boolean {
   return results.length > 0;
 }
 
+interface Cheer {
+  word: string;
+  best?: Best;
+}
+
 export function WorkoutScreen({ session }: { session: Session }) {
   const { state } = useApp();
   const [leaving, setLeaving] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Kept here so praise survives moving between two paired exercises.
+  const [cheer, setCheer] = useState<Cheer | null>(null);
   useWakeLock();
 
   const { step, items } = session;
   const last = items.length + 1;
   const item = items[step - 1];
   const go = (to: number) => {
+    setCheer(null);
     setSession({ ...latest().session!, step: to, restUntil: undefined });
     scrollTo(0, 0);
+  };
+  const partnerOf = (index: number) =>
+    items.findIndex(
+      (other, i) => i !== index && other.pair !== undefined && other.pair === items[index]!.pair,
+    );
+  /** After an exercise is done: its partner if that still has sets, or whatever comes after them both. */
+  const next = () => {
+    const index = step - 1;
+    const partner = partnerOf(index);
+    if (partner < 0) return go(step + 1);
+    const { sets, plannedSets } = latest().session!.items[partner]!;
+    go(sets.length < plannedSets ? partner + 1 : Math.max(index, partner) + 2);
   };
   const finish = (cardioMinutes: number) => {
     location.hash = saveSession(session, cardioMinutes) ? '#/summary' : '#/';
@@ -174,7 +200,11 @@ export function WorkoutScreen({ session }: { session: Session }) {
           item={item}
           index={step - 1}
           state={state}
-          onNext={() => go(step + 1)}
+          onNext={next}
+          onSkip={() => go(step + 1)}
+          partner={partnerOf(step - 1)}
+          cheer={cheer}
+          setCheer={setCheer}
           onBack={() => go(step - 1)}
         />
       )}
@@ -274,10 +304,15 @@ function ExerciseStep(props: {
   index: number;
   state: State;
   onNext: () => void;
+  onSkip: () => void;
   onBack: () => void;
+  cheer: Cheer | null;
+  setCheer: (cheer: Cheer | null) => void;
+  /** The index of the exercise this one goes back and forth with, or -1. */
+  partner: number;
 }) {
   const { session, item, index, state } = props;
-  const swipe = useSwipe<HTMLDivElement>((direction) => (direction === 1 ? props.onNext() : props.onBack()));
+  const swipe = useSwipe<HTMLDivElement>((direction) => (direction === 1 ? props.onSkip() : props.onBack()));
   const [swapping, setSwapping] = useState(false);
   const exercise = EXERCISES[item.exercise]!;
   const target = nextTarget(item.exercise, state, session.day);
@@ -286,7 +321,7 @@ function ExerciseStep(props: {
   const finished = item.sets.length >= item.plannedSets;
   const kind = item.kind ?? 'main';
   const units = unitsOf(state.profile);
-  const [cheer, setCheer] = useState<{ word: string; best?: Best } | null>(null);
+  const { cheer, setCheer } = props;
   const last = state.done.findLast((e) => !e.light && e.results.some((r) => r.exercise === item.exercise));
   const lastTime = last?.results.find((r) => r.exercise === item.exercise);
   const easySet = warmUpSet(
@@ -311,6 +346,18 @@ function ExerciseStep(props: {
     setCheer({ word: setPraise(count), best: best && !already ? best : undefined });
     navigator.vibrate?.(best && !already ? [40, 60, 40, 60, 90] : 35);
     const rest = sets.length < item.plannedSets ? Date.now() + restSeconds(kind) * 1000 : undefined;
+    const other = session.items[props.partner];
+    const otherLeft = !!other && other.sets.length < other.plannedSets;
+    // Back and forth: straight to the partner, and rest only after both have had a turn.
+    if (other && otherLeft && sets.length < item.plannedSets) {
+      const bothDone = other.sets.length >= sets.length;
+      update(
+        { sets },
+        { step: props.partner + 1, restUntil: bothDone ? Date.now() + PAIR_REST * 1000 : undefined },
+      );
+      scrollTo(0, 0);
+      return;
+    }
     update({ sets }, { restUntil: rest });
   };
 
@@ -324,15 +371,22 @@ function ExerciseStep(props: {
         </div>
       </div>
 
+      {props.partner >= 0 && (
+        <p class="paired">
+          Back and forth with <b>{EXERCISES[session.items[props.partner]!.exercise]!.name.toLowerCase()}</b>
+        </p>
+      )}
       {weighted && (
-        <Stepper
-          label="weight"
-          value={item.weight}
-          text={formatWeight(exercise, item.weight)}
-          step={stepOf(exercise, units)}
-          min={lightest(exercise, units)}
-          onChange={(weight) => update({ weight })}
-        />
+        <div class="set-weight">
+          <Stepper
+            label="weight"
+            value={item.weight}
+            text={formatWeight(exercise, item.weight)}
+            step={stepOf(exercise, units)}
+            min={lightest(exercise, units)}
+            onChange={(weight) => update({ weight })}
+          />
+        </div>
       )}
       {load.kind === 'weight' && load.bar && (
         <p class="plates">
@@ -413,7 +467,7 @@ function ExerciseStep(props: {
             Use something else
           </button>
         )}
-        <button class="text" onClick={props.onNext}>
+        <button class="text" onClick={finished ? props.onNext : props.onSkip}>
           {finished ? 'Next' : 'Skip exercise'}
         </button>
       </div>

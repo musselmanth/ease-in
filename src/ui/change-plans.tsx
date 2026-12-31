@@ -11,7 +11,15 @@ import {
   weekStart,
   type PlanDay,
 } from '../plan/engine';
-import { workoutMinutes, workoutTargets, type Version } from '../plan/progress';
+import {
+  cardioFor,
+  pairedMinutes,
+  pairUp,
+  placeOn,
+  workoutMinutes,
+  workoutTargets,
+  type Version,
+} from '../plan/progress';
 import type { Day, DayType } from '../plan/types';
 import { latest, record, useApp } from '../store';
 import { MenuItem, Sheet } from './parts';
@@ -71,6 +79,14 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
                 label="I'm short on time"
                 hint={`Just the big lifts, about ${minutes('short')} minutes`}
                 onClick={() => start('short')}
+              />
+              <MenuItem
+                label="Go back and forth"
+                hint={`The whole workout in about ${pairedMinutes(
+                  pairUp(workoutTargets(d.workout!, d.phase, state, today)),
+                  cardioFor(d.workout!, d.phase, placeOn(state, today)).minutes,
+                )} minutes. One exercise rests while you do another.`}
+                onClick={() => startSession(d.workout!, d.phase, state, today, 'full', true)}
               />
               <MenuItem
                 label="Go lighter today"

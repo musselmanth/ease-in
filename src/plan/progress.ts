@@ -271,7 +271,49 @@ export function warmUpSet(
   return half < weight ? half : null;
 }
 
+/** Shorter, because one exercise rests while the other works. */
+export const PAIR_REST = 60;
+
+export interface Paired extends Target {
+  /** Two exercises with the same number go back and forth. */
+  pair?: number;
+}
+
+/** Puts exercises that don't share muscles side by side, keeping the big lifts early. */
+export function pairUp(targets: Target[]): Paired[] {
+  const muscles = (t: Target) => [...FACTS[t.exercise.id]!.main, ...(FACTS[t.exercise.id]!.helps ?? [])];
+  const left = [...targets];
+  const out: Paired[] = [];
+  let pair = 0;
+  while (left.length) {
+    const first = left.shift()!;
+    const at = left.findIndex((t) => !muscles(t).some((m) => muscles(first).includes(m)));
+    if (at < 0) {
+      out.push(first);
+      continue;
+    }
+    const [second] = left.splice(at, 1);
+    out.push({ ...first, pair }, { ...second!, pair });
+    pair++;
+  }
+  return out;
+}
+
+/** Minutes saved by going back and forth: one full rest for every round. */
+export function pairedMinutes(targets: Paired[], cardio: number) {
+  const saved = targets.reduce((sum, t, i) => {
+    const next = targets[i + 1];
+    if (t.pair === undefined || next?.pair !== t.pair) return sum;
+    return (
+      sum + (Math.min(t.sets, next.sets) * (restSeconds(t.kind) + restSeconds(next.kind) - PAIR_REST)) / 60
+    );
+  }, 0);
+  return Math.round((minutesFor(targets, cardio) - saved) / 5) * 5;
+}
+
+const minutesFor = (targets: Target[], cardio: number) =>
+  WARM_UP_MINUTES + targets.reduce((sum, t) => sum + t.sets * setMinutes(t.exercise.id, t.kind), 0) + cardio;
+
 export function workoutMinutes(targets: Target[], cardio: number) {
-  const lifting = targets.reduce((sum, t) => sum + t.sets * setMinutes(t.exercise.id, t.kind), 0);
-  return Math.round((WARM_UP_MINUTES + lifting + cardio) / 5) * 5;
+  return Math.round(minutesFor(targets, cardio) / 5) * 5;
 }
