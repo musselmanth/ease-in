@@ -177,17 +177,17 @@ function DayActivities({ day }: { day: Day }) {
   return (
     <ul class="results">
       {extras.map((e) => (
-        <li key={e.id}>
+        <li key={e.id} class="extra">
           <span>
             {e.extra}
             <small>{e.results.map((r) => EXERCISES[r.exercise]?.name).join(', ')}</small>
           </span>
-          <span>
+          <div>
             <FixWorkout event={e} />
             <button class="text danger" onClick={() => record({ type: 'delete', day, target: e.id })}>
               Delete
             </button>
-          </span>
+          </div>
         </li>
       ))}
       {list.map((e) => (

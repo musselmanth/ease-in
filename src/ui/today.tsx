@@ -37,6 +37,10 @@ export function TodayScreen() {
   const minutes = cardio ? workoutMinutes(targets, cardio.minutes) : 0;
   const lifted = now.type === 'lift' && now.status === 'done';
   const activity = now.type !== 'lift' && now.type !== 'rest' ? now.type : null;
+  const extras = [
+    ...state.done.filter((e) => e.extra && e.day === today).map((e) => e.extra!),
+    ...state.active.filter((e) => e.name && e.day === today).map((e) => e.name!),
+  ];
   const note = session ? null : coachNote(state, now, targets, today);
   const start = () => startSession(shown!.workout!, shown!.phase, state, today);
   const finish = (text: string) => {
@@ -147,8 +151,12 @@ export function TodayScreen() {
       {!liftToday && !session && now.status !== 'paused' && (
         <a class="extra-link" href="#/workouts">
           <span>
-            Want to do something extra?
-            <small>Pick a short workout or a circuit from the library. Your plan stays the same.</small>
+            {extras.length ? `Also done: ${extras.join(', ')}` : 'Want to do something extra?'}
+            <small>
+              {extras.length
+                ? "It's in your calendar. There's more in the library whenever you want it."
+                : 'Pick a short workout or a circuit from the library. Your plan stays the same.'}
+            </small>
           </span>
         </a>
       )}

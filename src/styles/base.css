@@ -1821,6 +1821,13 @@ h1 + .field {
 .results .text + .text {
   margin-left: 0.75rem;
 }
+.results .extra {
+  display: block;
+}
+.results .extra > span {
+  display: block;
+  text-align: left;
+}
 
 /* Large text. Sizes follow what someone set on their phone, until they would no longer fit. */
 h1 {

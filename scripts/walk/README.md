@@ -30,4 +30,5 @@ python3 scripts/walk/first_week.py
 | `mistakes.py`      | Fixing numbers and moving a workout to the right day            |
 | `stretches.py`     | Stretching, from preview to both sides                          |
 | `no_lifting.py`    | Someone who only walks and does circuits                        |
+| `twice_a_day.py`   | Two workouts in one day, then a new plan style                  |
 | `phone.py`         | Shared helpers                                                  |
