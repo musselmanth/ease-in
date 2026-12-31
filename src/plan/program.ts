@@ -301,6 +301,9 @@ export interface PlannedSlot extends Slot {
 /** Growth levels off at about 11 sets for a muscle in one workout, counting helpers as half. */
 const MOST_PER_WORKOUT = 11;
 
+/** Minutes of lifting in a long workout. An hour leaves about this much after the warm-up and cardio. */
+const LONG = 40;
+
 /** Picks which slots fit in the time, then adds third sets while there's room. */
 /**
  * With no equipment there are only so many ways to push or pull. Rather than four kinds of push-up, those
@@ -391,7 +394,9 @@ export function planSlots(options: {
     const small = all.filter(isSmall);
     const smalls = [...small.filter(inFocus), ...extra, ...small.filter((s) => !inFocus(s))];
     add(core[0]!);
-    smalls.slice(0, 2).forEach(add);
+    // With an hour, one more small exercise does more good than a third set of everything big.
+    const early = phase === 3 && budget >= LONG ? 3 : 2;
+    smalls.slice(0, early).forEach(add);
     // Early on, two sets and two smaller exercises are plenty to learn at once.
     if (phase === 3) {
       for (const s of [...chosen.filter(inFocus), ...chosen.filter((c) => c.kind === 'main' && !inFocus(c))])
@@ -399,7 +404,7 @@ export function planSlots(options: {
           s.sets = 3;
           used += cost(s);
         }
-      smalls.slice(2).forEach(add);
+      smalls.slice(early).forEach(add);
     }
     core.slice(1).forEach(add);
   }

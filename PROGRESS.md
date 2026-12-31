@@ -86,6 +86,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 27** (Dec 31): someone who builds their own workouts. Theirs come first in the Library, Edit is inside the workout, and Close stays in reach on every long sheet.
 - **Round 28** (Dec 31): someone who skips more than they go. After two weeks of making less than half, Today offers to change the days, early in the week only.
 - **Round 29** (Dec 31): someone with five years of workouts. Progress froze for 3.5 seconds on a slow phone, and now takes 0.3. Badges and streaks are counted in one pass.
+- **Round 30** (Dec 31): someone with an hour to train. Calves got 2 sets a week and glutes 14, so hour-long workouts now fit a third small exercise before extra leg sets.
 
 ### 3D figures (being tried)
 
