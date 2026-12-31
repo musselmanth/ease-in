@@ -110,9 +110,10 @@ export default function Tour() {
         return;
       }
       watched = found;
-      const tall = found.getBoundingClientRect().height > innerHeight * 0.45;
-      found.scrollIntoView({ block: tall ? 'start' : 'center' });
-      if (tall) scrollBy(0, -24);
+      // On a sideways phone, everything goes to the top, to leave room for the words underneath.
+      const top = found.getBoundingClientRect().height > innerHeight * 0.45 || innerHeight < 500;
+      found.scrollIntoView({ block: top ? 'start' : 'center' });
+      if (top) scrollBy(0, -24);
       measure();
       card.current?.focus({ preventScroll: true });
     };

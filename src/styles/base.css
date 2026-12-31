@@ -2159,3 +2159,37 @@ summary h2 {
 .track .here {
   background: var(--pin);
 }
+
+/* On a computer, a tablet or a sideways phone, there's more room beside the page than under it. */
+@media (min-width: 48em) {
+  body:has(.tabs) {
+    padding-left: 6.5rem;
+  }
+  .tabs {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-y: auto;
+    width: calc(6.5rem + env(safe-area-inset-left));
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+  .tabs a {
+    flex: 0 1 auto;
+    max-width: none;
+  }
+  body:has(.tabs) main {
+    padding-bottom: 3rem;
+  }
+  body:has(.tabs) .toast {
+    bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+    left: 7.5rem;
+  }
+  .shelf {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tour-card {
+    left: 7.5rem;
+  }
+}
