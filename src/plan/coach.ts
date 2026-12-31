@@ -20,7 +20,7 @@ const say = (text: string, offer?: CoachNote['offer']): CoachNote => ({ text, of
 
 /**
  * True after two weeks of making less than half of the planned workouts. Breaks and a week that was just
- * changed don't count.
+ * changed don't count, and neither does having just come back from a long time away.
  */
 function weekDoesNotFit(state: State, now: PlanDay, today: Day): boolean {
   const from = addDays(today, -14);
@@ -28,7 +28,9 @@ function weekDoesNotFit(state: State, now: PlanDay, today: Day): boolean {
   const planned = profile.perWeek ?? liftDays(profile.week, now.phase).length;
   const paused = [...state.pauses].some(([start, until]) => start < today && until >= from);
   const recent = state.done.filter((e) => !e.extra && e.day >= from && e.day < today).length;
-  return planned > 1 && !paused && state.profiles.at(-1)!.day <= from && recent < planned;
+  const first = state.done.findIndex((e) => e.day >= from);
+  const justBack = first > 0 && daysBetween(state.done[first - 1]!.day, state.done[first]!.day) > 21;
+  return planned > 1 && !paused && !justBack && state.profiles.at(-1)!.day <= from && recent < planned;
 }
 
 /**
@@ -63,6 +65,11 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
         state.profile!.experience === 'regular'
           ? 'These first weights are guesses. Change them to match what you already lift, and the plan takes it from there.'
           : "Your first one. Go light, take your time, and leave feeling like you could have done more. That's the plan working.",
+      );
+    if (last && daysBetween(last.day, today) > 60)
+      return say(
+        "Good to see you again. Weights are a lot lighter today, and that's on purpose. Strength comes back faster than it took to build. Expect to be a little sore.",
+        'short',
       );
     if (last && daysBetween(last.day, today) > 10)
       return say(

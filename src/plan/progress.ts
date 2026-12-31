@@ -12,7 +12,7 @@ import {
   type PlannedSlot,
   type SlotKind,
 } from './program';
-import type { Day, Phase, Place, Profile, Units, WorkoutId } from './types';
+import type { Day, DoneEvent, Phase, Place, Profile, Units, WorkoutId } from './types';
 import { fromPounds, lightest, stepOf } from './units';
 
 export interface Target {
@@ -73,6 +73,40 @@ export function heaviest(exercise: Exercise, profile: Profile): number {
   return Math.round(fromPounds(profile.heaviestLb, unitsOf(profile)) * 2) / 2;
 }
 
+/** After this many days away, how much of the last weight to start with. */
+const RESTART: [days: number, part: number][] = [
+  [120, 0.6],
+  [60, 0.7],
+  [21, 0.8],
+  [10, 0.9],
+];
+const LONG_BREAK = 21;
+/** Workouts after a long break that stay at two sets. */
+const EASY_WORKOUTS = 3;
+
+/**
+ * The longest stretch without any workout between two days. An exercise that hasn't come up since a break
+ * still needs an easier start, even when other workouts have been done since.
+ */
+function longestGap(done: DoneEvent[], from: Day, to: Day): number {
+  let longest = 0;
+  let next = to;
+  for (let i = done.length - 1; i >= 0; i--) {
+    const { day } = done[i]!;
+    if (day >= next) continue;
+    if (day <= from) break;
+    longest = Math.max(longest, daysBetween(day, next));
+    next = day;
+  }
+  return Math.max(longest, daysBetween(from, next));
+}
+
+/** True for the first few workouts after a long break. */
+function easingIn(done: DoneEvent[], day: Day): boolean {
+  const recent = done.filter((e) => e.day < day).slice(-EASY_WORKOUTS);
+  return !!recent[0] && longestGap(recent, recent[0].day, day) > LONG_BREAK;
+}
+
 type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'>;
 
 /** What to do for one exercise, from its own history. */
@@ -88,6 +122,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
   let aim = weighted ? startReps : load.start;
   let why: Target['why'] = 'first';
   let lastWeight: number | undefined;
+  let lastDay: Day | undefined;
   let misses = 0;
 
   for (const event of state.done) {
@@ -99,6 +134,7 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     const lowest = Math.min(...result.sets);
     const complete = result.sets.length >= result.plannedSets && result.feel !== 'hard';
     lastWeight = result.weight;
+    lastDay = event.day;
     weight = result.weight;
     aim = result.aim;
     why = 'same';
@@ -138,11 +174,14 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
     }
   }
 
-  const last = state.done.findLast((e) => e.day <= day);
-  const away = last ? daysBetween(last.day, day) : 0;
-  if (weighted && lastWeight !== undefined && away > 10) {
-    weight = roundDown(weight * (away > 21 ? 0.8 : 0.9), step);
+  const away = lastDay ? longestGap(state.done, lastDay, day) : 0;
+  const part = RESTART.find(([days]) => away > days)?.[1];
+  if (part && weighted) {
+    weight = roundDown(weight * part, step);
     aim = startReps;
+    why = 'break';
+  } else if (part && away > LONG_BREAK && aim > load.start) {
+    aim = Math.max(load.start, Math.floor((aim * part) / load.step) * load.step);
     why = 'break';
   }
   if (weighted) weight = Math.max(weight, lightest(exercise, unitsOf(state.profile!)));
@@ -264,7 +303,8 @@ export function workoutTargets(
   const profile = placeOn(state, day);
   state = { ...state, profile };
   const slots = slotsFor(workout, phase, profile, version);
-  return targetsFor(slots, state, day, version === 'light');
+  const targets = targetsFor(slots, state, day, version === 'light');
+  return easingIn(state.done, day) ? targets.map((t) => ({ ...t, sets: Math.min(2, t.sets) })) : targets;
 }
 
 /** Picks an exercise for each slot and works out its numbers. */

@@ -93,8 +93,9 @@ export function whyText({ exercise, why, lastWeight, aim, weight }: Numbers): st
       : 'A little more than last time.';
   if (why === 'down')
     return `Down from ${lastWeight} ${unitsOf(latest().state.profile)}, so you can get at least ${repRange(exercise)[0]} good reps.`;
+  if (why === 'break' && !weighted) return "A little less than last time, since it's been a while.";
   if (why === 'break')
-    return `A bit lighter than ${lastWeight} ${unitsOf(latest().state.profile)}, since it's been a while.`;
+    return `A bit lighter than ${lastWeight} ${unitsOf(latest().state.profile)}, since it's been a while. Add some if it feels easy.`;
   if (weighted && weight >= heaviest(exercise, placeOn(latest().state, latest().today)))
     return `Your heaviest dumbbell, for ${aim} reps. To make it harder, take 3 seconds to lower.`;
   if (weighted && aim > repRange(exercise)[1])

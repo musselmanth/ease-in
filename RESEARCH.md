@@ -55,6 +55,10 @@ An experiment found competition in fitness apps raised stress, while exploring a
 
 Adults 65 and over need balance activities every week, along with strength and cardio. [32] Practice improves balance in healthy older adults, and three sessions a week did best when trials were compared, though that comparison is indirect. [33] So there's a 4-minute guided practice in the library, and people 65 and over get a nudge on days without lifting. The four moves and their order are judgment.
 
+## After a long break
+
+Strength holds for about three weeks and then fades faster. [34] It also comes back quickly: after 10 weeks off, five weeks of training made up what was lost. [35] Coaches' guidelines ask for less work in the first two to four weeks after two or more weeks off, because that's when serious injuries happen. [36] So weights start lower the longer someone was away, for every exercise, and the first three workouts stay at two sets. The exact cuts (10% after 10 days, 20% after three weeks, 30% after two months, 40% after four) are judgment.
+
 ## After being sick
 
 After being sick, wait until a fever has been gone for a day [30], and make the first workout back very light [31]. So the first workout after a break of three days or more offers a lighter version. The app never records why someone was away.
@@ -129,3 +133,6 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 31. [Harvard Health: exercise after the flu](https://www.health.harvard.edu/exercise-and-fitness/recovery-time-after-flu)
 32. [CDC: older adult activity](https://cdc.gov/physical-activity-basics/guidelines/older-adults.html)
 33. [Lesinski and colleagues, 2015: balance training in healthy older adults](https://pubmed.ncbi.nlm.nih.gov/26325622/)
+34. [McMaster and colleagues, 2013: keeping and losing strength](https://pubmed.ncbi.nlm.nih.gov/23529287/)
+35. [Halonen and colleagues, 2024: does taking a break matter?](https://pubmed.ncbi.nlm.nih.gov/39364857/)
+36. [CSCCa and NSCA, 2019: safe return to training](https://nsca.com/about-us/position-statements/safe-return-to-training)

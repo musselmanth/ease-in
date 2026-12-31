@@ -102,6 +102,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 43** (Dec 31): someone whose thumb slipped. Anything deleted from the calendar can be undone for a few seconds, and fixing a workout can add a forgotten set or change how hard it felt.
 - **Round 44** (Dec 31): someone who gets the flu. A break can be set in two taps without knowing when it ends, changed while it's under way, and the first workout back offers a lighter version.
 - **Round 45** (Dec 31): a 70-year-old. Added a 4-minute guided balance practice with four new animations. It's in the library for everyone, and suggested from 65 on.
+- **Round 46** (Dec 31): someone back after seven months. Fixed the second and third workouts after a break, which went straight back to the old weights. Longer breaks now start lighter, and the first three workouts stay at two sets.
 
 ### 3D figures (being tried)
 

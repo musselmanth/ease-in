@@ -345,6 +345,33 @@ describe('weights', () => {
     expect(after('2027-01-22', press([10, 10], 'hard')).weight).toBe(40);
   });
 
+  it('starts lighter the longer the break, for every exercise and not just the first workout', () => {
+    const history = [begin(), done('2026-12-31', 'A', [press([10, 10], 'hard')])];
+    const weightOn = (day: string, ...more: NewEvent[]) =>
+      nextTarget('chest-press', readLog(log(...history, ...more)), day).weight;
+    expect(
+      ['2027-01-09', '2027-01-11', '2027-01-22', '2027-03-15', '2027-06-01'].map((d) => weightOn(d)),
+    ).toEqual([50, 45, 40, 35, 30]);
+    // Back after five months, and this exercise only comes up in the second workout.
+    expect(weightOn('2027-06-03', done('2027-06-01', 'B'))).toBe(30);
+    // Training the whole time without this exercise isn't a break.
+    const steady = ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28'].map((d) => done(d, 'B'));
+    expect(weightOn('2027-02-01', ...steady)).toBe(50);
+  });
+
+  it('keeps to two sets for the first three workouts after a long break', () => {
+    const regular = { ...profile, experience: 'regular', minutes: 60 } as Profile;
+    const most = (...days: string[]) => {
+      const state = readLog(
+        log(begin(regular), done('2026-12-31'), done('2027-01-02'), ...days.map((d) => done(d))),
+      );
+      return Math.max(...workoutTargets('A', 3, state, '2027-03-20').map((t) => t.sets));
+    };
+    expect(most('2027-03-17', '2027-03-18', '2027-03-19')).toBe(3);
+    expect(most('2027-03-17', '2027-03-18')).toBe(2);
+    expect(most()).toBe(2);
+  });
+
   it('adds time to holds up to a limit', () => {
     const plank = (aim: number) => ({
       exercise: 'plank',
@@ -473,6 +500,8 @@ describe('coach', () => {
     const slow = [...phase2(), done('2027-01-20'), done('2027-01-28')];
     expect(on('2027-01-31', ...slow)).toBe(true);
     expect(on('2027-01-31', ...slow, done('2027-01-24'))).toBeUndefined();
+    // Not for someone who just came back, either.
+    expect(on('2027-03-14', ...slow, done('2027-03-11'))).toBeUndefined();
     // Not in the middle of the week, after a planned break, or right after changing it.
     expect(on('2027-02-04', ...slow)).toBeUndefined();
     expect(on('2027-01-31', ...slow, { type: 'pause', day: '2027-01-21', until: '2027-01-26' })).not.toBe(
