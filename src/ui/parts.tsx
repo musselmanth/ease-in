@@ -94,6 +94,8 @@ export function whyText({ exercise, why, lastWeight, aim }: Numbers): string {
     return `Down from ${lastWeight} ${unitsOf(latest().state.profile)}, so you can get at least ${repRange(exercise)[0]} good reps.`;
   if (why === 'break')
     return `A bit lighter than ${lastWeight} ${unitsOf(latest().state.profile)}, since it's been a while.`;
+  if (weighted && aim > repRange(exercise)[1])
+    return `Same weight, ${aim} reps. The next weight up is a big jump, so a few more reps come first.`;
   return weighted ? `Same weight as last time. Aim for ${aim} reps.` : 'Same as last time.';
 }
 

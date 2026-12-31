@@ -20,6 +20,7 @@ Checked December 31, 2026, mostly from abstracts and summaries rather than full 
 | How much variety?         | Some planned variety helps different parts of a muscle grow and builds strength. Changing exercises too often, or at random, can hold you back. [10]                                                                                        | Three different workouts, A, B and C. Main lifts stay put so progress is visible. Smaller exercises rotate every 18 workouts.                                           |
 | Are easy weeks needed?    | In a 9-week study, a week off in the middle didn't change muscle growth and slightly hurt strength. [11]                                                                                                                                    | No forced easy weeks. "Go lighter today" is there for when you're run down.                                                                                             |
 
+- **More reps or more weight?** Over 8 weeks, adding reps at the same weight worked about as well for growth as adding weight [29]. So when the next weight is a big jump, as with light dumbbells, the plan adds reps first.
 - **Pain.** Tired or burning muscles are normal. Sharp pain, or pain in one spot such as a joint, means stopping that exercise. See a doctor if it's sharp or constant, causes a limp, swells, or lasts more than two hours afterward [27, 28].
 
 ## Cardio
@@ -79,6 +80,7 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 
 - **Slower lowering once a bodyweight exercise tops out.** A simple way to keep it hard without equipment.
 - **Barbell starting weights and the safety bar advice.** Common coaching practice.
+- **How many extra reps before a big jump, and dropping the weight after one very low set.** Based on the common estimate that each rep is worth about a thirtieth of the most you can lift. Checked by simulating a year for 17 kinds of people.
 - **Circuit work and rest times.** Chosen to be doable, not taken from one study.
 
 - **Legs on push and pull days without equipment.** There are few ways to push or pull without gear, so two easy leg moves replace repeats of the same one.
@@ -113,3 +115,4 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 26. [Bidargaddi and colleagues, 2018: when to send notifications](https://pmc.ncbi.nlm.nih.gov/articles/PMC6293241)
 27. [CDC: pain during or after exercise](https://archive.cdc.gov/www_cdc_gov/arthritis/basics/physical-activity/pain.html)
 28. [UW Health: is pain normal when working out?](https://www.uwhealth.org/news/is-pain-normal-when-working-out)
+29. [Plotkin and colleagues, 2022: adding reps or adding weight](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903)

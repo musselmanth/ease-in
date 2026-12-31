@@ -191,9 +191,9 @@ const SLOTS: Record<WorkoutId, Slot[]> = {
     slot('U2-overhead', 'main', 'shoulder-press kneeling-press db-shoulder-press pike-push-up'),
     slot('U2-core', 'core', 'ab-machine reverse-crunch dead-bug', 2),
     slot('U2-side', 'small', 'cable-lateral-raise lateral-raise', 2),
+    slot('U2-chest', 'small', 'chest-fly push-up'),
     slot('U2-curl', 'small', 'hammer-curl cable-curl', 2),
     slot('U2-triceps', 'small', 'triceps-extension triceps-pushdown close-push-up', 2),
-    slot('U2-chest', 'small', 'chest-fly push-up'),
   ],
   lower2: [
     slot('L2-hinge', 'main', 'back-extension single-leg-rdl db-rdl single-leg-bridge deadlift'),

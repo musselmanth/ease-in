@@ -52,6 +52,17 @@ function startingWeight(exercise: Exercise, profile: Profile) {
 const round = (weight: number, step: number) => Math.max(step, Math.round(weight / step) * step);
 const roundDown = (weight: number, step: number) => Math.max(step, Math.floor(weight / step) * step);
 
+/**
+ * How many reps to reach before adding weight. Going from 7.5 to 10 pounds is a third more, so small weights
+ * need extra reps first, or the next one is too heavy to do well. Uses the common estimate that each rep
+ * is worth about a thirtieth of the most you can lift, and allows for two reps left in the tank.
+ */
+export function topReps(exercise: Exercise, weight: number, step: number): number {
+  const [low, high] = repRange(exercise);
+  const needed = Math.ceil((30 + low) * ((weight + step) / weight) - 30) - 2;
+  return Math.min(high + 8, Math.max(high, needed));
+}
+
 type Numbers = Pick<Target, 'exercise' | 'weight' | 'aim' | 'why' | 'lastWeight'>;
 
 /** What to do for one exercise, from its own history. */
@@ -88,8 +99,11 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
       }
       continue;
     }
+    const top = topReps(exercise, weight, step);
+    const bigJump = top > highReps;
     if (lowest < lowReps) {
-      if (++misses >= 2) {
+      // One rough day is normal. Two in a row, or missing by a lot, means it's too heavy.
+      if (++misses >= 2 || lowest <= lowReps - 3) {
         weight = roundDown(weight * 0.9, step);
         aim = startReps;
         misses = 0;
@@ -98,13 +112,14 @@ export function nextTarget(id: string, state: State, day: Day): Numbers {
       continue;
     }
     misses = 0;
-    const steps = (lowest >= highReps ? 1 : 0) + (result.feel === 'easy' && lowest >= aim ? 1 : 0);
+    const easy = result.feel === 'easy' && lowest >= aim;
+    const steps = bigJump ? (lowest >= top ? 1 : 0) : (lowest >= highReps ? 1 : 0) + (easy ? 1 : 0);
     if (complete && steps) {
       weight += step * steps;
-      aim = startReps;
+      aim = bigJump ? lowReps : startReps;
       why = 'up';
     } else if (complete && lowest >= aim) {
-      aim = Math.min(highReps, lowest + 1);
+      aim = Math.min(top, lowest + (easy ? 3 : 1));
     }
   }
 

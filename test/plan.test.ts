@@ -256,6 +256,34 @@ describe('weights', () => {
     expect(after('2027-01-01', press([12, 12], 'easy')).weight).toBe(60);
   });
 
+  it('builds more reps first when the next weight is a big jump', () => {
+    const raise = (day: string, reps: number, feel: Feel = 'good', weight = 7.5) =>
+      done(day, 'A', [
+        { exercise: 'lateral-raise', weight, aim: 15, plannedSets: 2, sets: [reps, reps], feel },
+      ]);
+    const next = (...events: NewEvent[]) =>
+      nextTarget('lateral-raise', readLog(log(begin(), ...events)), '2027-01-03');
+    expect(next(raise('2026-12-31', 15))).toMatchObject({ weight: 7.5, aim: 16 });
+    expect(next(raise('2026-12-31', 15, 'easy'))).toMatchObject({ weight: 7.5, aim: 18 });
+    expect(next(raise('2026-12-31', 23))).toMatchObject({ weight: 10, aim: 10, why: 'up' });
+    // From 40 pounds the same step is small, so the usual top of the range is enough.
+    expect(next(raise('2026-12-31', 15, 'good', 40))).toMatchObject({ weight: 42.5, aim: 12 });
+  });
+
+  it('drops right away after missing by a lot', () => {
+    const press = {
+      exercise: 'chest-press',
+      weight: 60,
+      aim: 10,
+      plannedSets: 2,
+      sets: [6, 5],
+      feel: 'hard',
+    };
+    expect(
+      nextTarget('chest-press', readLog(log(begin(), done('2026-12-31', 'A', [press]))), '2027-01-03'),
+    ).toMatchObject({ weight: 50, why: 'down' });
+  });
+
   it('drops after two misses in a row, or after a break', () => {
     expect(after('2027-01-01', press([10, 6], 'hard')).weight).toBe(50);
     expect(after('2027-01-04', press([7, 6], 'hard'), press([7, 6], 'hard'))).toMatchObject({

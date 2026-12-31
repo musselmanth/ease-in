@@ -82,6 +82,7 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 23** (Dec 31): someone who trains twice in a day, then changes plan style. Today says what else was done, and extra workouts read properly in the calendar.
 - **Round 24** (Dec 31): someone whose shoulder hurts mid-exercise. "Does something hurt?" explains normal soreness and real pain, keeps the sets already done, and can pick a different exercise from then on.
 - **Round 25** (Dec 31): someone using a screen reader or only a keyboard. Focus used to drop to the top of the page when a button was replaced. Now it moves to the new heading or question (`src/ui/focus.ts`).
+- **Round 26** (Dec 31): a simulated year for 17 people (`scripts/year.ts`). Light dumbbells bounced between two weights because the next one is such a big jump, so the plan now adds reps first. A very low set drops the weight right away. Missed goals fell from about 45% to 27%. Upper/lower plans get a chest exercise sooner.
 
 ### 3D figures (being tried)
 
