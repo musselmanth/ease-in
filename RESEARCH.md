@@ -51,6 +51,10 @@ A 2024 review of why people quit health apps found about 70% stop within 100 day
 
 An experiment found competition in fitness apps raised stress, while exploring at your own pace didn't have that problem. [22] So there are no leaderboards or feeds, and every badge is about beating your own past.
 
+## After being sick
+
+After being sick, wait until a fever has been gone for a day [30], and make the first workout back very light [31]. So the first workout after a break of three days or more offers a lighter version. The app never records why someone was away.
+
 ## Reminders
 
 - A trial with 1,255 people found a tailored message made them a little more likely to open the app in the next day, mostly on weekends around midday. [26] So messages say what's planned, and the optional heart goal note goes out Saturday at 12:30.
@@ -117,3 +121,5 @@ With three workouts a week in a full gym. Tests in `test/program.test.ts` check 
 27. [CDC: pain during or after exercise](https://archive.cdc.gov/www_cdc_gov/arthritis/basics/physical-activity/pain.html)
 28. [UW Health: is pain normal when working out?](https://www.uwhealth.org/news/is-pain-normal-when-working-out)
 29. [Plotkin and colleagues, 2022: adding reps or adding weight](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528903)
+30. [Guidelines for return to exercise after infections, 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC7176256/table/Tab4)
+31. [Harvard Health: exercise after the flu](https://www.health.harvard.edu/exercise-and-fitness/recovery-time-after-flu)

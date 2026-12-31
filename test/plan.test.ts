@@ -96,6 +96,28 @@ describe('calendar', () => {
     expect(readLog(events).done).toEqual([]);
   });
 
+  it('a lighter version is offered after a short break, once', () => {
+    const note = (events: LogEvent[], day: string) => {
+      const state = readLog(events);
+      return coachNote(state, planDays(state, day, day).at(-1)!, [], day)?.offer;
+    };
+    const flu = { type: 'pause', day: '2027-01-02', until: '2027-01-04' } as const;
+    const events = log(begin(), done('2026-12-31'), flu);
+    const back = lifts(events, '2027-01-05', '2027-01-14')
+      .find((d) => d >= '2027-01-05')!
+      .slice(0, 10);
+    expect(note(events, back)).toBe('light');
+    expect(note(log(begin(), done('2026-12-31')), back)).toBeUndefined();
+    expect(note(log(begin(), done('2026-12-31'), { ...flu, until: '2027-01-03' }), back)).toBeUndefined();
+    // Still sick, so the break gets longer. The later day wins.
+    const longer = log(begin(), done('2026-12-31'), flu, { ...flu, until: '2027-01-07' });
+    expect(
+      planDays(readLog(longer), '2027-01-05', '2027-01-08')
+        .map((d) => d.status)
+        .slice(-2),
+    ).toEqual(['paused', 'planned']);
+  });
+
   it('changing the week affects the future, not the past', () => {
     const newWeek: DayType[] = ['rest', 'lift', 'rest', 'lift', 'rest', 'lift', 'rest'];
     const events = log(begin(), done('2026-12-31'), {

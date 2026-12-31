@@ -377,9 +377,14 @@ function DayDetail(props: { d: PlanDay; today: Day; onChange: () => void; onUndo
       <>
         <p>On a break.</p>
         {state.pauses.get(d.pausedFrom!)! >= today && (
-          <button class="button quiet" onClick={() => endBreak(d.pausedFrom!, today)}>
-            {d.pausedFrom! > today ? 'Cancel this break' : 'End this break'}
-          </button>
+          <div class="actions">
+            <button class="button quiet" onClick={() => endBreak(d.pausedFrom!, today)}>
+              {d.pausedFrom! > today ? 'Cancel this break' : 'End this break'}
+            </button>
+            <button class="button quiet" onClick={onChange}>
+              Change it
+            </button>
+          </div>
         )}
       </>
     );

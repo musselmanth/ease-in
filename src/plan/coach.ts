@@ -28,6 +28,16 @@ function weekDoesNotFit(state: State, now: PlanDay, today: Day): boolean {
   return planned > 1 && !paused && state.profiles.at(-1)!.day <= from && recent < planned;
 }
 
+/**
+ * True for the first workout after a break of three days or more. The app never asks why someone was away, so
+ * the note has to make sense whether it was the flu or a holiday.
+ */
+function justBack(state: State, last: Day, today: Day): boolean {
+  return [...state.pauses].some(
+    ([from, until]) => until < today && until >= last && daysBetween(from, until) >= 2,
+  );
+}
+
 /** One short, timely tip for the Today screen, or nothing when there's nothing worth saying. */
 export function coachNote(state: State, now: PlanDay, targets: Target[], today: Day): CoachNote | null {
   const count = planCount(state);
@@ -46,6 +56,11 @@ export function coachNote(state: State, now: PlanDay, targets: Target[], today: 
       return say(
         "Welcome back. Weights start a little lighter today, and they'll climb back quickly. Just want to get through the door? Do the short version.",
         'short',
+      );
+    if (last && justBack(state, last.day, today))
+      return say(
+        "Welcome back. If you've been sick, wait until any fever has been gone for a day, then start with a lighter one. It won't set you back.",
+        'light',
       );
     // Early in the week only, so it's an offer and not nagging.
     if (count > 0 && weekday(today) <= 2 && weekDoesNotFit(state, now, today))

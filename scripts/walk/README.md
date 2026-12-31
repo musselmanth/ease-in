@@ -44,4 +44,5 @@ python3 scripts/walk/first_week.py
 | `wrong_clock.py`    | Workouts logged with the wrong date                                               |
 | `restore.py`        | Restoring a cut-off, damaged or older copy                                        |
 | `travel.py`         | A reminder after a flight, and a switch to kilograms on another phone mid-workout |
+| `sick.py`           | Starting, extending and ending a break, then an easier first day                  |
 | `phone.py`          | Shared helpers                                                                    |

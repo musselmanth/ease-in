@@ -22,7 +22,7 @@ import {
 } from '../plan/progress';
 import type { Day, DayType } from '../plan/types';
 import { latest, record, useApp } from '../store';
-import { MenuItem, Sheet } from './parts';
+import { MenuItem, Segments, Sheet } from './parts';
 import { weekProblem, WeekPicker } from './profile-form';
 import { startSession } from './session';
 
@@ -53,7 +53,7 @@ const TITLES: Record<View, string> = {
 export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (message: string) => void }) {
   const { d, onDone } = props;
   const { state, today } = useApp();
-  const [view, setView] = useState<View>('menu');
+  const [view, setView] = useState<View>(d.status === 'paused' ? 'break' : 'menu');
   const flexible = !!state.profile!.perWeek;
   const isToday = d.day === today;
   const lift = d.type === 'lift';
@@ -70,7 +70,7 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
     workoutMinutes(workoutTargets(d.workout!, d.phase, state, today, version), 0);
 
   return (
-    <Sheet title={TITLES[view]} onClose={props.onClose}>
+    <Sheet title={d.pausedFrom ? 'Change your break' : TITLES[view]} onClose={props.onClose}>
       {view === 'menu' && (
         <ul class="menu">
           {lift && isToday && (
@@ -127,7 +127,13 @@ export function ChangePlans(props: { d: PlanDay; onClose: () => void; onDone: (m
       )}
       {view === 'move' && <Move d={d} onDone={onDone} />}
       {view === 'week' && <Week d={d} onDone={onDone} />}
-      {view === 'break' && <Break from={d.day} onDone={onDone} />}
+      {view === 'break' && (
+        <Break
+          from={d.pausedFrom ?? d.day}
+          until={d.pausedFrom && state.pauses.get(d.pausedFrom)}
+          onDone={onDone}
+        />
+      )}
     </Sheet>
   );
 }
@@ -214,35 +220,61 @@ function Week({ d, onDone }: { d: PlanDay; onDone: (message: string) => void }) 
   );
 }
 
-function Break({ from, onDone }: { from: Day; onDone: (message: string) => void }) {
+const LENGTHS = [
+  { value: '3', label: 'A few days' },
+  { value: '7', label: 'A week' },
+  { value: '14', label: 'Two weeks' },
+  { value: 'pick', label: 'Pick a day' },
+];
+
+/** Starts a break, or changes when the one under way ends. */
+function Break({ from, until, onDone }: { from: Day; until?: Day; onDone: (message: string) => void }) {
   const { today } = useApp();
-  const [back, setBack] = useState(addDays(from, 7));
-  const valid = back > from;
+  const first = until && from < today ? today : from;
+  const [length, setLength] = useState(until ? '3' : '7');
+  const [picked, setPicked] = useState(until ? addDays(until, 1) : addDays(first, 7));
+  const back = length === 'pick' ? picked : addDays(first, Number(length));
+  const valid = back > first;
   return (
     <>
       <p>
-        Starting {inText(from, today)}, your plan waits for you. You won't lose your place, and if you're away
-        more than 10 days, weights start a little lighter.
+        {until ? 'Take the time you need.' : `Starting ${inText(from, today)}, your plan waits for you.`} You
+        won't lose your place, and if you're away more than 10 days, weights start a little lighter.
       </p>
-      <label class="field">
-        First day back
-        <input
-          type="date"
-          value={back}
-          min={addDays(from, 1)}
-          onInput={(e) => setBack(e.currentTarget.value)}
-        />
-      </label>
+      <Segments
+        legend={until ? 'How much longer?' : 'For how long?'}
+        hint="A guess is fine. You can change it any time."
+        value={length}
+        options={LENGTHS}
+        onChange={setLength}
+      />
+      {length === 'pick' ? (
+        <label class="field">
+          First day back
+          <input
+            type="date"
+            value={picked}
+            min={addDays(first, 1)}
+            onInput={(e) => setPicked(e.currentTarget.value)}
+          />
+        </label>
+      ) : (
+        <p>You're back {inText(back, today)}.</p>
+      )}
+      <p class="muted">
+        If you're sick, rest until any fever has been gone for at least a day. If your chest hurts or it's
+        hard to breathe, get medical help.
+      </p>
       <div class="actions">
         <button
           class="button"
           disabled={!valid}
           onClick={() => {
             record({ type: 'pause', day: from, until: addDays(back, -1) });
-            onDone(from === today ? '' : `Break set. You're back ${inText(back, today)}.`);
+            onDone(from <= today ? '' : `Break set. You're back ${inText(back, today)}.`);
           }}
         >
-          Start break
+          {until ? 'Change my break' : 'Start break'}
         </button>
       </div>
     </>

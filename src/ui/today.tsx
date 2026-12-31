@@ -259,6 +259,9 @@ function Actions(props: {
         <button class="button" onClick={() => endBreak(now.pausedFrom!, today)}>
           I'm back
         </button>
+        <button class="button quiet" onClick={onChange}>
+          I need longer
+        </button>
       </div>
     );
   if (now.status === 'skipped')
