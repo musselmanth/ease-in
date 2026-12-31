@@ -68,18 +68,20 @@ export const STRETCHES: Stretch[] = [
 ];
 
 const HOLD = 30;
+const SWITCH = 8;
 /** After lifting: the spots that get tightest from sitting. */
 const SHORT = ['hip-flexor', 'hamstring', 'chest', 'child'];
 
 /** A guided routine. The full one is about 8 minutes, and the short one about 4. */
 export function stretchSteps(short = false): TimerStep[] {
-  return STRETCHES.filter((s) => !short || SHORT.includes(s.id)).flatMap((s) =>
-    (s.perSide ? ['first side', 'other side'] : ['']).map((side) => ({
-      label: side ? `${s.name}, ${side}` : s.name,
-      hint: s.how,
-      seconds: s.perSide ? HOLD : HOLD + 10,
-      effort: 'easy' as const,
-      stretch: s.id,
-    })),
-  );
+  return STRETCHES.filter((s) => !short || SHORT.includes(s.id)).flatMap((s): TimerStep[] => {
+    const step = { hint: s.how, effort: 'easy' as const, stretch: s.id };
+    // Each new stretch is shown first, and the clock starts when they're in place.
+    if (!s.perSide) return [{ ...step, label: s.name, seconds: HOLD + 10, wait: true }];
+    return [
+      { ...step, label: s.name, seconds: HOLD, wait: true },
+      { ...step, label: 'Switch sides', hint: 'Ease out and set up the other side.', seconds: SWITCH },
+      { ...step, label: `${s.name}, other side`, seconds: HOLD },
+    ];
+  });
 }

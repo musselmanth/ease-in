@@ -28,4 +28,5 @@ python3 scripts/walk/first_week.py
 | `sideways.py`      | A whole exercise with the phone held sideways                   |
 | `basic_gym.py`     | A gym with no cables, and swapping exercises                    |
 | `mistakes.py`      | Fixing numbers and moving a workout to the right day            |
+| `stretches.py`     | Stretching, from preview to both sides                          |
 | `phone.py`         | Shared helpers                                                  |

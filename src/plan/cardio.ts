@@ -95,6 +95,26 @@ export interface TimerStep {
   stretch?: string;
   /** An exercise to show. */
   exercise?: string;
+  /** Holds here, showing what to do, until it's started by hand. */
+  wait?: boolean;
+}
+
+/** Where a timer is, given the seconds counted before it was last started, and since then if it's running. */
+export function timerAt(steps: TimerStep[], counted: number, since?: number) {
+  let start = 0;
+  let end = 0;
+  // The clock never runs into a step that waits.
+  for (const s of steps) {
+    if (s.wait && end > counted) break;
+    end += s.seconds;
+  }
+  const elapsed = Math.min(end, counted + Math.max(0, since ?? 0));
+  let index = 0;
+  while (index < steps.length - 1 && elapsed >= start + steps[index]!.seconds)
+    start += steps[index++]!.seconds;
+  // Just arrived, or not started yet.
+  const waiting = !!steps[index]!.wait && elapsed === start && (since === undefined || counted < start);
+  return { elapsed, index, start, waiting };
 }
 
 export function cardioSteps(plan: CardioPlan): TimerStep[] {

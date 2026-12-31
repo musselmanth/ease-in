@@ -84,7 +84,6 @@ export function startStretch(day: Day, short = false) {
     steps: stretchSteps(short),
     effort: 0,
     elapsed: 0,
-    runningSince: Date.now(),
   });
   location.hash = '#/timer';
 }

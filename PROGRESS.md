@@ -76,6 +76,11 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 17** (Dec 31): a workout with the phone sideways. The exercise scrolls on the left, and the button and rest timer stay put on the right.
 - **Round 18** (Dec 31): a small, basic gym. Equipment is grouped, so "no cables" is one tap. Anything marked missing goes last when swapping, and picking it unmarks it.
 - **Round 19** (Dec 31): someone who logs things wrong. A workout can move to the day it really happened, active days show on the calendar, and a weight that doubles asks to be checked.
+- **Round 20** (Dec 31): the owner found that stretches started counting right away. Each new stretch now shows what to do and waits for Start, then the other side follows after a few seconds to switch.
+
+### 3D figures (being tried)
+
+The owner wants movement that looks more human, seen from any angle. A trial is on the `figures-3d` branch in `prototypes/3d`: a public domain (CC0) MakeHuman body, posed by joint solving and drawn with three.js. Goblet squat, dumbbell Romanian deadlift and shoulder press are done. It adds about 145 kB of code and 130 to 240 kB per body, so it has to load only when a figure is shown, with the flat figures as the fallback. Don't switch the live app over until the owner has seen it and said yes. Fit3D's recorded gym movements can't be used: its license bans commercial use and sharing.
 
 ### Ideas
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardioPlan, cardioSteps, heartGoal, weekHeartMinutes } from '../src/plan/cardio';
+import { cardioPlan, cardioSteps, heartGoal, timerAt, weekHeartMinutes } from '../src/plan/cardio';
 import { planDays, readLog, type State } from '../src/plan/engine';
 import { EXERCISES } from '../src/plan/exercises';
 import { ALL_SLOTS, countSets, FACTS, fits, similar } from '../src/plan/program';
@@ -14,6 +14,7 @@ import {
   workoutTargets,
 } from '../src/plan/progress';
 import { CIRCUITS, circuitSteps, customSlots, LIBRARY, libraryTargets } from '../src/plan/library';
+import { stretchSteps } from '../src/plan/stretches';
 import { rotationFor } from '../src/plan/styles';
 import type { LogEvent, NewEvent, Phase, Profile, WorkoutId } from '../src/plan/types';
 
@@ -362,4 +363,24 @@ describe('push, pull, legs on a trip with no equipment', () => {
       const legs = ids.filter((id) => FACTS[id]!.main.some((m) => m === 'glutes'));
       expect(legs).toHaveLength(2);
     });
+});
+
+describe('the stretching timer', () => {
+  const steps = stretchSteps(true);
+  const second = steps.findIndex((s, i) => i > 0 && s.wait);
+  const start = steps.slice(0, second).reduce((sum, s) => sum + s.seconds, 0);
+  it('shows a stretch and waits, then stops before the next new one', () => {
+    expect(timerAt(steps, 0)).toMatchObject({ index: 0, waiting: true });
+    expect(timerAt(steps, 0, 0)).toMatchObject({ index: 0, waiting: false });
+    expect(timerAt(steps, 0, 5)).toMatchObject({ index: 0, waiting: false, elapsed: 5 });
+    // The other side follows without a tap.
+    expect(timerAt(steps, 0, 40)).toMatchObject({ index: 2, waiting: false });
+    // Even after the phone has been away for an hour.
+    expect(timerAt(steps, 0, 3600)).toMatchObject({ index: second, waiting: true, elapsed: start });
+    expect(timerAt(steps, start, 5)).toMatchObject({ index: second, waiting: false });
+  });
+  it('reaches the end', () => {
+    const total = steps.reduce((sum, s) => sum + s.seconds, 0);
+    expect(timerAt(steps, total - 10, 60).elapsed).toBe(total);
+  });
 });

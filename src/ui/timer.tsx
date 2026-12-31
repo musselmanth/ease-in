@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
+import { timerAt } from '../plan/cardio';
 import { STRETCHES } from '../plan/stretches';
 import { record, setTimer, type Timer } from '../store';
 import { Sheet } from './parts';
@@ -22,14 +23,12 @@ export function TimerScreen({ timer }: { timer: Timer }) {
   }, [running]);
 
   const total = timer.steps.reduce((sum, s) => sum + s.seconds, 0);
-  const elapsed = Math.min(
-    total,
-    timer.elapsed + (running ? Math.max(0, now - timer.runningSince!) / 1000 : 0),
-  );
-  let index = 0;
-  let before = 0;
-  while (index < timer.steps.length - 1 && elapsed >= before + timer.steps[index]!.seconds)
-    before += timer.steps[index++]!.seconds;
+  const {
+    elapsed,
+    index,
+    start: before,
+    waiting,
+  } = timerAt(timer.steps, timer.elapsed, running ? (now - timer.runningSince!) / 1000 : undefined);
   const step = timer.steps[index]!;
   const left = Math.max(0, before + step.seconds - elapsed);
   const done = elapsed >= total;
@@ -43,8 +42,14 @@ export function TimerScreen({ timer }: { timer: Timer }) {
     if (done) signal('strong');
   }, [done]);
 
+  // The clock stopped by itself, to show the next stretch.
+  useEffect(() => {
+    if (waiting && running) setTimer({ ...timer, elapsed, runningSince: undefined });
+  }, [waiting, running]);
+
   const jump = (seconds: number) => {
-    setTimer({ ...timer, elapsed: seconds, runningSince: running ? Date.now() : undefined });
+    const holds = timerAt(timer.steps, seconds).waiting;
+    setTimer({ ...timer, elapsed: seconds, runningSince: running && !holds ? Date.now() : undefined });
     setNow(Date.now());
   };
   const leave = (save: boolean) => {
@@ -64,8 +69,13 @@ export function TimerScreen({ timer }: { timer: Timer }) {
     setTimer(null);
   };
   // Rests between moves aren't worth announcing.
-  const next = timer.steps.slice(index + 1).find((s) => s.label !== 'Rest');
+  const next = timer.steps.slice(index + 1).find((s) => s.label !== 'Rest' && s.label !== 'Switch sides');
   const stretch = STRETCHES.find((s) => s.id === step.stretch);
+  // Skipping a stretch skips both sides of it.
+  const skipTo = timer.steps.reduce(
+    (sum, s, i) => (i < index || s.stretch === step.stretch ? sum + s.seconds : sum),
+    0,
+  );
 
   return (
     <main class={`workout timer ${!done && step.effort === 'hard' ? 'hard' : ''}`}>
@@ -110,11 +120,13 @@ export function TimerScreen({ timer }: { timer: Timer }) {
       ) : (
         <>
           <h1>{step.label}</h1>
-          <p class="countdown" role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
-            {clock(Math.ceil(left))}
-          </p>
+          {!waiting && (
+            <p class="countdown" role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
+              {clock(Math.ceil(left))}
+            </p>
+          )}
           <p>{step.hint}</p>
-          <p class="muted">{clock(Math.ceil(total - elapsed))} left in all</p>
+          {!waiting && <p class="muted">{clock(Math.ceil(total - elapsed))} left in all</p>}
           {stretch && (
             <Suspense fallback={<div class="figure loading" />}>
               <Figure key={stretch.id} id={`stretch-${stretch.id}`} muscles={stretch.where} stretching />
@@ -126,7 +138,15 @@ export function TimerScreen({ timer }: { timer: Timer }) {
             </Suspense>
           )}
           <p class="muted">
-            {step.exercise && step.effort === 'easy' ? '' : next ? `Next: ${next.label}` : 'Last one'}
+            {waiting
+              ? stretch?.perSide
+                ? `${step.seconds} seconds on each side. Start when you're in place.`
+                : `${step.seconds} seconds. Start when you're in place.`
+              : step.exercise && step.effort === 'easy'
+                ? ''
+                : next
+                  ? `Next: ${next.label}`
+                  : 'Last one'}
           </p>
           <div class="actions dock">
             <button
@@ -137,10 +157,10 @@ export function TimerScreen({ timer }: { timer: Timer }) {
                 setNow(Date.now());
               }}
             >
-              {running ? 'Pause' : 'Continue'}
+              {waiting ? 'Start' : running ? 'Pause' : 'Continue'}
             </button>
-            <button class="button quiet" onClick={() => jump(before + step.seconds)}>
-              Skip ahead
+            <button class="button quiet" onClick={() => jump(waiting ? skipTo : before + step.seconds)}>
+              {waiting ? 'Skip this one' : 'Skip ahead'}
             </button>
           </div>
         </>
