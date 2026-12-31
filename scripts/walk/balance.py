@@ -9,7 +9,7 @@ with sync_playwright() as p:
     for i in range(4):
         print(g.locator('h1').inner_text(),'|',g.locator('.figure').inner_text().replace('\n',' / '))
         if i==0: shot(g,'b',False)
-        for k,wait in enumerate((0,1400,1700)): g.wait_for_timeout(wait); g.locator('.figure svg').screenshot(path=f'/tmp/u_fig{i}{k}.png')
+        for k,wait in enumerate((0,1400,1700)): g.wait_for_timeout(wait); g.locator('.figure .scene').screenshot(path=f'/tmp/u_fig{i}{k}.png')
         if i<3: btn(g,'Skip this one'); g.wait_for_timeout(500)
     btn(g,'Start'); g.wait_for_timeout(200)
     g.clock.set_fixed_time(datetime.datetime.fromisoformat(T+'T19:03:00+00:00')); g.wait_for_timeout(600); shot(g,'c',False); btn(g,'Save it'); g.wait_for_timeout(400); print(g.evaluate("JSON.parse(localStorage['ease-in-log-v1']).at(-1)")); g.clock.set_fixed_time(datetime.datetime.fromisoformat(T+'T19:03:30+00:00')); g.reload(); g.wait_for_timeout(500); print('nudge after:',g.get_by_role('button',name='Start balance practice').count()); shot(g,'d',False)

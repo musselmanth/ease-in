@@ -16,13 +16,13 @@ import {
 
 const n = (v: number) => v.toFixed(1);
 /** A loaded barbell seen from its end. The plate goes behind the body so the pose stays clear. */
-const Plates = ({ at }: { at: Point }) => (
+export const Plates = ({ at }: { at: Point }) => (
   <g transform={`translate(${n(at[0])} ${n(at[1])})`}>
     <circle class="plate" r="40" />
     <circle class="frame" r="12" />
   </g>
 );
-const Bar = ({ at }: { at: Point }) => (
+export const Bar = ({ at }: { at: Point }) => (
   <g transform={`translate(${n(at[0])} ${n(at[1])})`}>
     <circle class="ring" r="40" />
     <circle class="grip" r="7" />
@@ -30,7 +30,7 @@ const Bar = ({ at }: { at: Point }) => (
 );
 
 /** Uprights with a safety bar at the height that would catch the weight. */
-const Rack = ({ from, to, catchAt }: { from: number; to: number; catchAt: number }) => (
+export const Rack = ({ from, to, catchAt }: { from: number; to: number; catchAt: number }) => (
   <g class="unused">
     <path class="frame" d={`M${from} 20h9V${FLOOR}h-9ZM${to} 20h9V${FLOOR}h-9Z`} />
     <rect class="frame" x={from} y={catchAt} width={to - from + 9} height="8" rx="3" />

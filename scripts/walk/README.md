@@ -47,4 +47,5 @@ python3 scripts/walk/first_week.py
 | `sick.py`           | Starting, extending and ending a break, then an easier first day                  |
 | `balance.py`        | A 70-year-old does the balance practice                                           |
 | `long_break.py`     | The first two workouts back after five months                                     |
+| `three_d.py`        | 3D figures: loading, turning, dark mode and phones without 3D                     |
 | `phone.py`          | Shared helpers                                                                    |

@@ -1,0 +1,158 @@
+// What a side view can't show: how far apart the hands and feet are, where the elbows point, and which way the
+// palms face. Everything else comes from the flat drawing of the same exercise.
+
+/** Over is palms away or down, under is palms toward you or up, and in is palms facing each other. */
+export type Hold = 'over' | 'under' | 'in' | 'flat' | 'loose' | 'cup' | 'raise' | 'front' | 'side';
+
+export interface Tune {
+  hold?: Hold;
+  /** Meters from the middle to each hand, or a pair for the start and the far end. */
+  hands?: number | [number, number];
+  /** How much the elbows point out to the sides, 0 to 1, or a pair. */
+  elbows?: number | [number, number];
+  /** Meters from the middle to each foot. */
+  feet?: number;
+  /** Degrees the toes turn out. */
+  toes?: number;
+  /** One handle for both hands, this long. */
+  handle?: number;
+  /** Both hands share one dumbbell. */
+  one?: boolean;
+  /** The hands or shoulders stay where the drawing has them, instead of the hips. */
+  anchor?: 'hands' | 'shoulders';
+  /** The hands hold something that can't move, so they don't follow the shoulders. */
+  fixed?: boolean;
+  /** Toes stay flat on whatever they're on while the heels rise. */
+  toesDown?: boolean;
+  /** Meters to move the hands forward, or the whole body up, at the start and the far end. */
+  ahead?: [number, number];
+  rise?: [number, number];
+  /** Both sides copy the near one. */
+  same?: boolean;
+  /** Only the uprights behind, so they don't hide the person. */
+  halfRack?: boolean;
+  shoulderPads?: boolean;
+  /** Tall frames stand in pairs, this far from the middle. */
+  pair?: number;
+  /** How wide a wall is. */
+  wall?: number;
+  /** How wide pads and boxes are. */
+  wide?: number;
+  /** Moves frames to the far side, for something the person stands beside. */
+  beside?: number;
+  /** Degrees around from straight ahead to look from. */
+  view?: number;
+}
+
+const press: Tune = { hold: 'over', hands: [0.24, 0.31], elbows: 0.62 };
+const legs: Tune = { hold: 'in', hands: 0.25, elbows: 0.2 };
+const seated: Tune = { hold: 'in', hands: 0.24, elbows: 0.15, feet: 0.13 };
+const barbell: Tune = { hold: 'over', hands: 0.24, elbows: 0.1, feet: 0.12, view: 48 };
+const pushUp: Tune = { hold: 'flat', hands: 0.27, elbows: 0.5, feet: 0.07, fixed: true, toesDown: true };
+const kneeling: Tune = { hold: 'flat', hands: 0.17, elbows: 0.1, feet: 0.12, fixed: true };
+const supine: Tune = { hold: 'flat', hands: 0.3, elbows: 0.4, feet: 0.12, fixed: true };
+
+export const TUNE: Record<string, Tune> = {
+  // Legs
+  'leg-press': { ...seated, hands: 0.27 },
+  'goblet-squat': { hold: 'cup', hands: 0.1, elbows: 0.25, one: true, feet: 0.18, toes: 20 },
+  squat: { hold: 'loose', hands: 0.17, elbows: 0.2, feet: 0.17, toes: 16 },
+  'back-squat': { hold: 'over', hands: 0.42, elbows: 0.35, feet: 0.18, toes: 18, fixed: true, view: 62 },
+  'step-up': legs,
+  'split-squat': { ...legs, hold: 'loose', hands: 0.2, elbows: 0.55, feet: 0.12 },
+  'db-split-squat': { ...legs, feet: 0.12 },
+  'leg-extension': seated,
+  'leg-curl': seated,
+  'wall-sit': { hold: 'loose', hands: 0.15, elbows: 0.25, feet: 0.13, view: 40 },
+  'db-rdl': { hold: 'over', hands: [0.24, 0.19], elbows: 0.15, feet: 0.11 },
+  'barbell-rdl': barbell,
+  deadlift: { ...barbell, hands: 0.25, rise: [0.075, 0] },
+  'single-leg-rdl': { hold: 'over', hands: 0.2, elbows: 0.1, feet: 0.05 },
+  'back-extension': { hold: 'loose', hands: 0.08, elbows: 0.5, feet: 0.1 },
+  'glute-bridge': supine,
+  'single-leg-bridge': supine,
+  'hip-thrust': { hold: 'over', hands: 0.3, elbows: 0.3, feet: 0.16, fixed: true, wide: 1.0, view: 36 },
+  'kb-swing': { hold: 'over', hands: 0.045, elbows: 0.15, feet: 0.18, toes: 12, handle: 0.16 },
+  'machine-calf-raise': {
+    ...seated,
+    hands: 0.2,
+    feet: 0.1,
+    toesDown: true,
+    wide: 0.5,
+    shoulderPads: true,
+    view: 112,
+  },
+  'db-calf-raise': { ...legs, feet: 0.1, toesDown: true, wide: 0.5, view: 118 },
+  'calf-raise': { hold: 'flat', hands: 0.2, elbows: 0.2, feet: 0.06, toesDown: true, wide: 0.5, view: 122 },
+
+  // Pushing
+  'chest-press': { hold: 'over', hands: [0.28, 0.23], elbows: 0.6, feet: 0.16 },
+  'db-bench': press,
+  'incline-press': press,
+  'floor-press': { ...press, elbows: 0.5 },
+  'barbell-bench': { hold: 'over', hands: 0.31, elbows: 0.62, feet: 0.2, halfRack: true, view: 42 },
+  'push-up': pushUp,
+  'close-push-up': { ...pushUp, hands: 0.18, elbows: 0.08 },
+  'incline-push-up': { ...pushUp, wide: 0.7 },
+  'pike-push-up': { ...pushUp, hands: 0.25, elbows: 0.45 },
+  'db-shoulder-press': { hold: 'over', hands: [0.31, 0.2], elbows: 0.8, feet: 0.16, ahead: [-0.12, 0] },
+  'shoulder-press': { hold: 'over', hands: [0.31, 0.24], elbows: 0.8, feet: 0.16, ahead: [-0.1, 0] },
+  'barbell-press': { hold: 'over', hands: 0.24, elbows: 0.3, feet: 0.12 },
+  'kneeling-press': { hold: 'in', hands: [0.25, 0.19], elbows: 0.35, feet: 0.09, ahead: [-0.08, 0] },
+  'triceps-pushdown': { hold: 'over', hands: 0.14, elbows: 0.05, feet: 0.12, handle: 0.42 },
+  'triceps-extension': { hold: 'in', hands: 0.05, elbows: 0.25, one: true, feet: 0.16, view: 84 },
+  'chest-fly': { hold: 'front' },
+  'lateral-raise': { hold: 'raise' },
+  'cable-lateral-raise': { hold: 'raise' },
+  'jumping-jack': { hold: 'raise' },
+  'side-plank': { hold: 'side' },
+
+  // Pulling
+  'cable-row': { hold: 'in', hands: 0.06, elbows: 0.15, feet: 0.13, view: 78 },
+  'row-machine': { hold: 'in', hands: 0.2, elbows: 0.25, feet: 0.15, view: 100 },
+  'db-row': { hold: 'in', hands: 0.2, elbows: 0.1, feet: 0.1 },
+  'barbell-row': { ...barbell, hands: 0.25, elbows: 0.3 },
+  'lat-pulldown': { hold: 'over', hands: [0.33, 0.33], elbows: 0.6, handle: 1.05, feet: 0.15, view: 128 },
+  'straight-arm-pulldown': { hold: 'over', hands: 0.2, elbows: 0.25, handle: 0.55, feet: 0.12, view: 78 },
+  'pull-up': { hold: 'over', hands: 0.29, elbows: 0.6, handle: 1.1, anchor: 'hands', feet: 0.08, view: 118 },
+  'table-row': { hold: 'in', hands: 0.3, elbows: 0.45, anchor: 'hands', feet: 0.12, wide: 0.52, pair: 0.22 },
+  'face-pull': { hold: 'in', hands: [0.06, 0.2], elbows: [0.3, 0.85], feet: 0.12 },
+  'reverse-fly': { hold: 'in', hands: [0.17, 0.66], elbows: 0.3, feet: 0.12, same: true, view: 40 },
+  'prone-w': { hold: 'flat', hands: 0.32, elbows: 0.8, feet: 0.08 },
+  'db-curl': { hold: 'under', hands: 0.23, elbows: 0.05, feet: 0.11 },
+  'hammer-curl': { hold: 'in', hands: 0.23, elbows: 0.05, feet: 0.11 },
+  'cable-curl': { hold: 'under', hands: 0.19, elbows: 0.05, handle: 0.55, feet: 0.11 },
+
+  // Middle
+  'dead-bug': { hold: 'loose', hands: 0.18, elbows: 0.1, feet: 0.11 },
+  'bird-dog': { ...kneeling, hands: 0.16 },
+  'reverse-crunch': { ...supine, feet: 0.08 },
+  plank: { hold: 'in', hands: 0.13, elbows: 0.1, feet: 0.07, fixed: true, toesDown: true },
+  'knee-plank': { hold: 'in', hands: 0.13, elbows: 0.1, feet: 0.09, fixed: true },
+  'cable-crunch': { hold: 'in', hands: 0.1, elbows: 0.4, feet: 0.12 },
+  'ab-machine': { hold: 'in', hands: 0.2, elbows: 0.35, feet: 0.14 },
+  'pallof-press': { hold: 'in', hands: 0.03, elbows: 0.4, feet: 0.16, view: 40 },
+  'mountain-climber': { ...pushUp, hands: 0.2, elbows: 0.2 },
+  'high-knees': { hold: 'loose', hands: 0.2, elbows: 0.1, feet: 0.1 },
+
+  // Stretches
+  'stretch-cat-cow': kneeling,
+  'stretch-hip-flexor': { hold: 'loose', hands: 0.1, elbows: 0.4, feet: 0.1, fixed: true },
+  'stretch-hamstring': { hold: 'loose', hands: 0.05, elbows: 0.4, feet: 0.1 },
+  'stretch-figure-four': { hold: 'loose', hands: 0.08, elbows: 0.4, feet: 0.1 },
+  'stretch-quad': { hold: 'loose', hands: 0.13, elbows: 0.2, feet: 0.1, view: 70 },
+  'stretch-calf': { hold: 'flat', hands: 0.19, elbows: 0.2, feet: 0.1, fixed: true, view: 75 },
+  'stretch-chest': { hold: 'loose', hands: 0.24, elbows: 0.1, feet: 0.1, fixed: true, wall: 0.12 },
+  'stretch-child': { hold: 'flat', hands: 0.17, elbows: 0.4, feet: 0.12, fixed: true },
+  'stretch-sit-to-stand': { hold: 'loose', hands: 0.17, elbows: 0.2, feet: 0.13, wide: 0.42 },
+  'stretch-heel-raise': {
+    hold: 'loose',
+    hands: 0.24,
+    elbows: 0.15,
+    feet: 0.08,
+    toesDown: true,
+    beside: 0.42,
+  },
+  'stretch-heel-to-toe': { hold: 'loose', hands: 0.24, elbows: 0.15, feet: 0.0, beside: 0.42 },
+  'stretch-one-foot': { hold: 'loose', hands: 0.24, elbows: 0.15, feet: 0.07, beside: 0.42 },
+};

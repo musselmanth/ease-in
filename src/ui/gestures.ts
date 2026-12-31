@@ -17,7 +17,10 @@ export function useSwipe<T extends HTMLElement>(onSwipe: (direction: 1 | -1) => 
       sideways = false;
     };
     const down = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse' || (e.target as Element).closest('input, select, textarea, .stepper'))
+      if (
+        e.pointerType === 'mouse' ||
+        (e.target as Element).closest('input, select, textarea, .stepper, .turns')
+      )
         return;
       start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     };

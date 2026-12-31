@@ -103,10 +103,11 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 - **Round 44** (Dec 31): someone who gets the flu. A break can be set in two taps without knowing when it ends, changed while it's under way, and the first workout back offers a lighter version.
 - **Round 45** (Dec 31): a 70-year-old. Added a 4-minute guided balance practice with four new animations. It's in the library for everyone, and suggested from 65 on.
 - **Round 46** (Dec 31): someone back after seven months. Fixed the second and third workouts after a break, which went straight back to the old weights. Longer breaks now start lighter, and the first three workouts stay at two sets.
+- **Round 47** (Dec 31): the owner said to go 3D. All 72 exercises, stretches and balance moves are now 3D figures you can turn, with the flat drawings as a fallback. The body matches the sex in the profile.
 
-### 3D figures (being tried)
+### 3D figures
 
-The owner wants movement that looks more human, seen from any angle. A trial is on the `figures-3d` branch in `prototypes/3d`: a public domain (CC0) MakeHuman body, posed by joint solving and drawn with three.js. Goblet squat, dumbbell Romanian deadlift and shoulder press are done. It adds about 145 kB of code and 130 to 240 kB per body, so it has to load only when a figure is shown, with the flat figures as the fallback. Don't switch the live app over until the owner has seen it and said yes. Fit3D's recorded gym movements can't be used: its license bans commercial use and sharing.
+Live since round 47. A public domain (CC0) MakeHuman body, posed by joint solving and drawn with three.js. It adds about 156 kB of code and 240 kB of body data, compressed, loaded the first time a figure is shown and kept for offline use. Slow phones get a less sharp picture, then the flat drawings. Fit3D's recorded gym movements can't be used: its license bans commercial use and sharing. Not checked on a real phone yet.
 
 ### Ideas
 
