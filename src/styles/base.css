@@ -2131,3 +2131,31 @@ summary h2 {
 .stats dt .info {
   margin: -0.5rem 0;
 }
+
+.together {
+  white-space: nowrap;
+}
+/* The whole session at a glance: taller parts are harder, and yellow is where you are. */
+.track {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 1.75rem;
+  margin-bottom: 0.25rem;
+}
+.track i {
+  flex-basis: 0;
+  min-width: 2px;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+.track .hard {
+  height: 1.75rem;
+}
+.track .past {
+  background: var(--green);
+}
+.track .here {
+  background: var(--pin);
+}

@@ -68,6 +68,9 @@ Stop a round if checks fail and can't be fixed, and never push half-finished wor
 
 - **Round 11** (Dec 31): the owner wasn't sure what the Workouts tab was for. It's now the Library, for extras, with a link from rest days. Added a tour that points at the real app (replay in Settings) and "i" buttons with short explanations in `src/ui/info.tsx`.
 
+- **Round 12** (Dec 31): a runner who does yoga. The timer shows the whole session at a glance, and an old timer asks to be finished instead of claiming to run.
+- **Round 13** (Dec 31): someone a year in. Repeats in an exercise's history fold together, long lists are shorter, and last week's recap leaves by Wednesday.
+
 ### Ideas
 
 - Passkeys are tied to the web address. If the app ever gets its own domain, move before many people save plans.

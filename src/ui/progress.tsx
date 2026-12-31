@@ -39,9 +39,13 @@ const unit = (id: string) => {
   return load.kind === 'weight' ? unitsOf(latest().state.profile) : load.kind === 'seconds' ? 'sec' : 'reps';
 };
 
+/** Enough to see without scrolling forever. The ones done most come first. */
+const SHOWN = 8;
+
 export function ProgressScreen() {
   const { state, today } = useApp();
   const [open, setOpen] = useState<string | null>(null);
+  const [everything, setAll] = useState(false);
   const start = weekStart(today);
   const week = planDays(state, today, addDays(start, 6)).filter((d) => d.day >= start);
   const lifts = week.filter((d) => d.type === 'lift' && (d.status === 'done' || d.status === 'planned'));
@@ -91,8 +95,17 @@ export function ProgressScreen() {
         </div>
         <div>
           <dt>
-            {weeks ? `${weeks === 1 ? 'Week' : 'Weeks'} in a row` : 'Workouts in all'}
-            {weeks > 0 && <Info about="streak" />}
+            {weeks ? (
+              <>
+                {weeks === 1 ? 'Week' : 'Weeks'} in a{' '}
+                <span class="together">
+                  row
+                  <Info about="streak" />
+                </span>
+              </>
+            ) : (
+              'Workouts in all'
+            )}
           </dt>
           <dd>{weeks || state.done.length}</dd>
         </div>
@@ -137,7 +150,7 @@ export function ProgressScreen() {
         <p class="muted">Finish a workout, and every exercise shows up here with how far you've come.</p>
       ) : (
         <ul class="targets strength">
-          {exercises.map(([id, points]) => {
+          {(everything ? exercises : exercises.slice(0, SHOWN)).map(([id, points]) => {
             const [from, to] = [points[0]!.value, points.at(-1)!.value];
             const { name } = EXERCISES[id]!;
             return (
@@ -164,6 +177,11 @@ export function ProgressScreen() {
             );
           })}
         </ul>
+      )}
+      {exercises.length > SHOWN && (
+        <button class="text" onClick={() => setAll(!everything)}>
+          {everything ? 'Show fewer' : `See all ${exercises.length} exercises`}
+        </button>
       )}
       {open && (
         <History id={open} points={exercises.find(([id]) => id === open)![1]} onClose={() => setOpen(null)} />
@@ -245,6 +263,21 @@ function Spark({ points }: { points: Point[] }) {
   );
 }
 
+const short = (day: Day) => formatDay(day, { month: 'short', day: 'numeric' });
+
+/** Workouts in a row at the same weight become one line, so a year of history stays readable. */
+function steps(points: Point[]) {
+  const out: { from: Day; to: Day; times: number; value: number }[] = [];
+  for (const { day, value } of points) {
+    const last = out.at(-1);
+    if (last?.value === value) {
+      last.to = day;
+      last.times++;
+    } else out.push({ from: day, to: day, times: 1, value });
+  }
+  return out;
+}
+
 function History({ id, points, onClose }: { id: string; points: Point[]; onClose: () => void }) {
   const [picked, setPicked] = useState(points.length - 1);
   const [width, height] = [320, 130];
@@ -279,11 +312,15 @@ function History({ id, points, onClose }: { id: string; points: Point[]; onClose
         </svg>
       )}
       <ul class="results">
-        {points
-          .map((p, i) => (
-            <li key={i}>
-              <span>{formatDay(p.day, { month: 'short', day: 'numeric' })}</span>
-              <span>{show(p)}</span>
+        {steps(points)
+          .map(({ from, to, times, value }) => (
+            <li key={from}>
+              <span>
+                {short(from)}
+                {to !== from && ` to ${short(to)}`}
+                {times > 1 && <small>{times} times</small>}
+              </span>
+              <span>{show({ day: from, value })}</span>
             </li>
           ))
           .reverse()}

@@ -70,7 +70,22 @@ export function TimerScreen({ timer }: { timer: Timer }) {
   return (
     <main class={`workout timer ${!done && step.effort === 'hard' ? 'hard' : ''}`}>
       <header>
-        <progress value={elapsed} max={total} aria-label="Progress" />
+        <div
+          class="track"
+          role="progressbar"
+          aria-label="Progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((elapsed / total) * 100)}
+        >
+          {timer.steps.map((s, i) => (
+            <i
+              key={i}
+              class={`${s.effort} ${i < index || done ? 'past' : i === index ? 'here' : ''}`}
+              style={{ flexGrow: s.seconds }}
+            />
+          ))}
+        </div>
         <div>
           <span>{timer.title}</span>
           <button class="text" onClick={() => setLeaving(true)}>
@@ -99,6 +114,7 @@ export function TimerScreen({ timer }: { timer: Timer }) {
             {clock(Math.ceil(left))}
           </p>
           <p>{step.hint}</p>
+          <p class="muted">{clock(Math.ceil(total - elapsed))} left in all</p>
           {stretch && (
             <Suspense fallback={<div class="figure loading" />}>
               <Figure key={stretch.id} id={`stretch-${stretch.id}`} muscles={stretch.where} stretching />

@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { ACTIVITIES, activityName } from '../plan/activities';
 import { heartGoal, weekHeartMinutes } from '../plan/cardio';
 import { coachNote } from '../plan/coach';
-import { addDays, formatDay } from '../plan/dates';
+import { addDays, formatDay, weekday } from '../plan/dates';
 import { planDays, weekStart, type PlanDay } from '../plan/engine';
 import { cardioFor, placeOn, unitsOf, workoutMinutes, workoutTargets, type Target } from '../plan/progress';
 import type { Profile } from '../plan/types';
@@ -51,8 +51,12 @@ export function TodayScreen() {
 
       {timer && (
         <a class="resume-bar" href="#/timer">
-          <span>{timer.title} in progress</span>
-          <b>Open timer</b>
+          <span>
+            {timer.day === today
+              ? `${timer.title} in progress`
+              : `Your ${timer.title.toLowerCase()} isn't saved yet`}
+          </span>
+          <b>{timer.day === today ? 'Open timer' : 'Finish up'}</b>
         </a>
       )}
 
@@ -272,7 +276,8 @@ function Recap() {
   const { state, settings, today } = useApp();
   const last = addDays(weekStart(today), -7);
   const week = weekSummary(state, last);
-  if (settings.recapSeen === last || (!week.workouts && !week.activities)) return null;
+  // By the middle of the week, it's old news.
+  if (weekday(today) > 2 || settings.recapSeen === last || (!week.workouts && !week.activities)) return null;
   const weeks = streak(state, today);
   const units = unitsOf(state.profile);
   const count = (n: number, one: string, many = `${one}s`) =>
@@ -361,8 +366,11 @@ function HeartRow({ onAdd }: { onAdd: () => void }) {
         <b>
           {done} of {goal}
         </b>{' '}
-        heart minutes{done >= goal ? '. Goal reached!' : ' this week'}
-        <Info about="heart" />
+        heart minutes{' '}
+        <span class="together">
+          {done >= goal ? 'done!' : 'this week'}
+          <Info about="heart" />
+        </span>
       </div>
       <button class="button quiet small" onClick={onAdd}>
         Add activity
